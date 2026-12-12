@@ -1,0 +1,1531 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>学びの塾フェニックス｜講師専用アプリ v2（採点・宿題・欠席連絡・評価管理）</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            phoenix: {
+              orange: '#FF6B35',
+              amber: '#F7931E',
+              gold: '#FFB800',
+              navy: '#1E293B',
+              navyDark: '#0F172A',
+              cream: '#FFFDF9',
+              warmGray: '#F6F3EE'
+            }
+          },
+          fontFamily: {
+            sans: ['"Zen Maru Gothic"', '"Inter"', 'sans-serif'],
+            num: ['"Inter"', '"Zen Maru Gothic"', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #F1F5F9;
+      color: #1E293B;
+      font-family: "Zen Maru Gothic", "Inter", sans-serif;
+    }
+    .btn-press { transition: transform 0.1s ease; }
+    .btn-press:active { transform: scale(0.97); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* A4印刷用スタイル */
+    .a4-sheet {
+      width: 210mm;
+      min-height: 297mm;
+      background: #FFFFFF;
+      margin: 0 auto;
+      padding: 14mm 15mm;
+      box-sizing: border-box;
+      position: relative;
+      color: #000000;
+      font-family: "Zen Maru Gothic", sans-serif;
+    }
+    .corner-marker { position: absolute; width: 7mm; height: 7mm; background: #000000; }
+    .cm-tl { top: 8mm; left: 8mm; }
+    .cm-tr { top: 8mm; right: 8mm; }
+    .cm-bl { bottom: 8mm; left: 8mm; }
+    .cm-br { bottom: 8mm; right: 8mm; }
+
+    @media print {
+      @page { size: A4 portrait; margin: 0; }
+      body { background: #FFFFFF !important; margin: 0 !important; padding: 0 !important; }
+      .no-print { display: none !important; }
+      .print-only-container { display: block !important; padding: 0 !important; margin: 0 !important; box-shadow: none !important; border: none !important; }
+      .a4-sheet { box-shadow: none !important; margin: 0 !important; width: 210mm !important; min-height: 297mm !important; page-break-after: always; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- トースト通知 -->
+  <div id="toast-container" class="no-print fixed top-4 right-4 z-50 w-80 max-w-[92vw] pointer-events-none flex flex-col gap-2"></div>
+
+  <!-- 汎用モーダル -->
+  <div id="modal-overlay" class="no-print fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-40 hidden flex items-center justify-center p-4">
+    <div id="modal-content" class="bg-white rounded-3xl w-full max-w-xl max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200 p-5 relative"></div>
+  </div>
+
+  <!-- アプリ本体 -->
+  <div id="app" class="flex-1 flex flex-col"></div>
+
+  <script>
+    /**
+     * =========================================================================
+     * 1. 共通データ定義（生徒・保護者アプリと完全共通スキーマ）
+     * =========================================================================
+     */
+    const SHARED_DB_KEY = 'phoenix_juku_shared_db_v2';
+    const TEACHER_SECRET_KEY = 'phoenix_teacher_secrets_v1';
+
+    function getTodayStr(offsetDays = 0) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function getNowTimeStr() {
+      const d = new Date();
+      return `${getTodayStr(0)} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function getDaysDiff(dateStr1, dateStr2) {
+      if (!dateStr1 || !dateStr2) return 999;
+      return Math.round((new Date(dateStr2 + 'T00:00:00') - new Date(dateStr1 + 'T00:00:00')) / (1000 * 60 * 60 * 24));
+    }
+
+    function createInitialDatabase() {
+      const today = getTodayStr(0);
+      const yesterday = getTodayStr(-1);
+      const twoDaysAgo = getTodayStr(-2);
+      const threeDaysAgo = getTodayStr(-3);
+
+      return {
+        settings: {
+          teacherPin: "0000",
+          fenitanImagePath: "fenitan01.png",
+          fenitanCustomDataUrl: "",
+          notifyWebhookUrl: "",
+          mistakeTags: [
+            { id: "m1", label: "符号ミス", tip: "マイナス（－）を見たら、カッコをつけるか赤丸で囲んでから計算しよう！" },
+            { id: "m2", label: "約分・通分忘れ", tip: "分数の答えを出したら、最後に『2・3・5で割れないか？』を3秒チェック！" },
+            { id: "m3", label: "単位ミス", tip: "問題文の単位（cmとm、分と時間）に最初から下線を引いておこう！" },
+            { id: "m4", label: "問題文の読み飛ばし", tip: "『正しいもの』『誤っているもの』『すべて選べ』には必ず丸をつけよう！" },
+            { id: "m5", label: "途中式の省略", tip: "暗算はミスのもと！イコール（＝）を縦にそろえて1行ずつ丁寧に書こう。" },
+            { id: "m6", label: "字が雑で誤読", tip: "自分の『0と6』『1と7』『aとq』を見間違えないよう、数字は大きくはっきり！" },
+            { id: "m7", label: "移項ミス", tip: "＝（イコール）の橋を渡ったら『符号が変身する』と声に出して確認しよう！" },
+            { id: "m8", label: "九九・暗算ミス", tip: "くり上がり・くり下がりの小さなメモを必ず残すと正答率が一気に上がるよ！" },
+            { id: "m9", label: "スペルミス", tip: "英単語は発音（フォニックス）とつづりをセットで、書いて声に出して覚えよう。" },
+            { id: "m10", label: "時制・三単現忘れ", tip: "主語が『ひとり（he/she/単数）』＋『今の話』なら動詞にsを忘れずに！" },
+            { id: "m11", label: "漢字のトメ・ハネ", tip: "テストの採点は厳しい！はねる所・とめる所を意識してゆっくり書こう。" },
+            { id: "m12", label: "時間配分ミス", tip: "1問に3分悩んだら星印をつけて飛ばし、解ける問題から確実に点を取ろう！" }
+          ],
+          rewards: [
+            { id: "r1", name: "フェニタン限定キラキラステッカー", cost: 300, icon: "fa-star", desc: "ノートや筆箱に貼れるオリジナル防水ステッカー！" },
+            { id: "r2", name: "フェニタン特注消しやすさ抜群消しゴム", cost: 500, icon: "fa-eraser", desc: "軽い力でスッと消える塾生限定デザイン消しゴム。" },
+            { id: "r3", name: "レーザー彫刻ヒノキ木製キーホルダー", cost: 1000, icon: "fa-key", desc: "自分の名前入り！ヒノキ香る特別オーダーメイド品。" },
+            { id: "r4", name: "フェニックス特製ゴールドシャーペン", cost: 1500, icon: "fa-pen-nib", desc: "努力の証！手になじむ重心バランスの限定モデル。" }
+          ],
+          externalApps: [
+            { id: "app1", name: "フェニックス計算道場", desc: "1分タイムアタック暗算", url: "https://example.com/calc-dojo", icon: "fa-calculator", color: "from-orange-500 to-amber-500" },
+            { id: "app2", name: "漢字パズルクエスト", desc: "部首と熟語パズル", url: "https://example.com/kanji-puzzle", icon: "fa-puzzle-piece", color: "from-sky-500 to-indigo-500" },
+            { id: "app3", name: "英単語スピードマスター", desc: "4択リスニング＆スペル", url: "https://example.com/english-words", icon: "fa-spell-check", color: "from-emerald-500 to-teal-500" }
+          ]
+        },
+        students: {
+          "st101": {
+            id: "st101", name: "たける", grade: "中1", seatNumber: "01", pin: "1234",
+            ifThenRule: { trigger: "帰宅してカバンを置いたら", action: "計算道場を1ステージ（1分）やる" },
+            streakCount: 6, lastActiveDate: yesterday, lastIfThenDate: yesterday, lastMistakeCheckDate: yesterday,
+            weeklyIfThenCount: 5, points: 270,
+            mistakeCounts: { "符号ミス": 6, "途中式の省略": 4, "移項ミス": 3, "単位ミス": 1 },
+            reports: [
+              { id: "rep1", date: twoDaysAgo, stamp: "excellent", mistakes: ["符号ミス"], comment: "正負の数の応用問題、粘り強く考え抜けたね！符号だけ意識すれば完璧！" }
+            ],
+            pointHistory: [
+              { id: "ph1", date: yesterday, label: "連続ログイン達成", delta: 10 },
+              { id: "ph2", date: yesterday, label: "If-Then作戦発動！", delta: 10 },
+              { id: "ph3", date: twoDaysAgo, label: "先生からの通塾評価", delta: 20 }
+            ],
+            testResults: [
+              {
+                id: "tr_init_1", date: twoDaysAgo, title: "中1 正負の数 計算小テスト", template: "B", score: 8, maxScore: 10,
+                items: [
+                  { no: 1, studentAns: "-5", correctAns: "-5", isCorrect: true, needsCheck: false },
+                  { no: 2, studentAns: "12", correctAns: "12", isCorrect: true, needsCheck: false },
+                  { no: 3, studentAns: "-8", correctAns: "8", isCorrect: false, needsCheck: false },
+                  { no: 4, studentAns: "-15", correctAns: "-15", isCorrect: true, needsCheck: false },
+                  { no: 5, studentAns: "3/4", correctAns: "3/4", isCorrect: true, needsCheck: false },
+                  { no: 6, studentAns: "-24", correctAns: "-24", isCorrect: true, needsCheck: false },
+                  { no: 7, studentAns: "0", correctAns: "0", isCorrect: true, needsCheck: false },
+                  { no: 8, studentAns: "9", correctAns: "-9", isCorrect: false, needsCheck: false },
+                  { no: 9, studentAns: "18", correctAns: "18", isCorrect: true, needsCheck: false },
+                  { no: 10, studentAns: "-7", correctAns: "-7", isCorrect: true, needsCheck: false }
+                ]
+              }
+            ]
+          },
+          "st104": {
+            id: "st104", name: "さくら", grade: "中1", seatNumber: "02", pin: "2222",
+            ifThenRule: { trigger: "晩ごはんの前に", action: "英単語を5個チェックする" },
+            streakCount: 9, lastActiveDate: today, lastIfThenDate: today, lastMistakeCheckDate: yesterday,
+            weeklyIfThenCount: 6, points: 340,
+            mistakeCounts: { "スペルミス": 3, "単位ミス": 2 },
+            reports: [
+              { id: "rep_s1", date: twoDaysAgo, stamp: "excellent", mistakes: [], comment: "計算の途中式がとても丁寧！ケアレスミスゼロでした！" }
+            ],
+            pointHistory: [{ id: "ph_s1", date: today, label: "連続ログイン達成", delta: 10 }],
+            testResults: [{ id: "tr_init_2", date: twoDaysAgo, title: "中1 正負の数 計算小テスト", template: "B", score: 10, maxScore: 10, items: [] }]
+          },
+          "st105": {
+            id: "st105", name: "ゆうと", grade: "中1", seatNumber: "03", pin: "3333",
+            ifThenRule: { trigger: "部活から帰って着替えたら", action: "1分クエストを終わらせる" },
+            streakCount: 3, lastActiveDate: yesterday, lastIfThenDate: yesterday, lastMistakeCheckDate: twoDaysAgo,
+            weeklyIfThenCount: 3, points: 180,
+            mistakeCounts: { "途中式の省略": 5, "九九・暗算ミス": 3 },
+            reports: [], pointHistory: [],
+            testResults: [{ id: "tr_init_3", date: twoDaysAgo, title: "中1 正負の数 計算小テスト", template: "B", score: 7, maxScore: 10, items: [] }]
+          },
+          "st102": {
+            id: "st102", name: "あおい", grade: "小5", seatNumber: "01", pin: "5678",
+            ifThenRule: { trigger: "お風呂が沸くまでの間に", action: "漢字パズルを3問クリアする" },
+            streakCount: 12, lastActiveDate: today, lastIfThenDate: yesterday, lastMistakeCheckDate: yesterday,
+            weeklyIfThenCount: 6, points: 460,
+            mistakeCounts: { "約分・通分忘れ": 5, "問題文の読み飛ばし": 3, "漢字のトメ・ハネ": 2 },
+            reports: [
+              { id: "rep3", date: yesterday, stamp: "excellent", mistakes: ["約分・通分忘れ"], comment: "分数のたし算の考え方がバッチリ理解できたね！最後の約分チェックを合言葉に！" }
+            ],
+            pointHistory: [
+              { id: "ph4", date: today, label: "連続ログイン達成", delta: 10 },
+              { id: "ph5", date: yesterday, label: "先生からの通塾評価", delta: 20 }
+            ],
+            testResults: []
+          },
+          "st103": {
+            id: "st103", name: "れん", grade: "中3", seatNumber: "01", pin: "1111",
+            ifThenRule: { trigger: "夕食を食べ終わったら", action: "英単語を5個だけ声に出す" },
+            streakCount: 0, lastActiveDate: threeDaysAgo, lastIfThenDate: threeDaysAgo, lastMistakeCheckDate: threeDaysAgo,
+            weeklyIfThenCount: 1, points: 620,
+            mistakeCounts: { "時制・三単現忘れ": 7, "符号ミス": 4, "時間配分ミス": 3 },
+            reports: [
+              { id: "rep4", date: threeDaysAgo, stamp: "fight", mistakes: ["時制・三単現忘れ", "時間配分ミス"], comment: "過去形の不規則動詞を集中特訓しよう！まずは1日1分ログインから再開だ！" }
+            ],
+            pointHistory: [{ id: "ph6", date: threeDaysAgo, label: "先生からの通塾評価", delta: 20 }],
+            testResults: []
+          }
+        },
+        homeworks: [
+          {
+            id: "hw_init_1",
+            title: "数学ワーク P.24〜25（正負の計算）",
+            grade: "中1",
+            dueDate: today,
+            records: {
+              "st101": { status: "未提出", comment: "次回の授業開始時に必ず提出しよう！", updatedAt: today, pointAwarded: false },
+              "st104": { status: "提出済", comment: "途中式まで丁寧に書けていて素晴らしい！", updatedAt: today, pointAwarded: true },
+              "st105": { status: "やり直し", comment: "問3〜問5の符号ミスを赤ペンで直して再提出しよう", updatedAt: today, pointAwarded: false }
+            }
+          },
+          {
+            id: "hw_init_2",
+            title: "英単語プリント Unit 2（20語）",
+            grade: "中1",
+            dueDate: threeDaysAgo,
+            records: {
+              "st101": { status: "遅れて提出", comment: "しっかりやり切って提出できたね！次は期限内に！", updatedAt: yesterday, pointAwarded: false },
+              "st104": { status: "提出済", comment: "", updatedAt: threeDaysAgo, pointAwarded: true },
+              "st105": { status: "提出済", comment: "", updatedAt: threeDaysAgo, pointAwarded: true }
+            }
+          },
+          {
+            id: "hw_init_3",
+            title: "漢字ドリル P.18（新出漢字10字）",
+            grade: "小5",
+            dueDate: today,
+            records: {
+              "st102": { status: "提出済", comment: "トメ・ハネがきれいに書けているよ！", updatedAt: today, pointAwarded: true }
+            }
+          }
+        ],
+        absences: [
+          {
+            id: "abs_init_1",
+            studentId: "st105",
+            studentName: "ゆうと",
+            grade: "中1",
+            seatNumber: "03",
+            date: today,
+            type: "欠席",
+            reason: "体調不良",
+            makeupRequest: "希望する",
+            memo: "微熱があるため本日はお休みします。宿題は次回持参します。",
+            createdAt: `${today} 15:20`,
+            confirmed: false,
+            teacherReply: "",
+            notified: false
+          }
+        ]
+      };
+    }
+
+    function loadDatabase() {
+      try {
+        const raw = localStorage.getItem(SHARED_DB_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (!parsed.absences) parsed.absences = [];
+          if (!parsed.settings) parsed.settings = {};
+          if (parsed.settings.notifyWebhookUrl === undefined) parsed.settings.notifyWebhookUrl = "";
+          return parsed;
+        }
+      } catch (e) { console.error(e); }
+      const initial = createInitialDatabase();
+      saveDatabase(initial);
+      return initial;
+    }
+
+    function saveDatabase(data = db) {
+      try { localStorage.setItem(SHARED_DB_KEY, JSON.stringify(data)); } catch (e) { console.error(e); }
+    }
+
+    function loadSecrets() {
+      try {
+        const raw = localStorage.getItem(TEACHER_SECRET_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return { apiKey: "", model: "gemini-2.5-flash" };
+    }
+
+    function saveSecrets() {
+      try { localStorage.setItem(TEACHER_SECRET_KEY, JSON.stringify(secrets)); } catch (e) {}
+    }
+
+    let db = loadDatabase();
+    let secrets = loadSecrets();
+
+    // 別タブ（保護者アプリ）からの欠席連絡などをリアルタイム検知！
+    window.addEventListener('storage', (e) => {
+      if (e.key === SHARED_DB_KEY && e.newValue) {
+        const prevUnconfirmed = (db.absences || []).filter(a => !a.confirmed).length;
+        db = JSON.parse(e.newValue);
+        if (!db.absences) db.absences = [];
+        const nowUnconfirmed = db.absences.filter(a => !a.confirmed).length;
+        if (nowUnconfirmed > prevUnconfirmed) {
+          showToast(`新しい欠席・遅刻連絡が届きました！（未確認 ${nowUnconfirmed}件）`, "bonus");
+        }
+        render();
+      }
+    });
+
+    const GRADES = ["小4", "小5", "小6", "中1", "中2", "中3"];
+    const HW_STATUSES = ["未提出", "提出済", "遅れて提出", "やり直し"];
+    const HW_STATUS_STYLES = {
+      "未提出": { bg: "bg-rose-50 border-rose-300 text-rose-700", badge: "bg-rose-600 text-white", icon: "fa-circle-xmark" },
+      "提出済": { bg: "bg-emerald-50 border-emerald-300 text-emerald-700", badge: "bg-emerald-600 text-white", icon: "fa-circle-check" },
+      "遅れて提出": { bg: "bg-amber-50 border-amber-300 text-amber-800", badge: "bg-amber-500 text-white", icon: "fa-clock" },
+      "やり直し": { bg: "bg-purple-50 border-purple-300 text-purple-800", badge: "bg-purple-600 text-white", icon: "fa-rotate-right" }
+    };
+    const ABSENCE_TYPE_STYLES = {
+      "欠席": "bg-rose-600 text-white",
+      "遅刻": "bg-amber-500 text-white",
+      "早退": "bg-sky-600 text-white"
+    };
+
+    const TEMPLATES = {
+      A: { id: "A", name: "A：語句・単語型（20問）", count: 20, desc: "漢字・英単語・理社一問一答向け（2列×10問）" },
+      B: { id: "B", name: "B：計算・数学型（10問）", count: 10, desc: "途中式スペース＋右側に太枠の最終解答欄（10問）" },
+      C: { id: "C", name: "C：記号・短文型（10問）", count: 10, desc: "並び替え・英作文・記号・短文記述向け（1列×10問）" }
+    };
+
+    let state = {
+      tab: "grading", // 'grading' | 'homework' | 'absences' | 'feedback' | 'print_manage'
+      absenceFilter: "unconfirmed", // 'unconfirmed' | 'today' | 'all'
+      grading: {
+        template: "B",
+        title: `${getTodayStr(0).slice(5).replace('-', '/')} 計算小テスト`,
+        grade: "中1",
+        keyMode: "text",
+        answerKeyText: "1. -5\n2. 12\n3. 8\n4. -15\n5. 3/4\n6. -24\n7. 0\n8. -9\n9. 18\n10. -7",
+        answerKeyImage: null,
+        uploadedSheets: [],
+        results: [],
+        selectedResultIdx: 0,
+        isProcessing: false,
+        progressText: ""
+      },
+      homework: {
+        selectedHwId: db.homeworks[0]?.id || "",
+        autoAwardPoint: true,
+        isScanning: false,
+        scanProgress: ""
+      },
+      feedback: {
+        studentId: Object.keys(db.students)[0] || "",
+        stamp: "excellent",
+        selectedMistakes: [],
+        comment: ""
+      },
+      printTemplate: "B",
+      printTitle: "小テスト解答用紙"
+    };
+
+    /**
+     * =========================================================================
+     * 2. UIユーティリティ
+     * =========================================================================
+     */
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+    }
+
+    function showToast(msg, type = "success") {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const styles = {
+        success: "bg-phoenix-navy text-white border-l-4 border-phoenix-orange",
+        bonus: "bg-gradient-to-r from-phoenix-orange to-phoenix-amber text-white font-bold",
+        error: "bg-rose-600 text-white",
+        info: "bg-slate-800 text-white"
+      };
+      el.className = `${styles[type] || styles.success} px-4 py-3 rounded-2xl shadow-lg text-xs font-bold flex items-center gap-2.5 transition-all duration-300`;
+      el.innerHTML = `<i class="fa-solid ${type === 'error' ? 'fa-circle-exclamation' : 'fa-circle-check text-amber-300'} text-base"></i><span class="flex-1">${escapeHtml(msg)}</span>`;
+      container.appendChild(el);
+      setTimeout(() => { el.classList.add('opacity-0', 'translate-y-[-6px]'); setTimeout(() => el.remove(), 300); }, 3400);
+    }
+
+    function openModal(html) {
+      document.getElementById('modal-content').innerHTML = html;
+      document.getElementById('modal-overlay').classList.remove('hidden');
+    }
+    function closeModal() { document.getElementById('modal-overlay').classList.add('hidden'); }
+    document.getElementById('modal-overlay').addEventListener('click', e => { if (e.target.id === 'modal-overlay') closeModal(); });
+
+    function findStudentByGradeSeat(grade, seatNumber) {
+      const normSeat = String(seatNumber || "").replace(/[^0-9]/g, "").padStart(2, "0");
+      return Object.values(db.students).find(s => s.grade === grade && String(s.seatNumber).padStart(2, "0") === normSeat) || null;
+    }
+
+    function getTodayAbsenceForStudent(studentId) {
+      const today = getTodayStr(0);
+      return (db.absences || []).find(a => a.studentId === studentId && a.date === today) || null;
+    }
+
+    function fileToDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function extractBase64(dataUrl) {
+      const [meta, base64] = dataUrl.split(',');
+      return { mimeType: meta.match(/data:(.*);base64/)?.[1] || 'image/jpeg', base64 };
+    }
+
+    function downloadCsv(filename, rows) {
+      const bom = "\uFEFF";
+      const csv = rows.map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+      const blob = new Blob([bom + csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    /**
+     * =========================================================================
+     * 3. 欠席連絡確認 ＆ LINE/メール即時通知（GAS Webhook）
+     * =========================================================================
+     */
+    const GAS_NOTIFY_SCRIPT = `/**
+ * 学びの塾フェニックス｜欠席・遅刻連絡 即時通知スクリプト（Google Apps Script）
+ * 1. Googleドライブで新規「Google Apps Script」を作成し、このコードを貼り付け
+ * 2. 下の「設定項目」に先生のメールアドレス（必須）やLINE設定（任意）を記入
+ * 3. 右上「デプロイ」→「新しいデプロイ」→ 種類：ウェブアプリ
+ *    - 次のユーザーとして実行：自分
+ *    - アクセスできるユーザー：全員
+ * 4. 発行されたウェブアプリURLを、講師専用アプリの「通知設定」に貼り付け
+ */
+
+const TEACHER_EMAIL = "your-email@example.com"; // ← 通知を受け取る先生のメールアドレス
+
+// ▼ LINEにも通知したい場合のみ記入（LINE DevelopersのMessaging API）
+const LINE_CHANNEL_ACCESS_TOKEN = ""; // チャネルアクセストークン（空欄ならメールのみ送信）
+const LINE_USER_ID = "";              // 先生のLINEユーザーID
+
+function doPost(e) {
+  try {
+    const data = JSON.parse(e.postData.contents);
+    const subject = "【" + data.type + "連絡】" + data.grade + " " + data.studentName + "さん（" + data.date + "）";
+    const body =
+      "保護者様から" + data.type + "連絡が届きました。\\n\\n" +
+      "■ 生徒名：" + data.studentName + "（" + data.grade + "・" + data.seatNumber + "番）\\n" +
+      "■ 対象日：" + data.date + "\\n" +
+      "■ 種別：" + data.type + "\\n" +
+      "■ 理由：" + data.reason + "\\n" +
+      "■ 振替希望：" + data.makeupRequest + "\\n" +
+      "■ メモ：" + (data.memo || "なし") + "\\n" +
+      "■ 送信日時：" + data.createdAt + "\\n\\n" +
+      "講師専用アプリから確認済みに変更してください。";
+
+    // 1. メール通知（GmailApp）
+    if (TEACHER_EMAIL && TEACHER_EMAIL !== "your-email@example.com") {
+      GmailApp.sendEmail(TEACHER_EMAIL, subject, body);
+    }
+
+    // 2. LINE通知（LINE Messaging API Push）
+    if (LINE_CHANNEL_ACCESS_TOKEN && LINE_USER_ID) {
+      UrlFetchApp.fetch("https://api.line.me/v2/bot/message/push", {
+        method: "post",
+        contentType: "application/json",
+        headers: { Authorization: "Bearer " + LINE_CHANNEL_ACCESS_TOKEN },
+        payload: JSON.stringify({
+          to: LINE_USER_ID,
+          messages: [{ type: "text", text: subject + "\\n" + body }]
+        })
+      });
+    }
+
+    return ContentService.createTextOutput(JSON.stringify({ ok: true }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: String(err) }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}`;
+
+    function openNotifySettingsModal() {
+      openModal(`
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-base font-black text-phoenix-navy flex items-center gap-2">
+              <i class="fa-solid fa-bell text-phoenix-orange"></i> LINE・メール即時通知設定（GAS連携）
+            </h3>
+            <button onclick="closeModal()" class="text-slate-400"><i class="fa-solid fa-xmark text-lg"></i></button>
+          </div>
+          <p class="text-xs text-slate-500 mb-3 leading-relaxed">
+            Google Apps Script（無料）のウェブアプリURLを登録すると、保護者が欠席連絡を送信した瞬間に先生のメールやLINEへ自動通知が届きます。
+          </p>
+
+          <div class="mb-4">
+            <label class="block text-xs font-black text-phoenix-navy mb-1">GAS ウェブアプリURL（Webhook）</label>
+            <div class="flex gap-2">
+              <input id="modal-webhook-url" type="url" value="${escapeHtml(db.settings.notifyWebhookUrl || "")}" placeholder="https://script.google.com/macros/s/.../exec"
+                     class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-num font-bold">
+              <button onclick="saveNotifyWebhookUrl()" class="btn-press bg-phoenix-orange text-white text-xs font-black px-4 py-2 rounded-xl shrink-0">保存</button>
+            </div>
+            <div class="mt-2 flex items-center justify-between">
+              <span class="text-[10px] font-bold ${db.settings.notifyWebhookUrl ? 'text-emerald-600' : 'text-slate-400'}">
+                ${db.settings.notifyWebhookUrl ? '● 通知連携ON（保護者アプリへ自動共有済）' : '○ 未設定（アプリ内通知のみで動作中）'}
+              </span>
+              <button onclick="sendTestWebhook()" class="text-[11px] font-bold text-phoenix-navy underline hover:text-phoenix-orange">
+                <i class="fa-solid fa-paper-plane mr-0.5"></i>テスト通知を送る
+              </button>
+            </div>
+          </div>
+
+          <div class="border-t border-slate-100 pt-3">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-black text-phoenix-navy">コピペ用 Google Apps Script コード</span>
+              <button onclick="navigator.clipboard.writeText(GAS_NOTIFY_SCRIPT); showToast('GASコードをコピーしました！');"
+                      class="btn-press bg-phoenix-navy text-white text-[11px] font-bold px-3 py-1.5 rounded-lg">
+                <i class="fa-regular fa-copy mr-1"></i>コードをコピー
+              </button>
+            </div>
+            <pre class="bg-slate-900 text-emerald-300 text-[10px] p-3 rounded-2xl overflow-x-auto max-h-56 font-num leading-relaxed">${escapeHtml(GAS_NOTIFY_SCRIPT)}</pre>
+          </div>
+        </div>
+      `);
+    }
+
+    function saveNotifyWebhookUrl() {
+      const url = document.getElementById('modal-webhook-url').value.trim();
+      db.settings.notifyWebhookUrl = url;
+      saveDatabase();
+      showToast(url ? "通知用Webhook URLを保存しました！" : "通知URLをクリアしました", "success");
+      closeModal();
+      render();
+    }
+
+    async function sendTestWebhook() {
+      const url = document.getElementById('modal-webhook-url')?.value.trim() || db.settings.notifyWebhookUrl;
+      if (!url) { showToast("先にGASのウェブアプリURLを入力してください", "error"); return; }
+      try {
+        await fetch(url, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain" },
+          body: JSON.stringify({
+            studentName: "テスト生徒",
+            grade: "中1",
+            seatNumber: "01",
+            date: getTodayStr(0),
+            type: "欠席",
+            reason: "テスト通知",
+            makeupRequest: "希望する",
+            memo: "講師専用アプリからの疎通テストです。",
+            createdAt: getNowTimeStr()
+          })
+        });
+        showToast("テスト通知を送信しました！メール・LINEを確認してください。", "bonus");
+      } catch (err) {
+        showToast("送信エラー：" + err.message, "error");
+      }
+    }
+
+    function confirmAbsence(absId, replyText = null) {
+      const target = (db.absences || []).find(a => a.id === absId);
+      if (!target) return;
+      const inputEl = document.getElementById(`reply-input-${absId}`);
+      target.confirmed = true;
+      target.teacherReply = replyText !== null ? replyText : (inputEl ? inputEl.value.trim() : (target.teacherReply || "承知しました。"));
+      saveDatabase();
+      showToast(`${target.studentName}さんの${target.type}連絡を確認済みにしました（保護者アプリへ反映）`, "bonus");
+      render();
+    }
+
+    /**
+     * =========================================================================
+     * 4. Gemini API 採点・宿題スキャンロジック
+     * =========================================================================
+     */
+    async function callGeminiJson(parts) {
+      if (!secrets.apiKey) throw new Error("Gemini APIキーが設定されていません。");
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(secrets.model || 'gemini-2.5-flash')}:generateContent?key=${encodeURIComponent(secrets.apiKey)}`;
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts }],
+          generationConfig: { responseMimeType: "application/json", temperature: 0.1 }
+        })
+      });
+      if (!res.ok) throw new Error(`APIエラー (${res.status}): ${(await res.text()).slice(0, 120)}`);
+      const data = await res.json();
+      const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!text) throw new Error("AIから有効なJSONが返却されませんでした。");
+      return JSON.parse(text);
+    }
+
+    async function runBatchGrading() {
+      const g = state.grading;
+      if (g.uploadedSheets.length === 0) { showToast("答案画像を1枚以上アップロードしてください", "error"); return; }
+      if (g.keyMode === "text" && !g.answerKeyText.trim()) { showToast("模範解答を入力してください", "error"); return; }
+      if (g.keyMode === "image" && !g.answerKeyImage) { showToast("模範解答画像をアップロードしてください", "error"); return; }
+      if (!secrets.apiKey) { openApiSettingsModal(); showToast("先にGemini APIキーを設定してください", "info"); return; }
+
+      const tmpl = TEMPLATES[g.template];
+      g.isProcessing = true;
+      g.results = [];
+      g.progressText = `0 / ${g.uploadedSheets.length} 枚 採点中...`;
+      render();
+
+      const promptBase = `あなたは日本の学習塾の採点アシスタントです。
+テンプレート「${tmpl.name}」（全${tmpl.count}問）の生徒答案画像を読み取り、模範解答と照合して採点してください。
+答案の上部に「学年（小4〜中3）」と「番号（2桁）」の枠があります。
+${g.template === 'B' ? '※計算テスト型です。左側の途中式ではなく、右側の太枠「最終解答欄」の数値を採点対象にしてください。' : ''}
+手書き文字が薄い・汚い・消し跡がある等で確信が持てない場合は needsCheck を true にしてください。
+必ず以下のJSONスキーマのみで返答してください：
+{"grade":"中1","seatNumber":"01","items":[{"no":1,"studentAns":"生徒の解答","correctAns":"模範解答","isCorrect":true,"needsCheck":false}]}`;
+
+      const sheets = g.uploadedSheets.slice(0, 15);
+      let doneCount = 0;
+      const results = new Array(sheets.length);
+
+      async function worker(idx) {
+        const sheet = sheets[idx];
+        try {
+          const parts = [{ text: promptBase }];
+          if (g.keyMode === "text") parts.push({ text: `【模範解答】\n${g.answerKeyText}` });
+          else {
+            const keyImg = extractBase64(g.answerKeyImage);
+            parts.push({ text: "【1枚目の画像：模範解答】" }, { inline_data: { mime_type: keyImg.mimeType, data: keyImg.base64 } });
+          }
+          const stImg = extractBase64(sheet.dataUrl);
+          parts.push({ text: "【採点対象の生徒答案画像】" }, { inline_data: { mime_type: stImg.mimeType, data: stImg.base64 } });
+
+          const parsed = await callGeminiJson(parts);
+          const grade = GRADES.includes(parsed.grade) ? parsed.grade : g.grade;
+          const seatNumber = String(parsed.seatNumber || "01").replace(/[^0-9]/g, "").padStart(2, "0");
+          const matched = findStudentByGradeSeat(grade, seatNumber);
+          const items = (parsed.items || []).map((it, i) => ({
+            no: it.no || (i + 1), studentAns: String(it.studentAns ?? ""), correctAns: String(it.correctAns ?? ""),
+            isCorrect: Boolean(it.isCorrect), needsCheck: Boolean(it.needsCheck)
+          }));
+          results[idx] = {
+            id: "res_" + Date.now() + "_" + idx, fileName: sheet.name, imageUrl: sheet.dataUrl,
+            grade, seatNumber, studentId: matched ? matched.id : "",
+            score: items.filter(it => it.isCorrect).length, maxScore: items.length || tmpl.count, items, saved: false
+          };
+        } catch (err) {
+          results[idx] = {
+            id: "res_err_" + idx, fileName: sheet.name, imageUrl: sheet.dataUrl, grade: g.grade,
+            seatNumber: String(idx + 1).padStart(2, "0"), studentId: "", score: 0, maxScore: tmpl.count, items: [], error: err.message, saved: false
+          };
+        } finally {
+          doneCount++;
+          g.progressText = `${doneCount} / ${sheets.length} 枚 完了...`;
+          render();
+        }
+      }
+
+      let cursor = 0;
+      await Promise.all(Array.from({ length: Math.min(3, sheets.length) }, async () => { while (cursor < sheets.length) await worker(cursor++); }));
+
+      g.results = results; g.selectedResultIdx = 0; g.isProcessing = false; g.progressText = "";
+      showToast(`${sheets.length}枚の一括採点が完了しました！`, "bonus");
+      render();
+    }
+
+    function runDemoGrading() {
+      const g = state.grading;
+      const tmpl = TEMPLATES[g.template];
+      const demoTargets = [
+        { grade: "中1", seatNumber: "01", wrongIdxs: [2, 7], checkIdxs: [7] },
+        { grade: "中1", seatNumber: "02", wrongIdxs: [], checkIdxs: [4] },
+        { grade: "中1", seatNumber: "03", wrongIdxs: [1, 5, 8], checkIdxs: [5, 8] }
+      ];
+      g.results = demoTargets.map((t, idx) => {
+        const matched = findStudentByGradeSeat(t.grade, t.seatNumber);
+        const items = Array.from({ length: tmpl.count }, (_, i) => {
+          const isWrong = t.wrongIdxs.includes(i);
+          const corr = g.template === "A" ? `word_${i+1}` : (g.template === "B" ? String((i+1) * 3 - 8) : `記号(${['ア','イ','ウ','エ'][i%4]})`);
+          return { no: i + 1, studentAns: isWrong ? (g.template === "B" ? String(-((i+1) * 3 - 8)) : "誤答例") : corr, correctAns: corr, isCorrect: !isWrong, needsCheck: t.checkIdxs.includes(i) };
+        });
+        return { id: "demo_res_" + Date.now() + "_" + idx, fileName: `demo_${t.grade}_${t.seatNumber}.jpg`, imageUrl: "", grade: t.grade, seatNumber: t.seatNumber, studentId: matched ? matched.id : "", score: items.filter(it => it.isCorrect).length, maxScore: tmpl.count, items, saved: false };
+      });
+      g.selectedResultIdx = 0;
+      showToast("デモ採点（中1・3名分）を生成しました！", "bonus");
+      render();
+    }
+
+    function toggleItemCorrect(resIdx, itemIdx) {
+      const res = state.grading.results[resIdx];
+      if (!res) return;
+      res.items[itemIdx].isCorrect = !res.items[itemIdx].isCorrect;
+      res.items[itemIdx].needsCheck = false;
+      res.score = res.items.filter(x => x.isCorrect).length;
+      res.saved = false;
+      render();
+    }
+
+    function updateResultStudent(resIdx, studentId) {
+      const res = state.grading.results[resIdx];
+      if (!res) return;
+      res.studentId = studentId;
+      const st = db.students[studentId];
+      if (st) { res.grade = st.grade; res.seatNumber = st.seatNumber; }
+      render();
+    }
+
+    function saveAllGradingResultsToDb() {
+      const g = state.grading;
+      let savedCount = 0;
+      const today = getTodayStr(0);
+      g.results.forEach(res => {
+        if (!res.studentId || !db.students[res.studentId]) return;
+        const st = db.students[res.studentId];
+        if (!st.testResults) st.testResults = [];
+        const existingIdx = st.testResults.findIndex(tr => tr.id === res.id);
+        const record = { id: res.id, date: today, title: g.title || "小テスト", template: g.template, score: res.score, maxScore: res.maxScore, items: res.items };
+        if (existingIdx >= 0) st.testResults[existingIdx] = record; else st.testResults.unshift(record);
+        res.saved = true; savedCount++;
+      });
+      if (savedCount === 0) { showToast("名簿に紐づいた生徒がいません。", "error"); return; }
+      saveDatabase();
+      showToast(`${savedCount}名分の小テスト結果を保存しました！`, "bonus");
+      render();
+    }
+
+    function exportGradingCsv() {
+      const g = state.grading;
+      if (g.results.length === 0) return;
+      const maxQ = g.results[0].maxScore;
+      const rows = [["テスト名", "学年", "番号", "生徒名", "得点", "満点", ...Array.from({ length: maxQ }, (_, i) => `問${i+1}`)]];
+      g.results.forEach(r => {
+        const st = db.students[r.studentId];
+        rows.push([g.title, r.grade, r.seatNumber, st ? st.name : "未登録", r.score, r.maxScore, ...r.items.map(it => it.isCorrect ? "◯" : "✕")]);
+      });
+      downloadCsv(`小テスト結果_${getTodayStr(0)}.csv`, rows);
+    }
+
+    /**
+     * =========================================================================
+     * 5. 宿題管理ロジック
+     * =========================================================================
+     */
+    function getSelectedHomework() {
+      return db.homeworks.find(h => h.id === state.homework.selectedHwId) || db.homeworks[0] || null;
+    }
+
+    function cycleHomeworkStatus(hwId, studentId) {
+      const hw = db.homeworks.find(h => h.id === hwId);
+      const st = db.students[studentId];
+      if (!hw || !st) return;
+      if (!hw.records) hw.records = {};
+      const cur = hw.records[studentId] || { status: "未提出", comment: "", updatedAt: getTodayStr(0), pointAwarded: false };
+      const nextStatus = HW_STATUSES[(HW_STATUSES.indexOf(cur.status) + 1) % HW_STATUSES.length];
+      cur.status = nextStatus; cur.updatedAt = getTodayStr(0);
+      if (nextStatus === "提出済" && state.homework.autoAwardPoint && !cur.pointAwarded) {
+        cur.pointAwarded = true; st.points += 10;
+        st.pointHistory.unshift({ id: "ph_hw_" + Date.now(), date: getTodayStr(0), label: `宿題提出：${hw.title.slice(0, 16)}`, delta: 10 });
+        showToast(`${st.name}さんを「提出済」に変更（+10pt 自動付与！）`, "bonus");
+      }
+      hw.records[studentId] = cur;
+      saveDatabase(); render();
+    }
+
+    function openHomeworkCommentModal(hwId, studentId) {
+      const hw = db.homeworks.find(h => h.id === hwId);
+      const st = db.students[studentId];
+      if (!hw || !st) return;
+      const cur = hw.records?.[studentId] || { status: "未提出", comment: "", updatedAt: getTodayStr(0), pointAwarded: false };
+      openModal(`
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-base font-black text-phoenix-navy">${escapeHtml(st.name)}（${escapeHtml(st.grade)}・${escapeHtml(st.seatNumber)}番）宿題詳細</h3>
+            <button onclick="closeModal()" class="text-slate-400"><i class="fa-solid fa-xmark text-lg"></i></button>
+          </div>
+          <div class="grid grid-cols-2 gap-2 mb-4">
+            ${HW_STATUSES.map(s => `
+              <button type="button" onclick="document.getElementById('hw-modal-status').value='${s}'; document.querySelectorAll('.hw-st-btn').forEach(b=>b.classList.remove('ring-2','ring-phoenix-orange')); this.classList.add('ring-2','ring-phoenix-orange');"
+                      class="hw-st-btn py-2.5 rounded-xl border text-xs font-black ${HW_STATUS_STYLES[s].bg} ${cur.status === s ? 'ring-2 ring-phoenix-orange' : ''}">
+                <i class="fa-solid ${HW_STATUS_STYLES[s].icon} mr-1"></i>${s}
+              </button>
+            `).join('')}
+            <input type="hidden" id="hw-modal-status" value="${escapeHtml(cur.status)}">
+          </div>
+          <textarea id="hw-modal-comment" rows="3" placeholder="保護者・生徒向けコメント" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs font-bold mb-4">${escapeHtml(cur.comment || "")}</textarea>
+          <div class="flex gap-2">
+            <button onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-600 font-bold text-xs">キャンセル</button>
+            <button onclick="saveHomeworkDetail('${hwId}', '${studentId}')" class="flex-1 py-2.5 rounded-xl bg-phoenix-orange text-white font-black text-xs">保存</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function saveHomeworkDetail(hwId, studentId) {
+      const hw = db.homeworks.find(h => h.id === hwId);
+      const st = db.students[studentId];
+      if (!hw || !st) return;
+      const newStatus = document.getElementById('hw-modal-status').value;
+      const newComment = document.getElementById('hw-modal-comment').value.trim();
+      if (!hw.records) hw.records = {};
+      const prev = hw.records[studentId] || { pointAwarded: false };
+      let pointAwarded = prev.pointAwarded || false;
+      if (newStatus === "提出済" && state.homework.autoAwardPoint && !pointAwarded) {
+        pointAwarded = true; st.points += 10;
+        st.pointHistory.unshift({ id: "ph_hw_" + Date.now(), date: getTodayStr(0), label: `宿題提出：${hw.title.slice(0, 16)}`, delta: 10 });
+      }
+      hw.records[studentId] = { status: newStatus, comment: newComment, updatedAt: getTodayStr(0), pointAwarded };
+      saveDatabase(); closeModal(); showToast("宿題状況を保存しました"); render();
+    }
+
+    function createNewHomework() {
+      const title = document.getElementById('new-hw-title').value.trim();
+      const grade = document.getElementById('new-hw-grade').value;
+      const dueDate = document.getElementById('new-hw-due').value || getTodayStr(0);
+      if (!title) { showToast("課題名を入力してください", "error"); return; }
+      const newHw = { id: "hw_" + Date.now(), title, grade, dueDate, records: {} };
+      db.homeworks.unshift(newHw);
+      state.homework.selectedHwId = newHw.id;
+      saveDatabase(); showToast(`課題「${title}」を追加しました`); render();
+    }
+
+    async function handleHomeworkBatchScan(event) {
+      const files = Array.from(event.target.files || []).slice(0, 15);
+      if (files.length === 0) return;
+      const hw = getSelectedHomework();
+      if (!hw || !secrets.apiKey) { openApiSettingsModal(); return; }
+      state.homework.isScanning = true;
+      state.homework.scanProgress = `0 / ${files.length} 枚 判定中...`;
+      render();
+      let updated = 0;
+      for (let i = 0; i < files.length; i++) {
+        try {
+          const img = extractBase64(await fileToDataUrl(files[i]));
+          const parsed = await callGeminiJson([
+            { text: `宿題プリントから学年(小4〜中3)と番号(2桁)を読み取り、空欄が多いor丸付けなしなら"やり直し"、しっかり解いて丸付け済なら"提出済"でJSON返答：{"grade":"中1","seatNumber":"01","status":"提出済","comment":""}` },
+            { inline_data: { mime_type: img.mimeType, data: img.base64 } }
+          ]);
+          const st = findStudentByGradeSeat(parsed.grade || hw.grade, parsed.seatNumber);
+          if (st) {
+            const prev = hw.records[st.id] || { pointAwarded: false };
+            const stVal = HW_STATUSES.includes(parsed.status) ? parsed.status : "提出済";
+            let awarded = prev.pointAwarded || false;
+            if (stVal === "提出済" && state.homework.autoAwardPoint && !awarded) {
+              awarded = true; st.points += 10;
+              st.pointHistory.unshift({ id: "ph_hws_" + Date.now(), date: getTodayStr(0), label: `宿題提出：${hw.title.slice(0,16)}`, delta: 10 });
+            }
+            hw.records[st.id] = { status: stVal, comment: parsed.comment || "", updatedAt: getTodayStr(0), pointAwarded: awarded };
+            updated++;
+          }
+        } catch (e) {}
+        state.homework.scanProgress = `${i + 1} / ${files.length} 枚 完了...`;
+        render();
+      }
+      state.homework.isScanning = false; saveDatabase();
+      showToast(`AIスキャン完了！${updated}名分を更新しました。`, "bonus"); render();
+    }
+
+    function runDemoHomeworkScan() {
+      const hw = getSelectedHomework();
+      if (!hw) return;
+      Object.values(db.students).filter(s => s.grade === hw.grade).forEach((st, idx) => {
+        const stVal = idx === 0 ? "提出済" : (idx === 1 ? "やり直し" : "遅れて提出");
+        hw.records[st.id] = { status: stVal, comment: `AIデモ判定：${stVal}`, updatedAt: getTodayStr(0), pointAwarded: hw.records[st.id]?.pointAwarded || false };
+      });
+      saveDatabase(); showToast("デモAIチェックを実行しました！", "bonus"); render();
+    }
+
+    function exportHomeworkCsv() {
+      const hw = getSelectedHomework();
+      if (!hw) return;
+      const targets = Object.values(db.students).filter(s => s.grade === hw.grade).sort((a,b) => a.seatNumber.localeCompare(b.seatNumber));
+      const rows = [["課題名", "期限", "学年", "番号", "生徒名", "ステータス", "コメント", "更新日"]];
+      targets.forEach(st => {
+        const rec = hw.records?.[st.id] || { status: "未提出", comment: "", updatedAt: "" };
+        rows.push([hw.title, hw.dueDate, st.grade, st.seatNumber, st.name, rec.status, rec.comment, rec.updatedAt]);
+      });
+      downloadCsv(`宿題提出状況_${hw.grade}_${getTodayStr(0)}.csv`, rows);
+    }
+
+    /**
+     * =========================================================================
+     * 6. 30秒評価・生徒管理・設定モーダル
+     * =========================================================================
+     */
+    function submitTeacherFeedback() {
+      const f = state.feedback;
+      const st = db.students[f.studentId];
+      if (!st) return;
+      const today = getTodayStr(0);
+      st.reports.unshift({ id: "rep_" + Date.now(), date: today, stamp: f.stamp, mistakes: [...f.selectedMistakes], comment: f.comment.trim().slice(0, 50) });
+      f.selectedMistakes.forEach(tag => { st.mistakeCounts[tag] = (st.mistakeCounts[tag] || 0) + 1; });
+      st.points += 20;
+      st.pointHistory.unshift({ id: "ph_rep_" + Date.now(), date: today, label: "先生からの通塾評価レポート", delta: 20 });
+      f.selectedMistakes = []; f.comment = "";
+      saveDatabase(); showToast(`${st.name}さんに30秒評価を送信し、+20pt付与しました！`, "bonus"); render();
+    }
+
+    function handleRegisterStudent() {
+      const name = document.getElementById('new-st-name').value.trim();
+      const grade = document.getElementById('new-st-grade').value;
+      const seatNumber = (document.getElementById('new-st-seat').value.trim() || "01").replace(/[^0-9]/g, "").padStart(2, "0");
+      const pin = document.getElementById('new-st-pin').value.trim() || "1234";
+      const trigger = document.getElementById('new-st-trigger').value.trim() || "帰宅して手を洗ったら";
+      const action = document.getElementById('new-st-action').value.trim() || "今日の1分クエストをやる";
+      if (!name || !/^\d{4}$/.test(pin)) { showToast("生徒名と4桁PINを入力してください", "error"); return; }
+      const newId = "st" + Math.floor(100 + Math.random() * 900);
+      db.students[newId] = { id: newId, name, grade, seatNumber, pin, ifThenRule: { trigger, action }, streakCount: 0, lastActiveDate: "", lastIfThenDate: "", lastMistakeCheckDate: "", weeklyIfThenCount: 0, points: 0, mistakeCounts: {}, reports: [], pointHistory: [], testResults: [] };
+      saveDatabase(); showToast(`${name}さん（${grade}・${seatNumber}番）を登録しました！`); render();
+    }
+
+    function redeemReward(studentId, rewardId) {
+      const st = db.students[studentId];
+      const r = db.settings.rewards.find(x => x.id === rewardId);
+      if (!st || !r || st.points < r.cost) return;
+      st.points -= r.cost;
+      st.pointHistory.unshift({ id: "ph_ex_" + Date.now(), date: getTodayStr(0), label: `ごほうび交換：${r.name}`, delta: -r.cost });
+      saveDatabase(); closeModal(); showToast(`${st.name}さんの報酬交換を完了しました！`, "bonus"); render();
+    }
+
+    function openApiSettingsModal() {
+      openModal(`
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-base font-black text-phoenix-navy"><i class="fa-solid fa-key text-phoenix-orange mr-1.5"></i>Gemini API設定（講師端末のみ）</h3>
+            <button onclick="closeModal()" class="text-slate-400"><i class="fa-solid fa-xmark text-lg"></i></button>
+          </div>
+          <div class="space-y-3 mb-4">
+            <input id="modal-api-key" type="password" value="${escapeHtml(secrets.apiKey)}" placeholder="AIzaSy..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-num font-bold">
+            <select id="modal-api-model" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-num font-bold">
+              <option value="gemini-2.5-flash" ${secrets.model === 'gemini-2.5-flash' ? 'selected' : ''}>gemini-2.5-flash（推奨）</option>
+              <option value="gemini-2.0-flash" ${secrets.model === 'gemini-2.0-flash' ? 'selected' : ''}>gemini-2.0-flash</option>
+            </select>
+          </div>
+          <button onclick="secrets.apiKey=document.getElementById('modal-api-key').value.trim(); secrets.model=document.getElementById('modal-api-model').value; saveSecrets(); closeModal(); showToast('API設定を保存しました'); render();" class="w-full py-2.5 rounded-xl bg-phoenix-navy text-white font-black text-xs">保存する</button>
+        </div>
+      `);
+    }
+
+    function openSyncJsonModal() {
+      openModal(`
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-base font-black text-phoenix-navy">共有データ（JSON）同期</h3>
+            <button onclick="closeModal()" class="text-slate-400"><i class="fa-solid fa-xmark text-lg"></i></button>
+          </div>
+          <textarea id="sync-json-box" class="w-full h-56 bg-slate-900 text-amber-200 font-num text-[10px] p-3 rounded-2xl mb-3">${escapeHtml(JSON.stringify(db, null, 2))}</textarea>
+          <div class="flex gap-2">
+            <button onclick="navigator.clipboard.writeText(document.getElementById('sync-json-box').value); showToast('JSONをコピーしました');" class="flex-1 py-2.5 rounded-xl bg-phoenix-orange text-white font-black text-xs">コピー</button>
+            <button onclick="try { db = JSON.parse(document.getElementById('sync-json-box').value); saveDatabase(); closeModal(); showToast('取り込みました'); render(); } catch(e) { showToast('JSON形式エラー', 'error'); }" class="flex-1 py-2.5 rounded-xl bg-phoenix-navy text-white font-black text-xs">取り込む</button>
+          </div>
+        </div>
+      `);
+    }
+
+    /**
+     * =========================================================================
+     * 7. レンダリング
+     * =========================================================================
+     */
+    function render() {
+      const unconfirmedAbsCount = (db.absences || []).filter(a => !a.confirmed).length;
+
+      const tabs = [
+        { id: "grading", label: "① 小テストAI採点", icon: "fa-wand-magic-sparkles" },
+        { id: "homework", label: "② 宿題チェック", icon: "fa-list-check" },
+        { id: "absences", label: "③ 欠席・遅刻連絡", icon: "fa-envelope-open-text", badge: unconfirmedAbsCount },
+        { id: "feedback", label: "④ 30秒評価＆生徒一覧", icon: "fa-bolt" },
+        { id: "print_manage", label: "⑤ 印刷テンプレ＆管理", icon: "fa-print" }
+      ];
+
+      let bodyHtml = "";
+      if (state.tab === "grading") bodyHtml = renderGradingTab();
+      else if (state.tab === "homework") bodyHtml = renderHomeworkTab();
+      else if (state.tab === "absences") bodyHtml = renderAbsencesTab();
+      else if (state.tab === "feedback") bodyHtml = renderFeedbackTab();
+      else if (state.tab === "print_manage") bodyHtml = renderPrintManageTab();
+
+      document.getElementById('app').innerHTML = `
+        <header class="no-print sticky top-0 z-30 bg-phoenix-navy text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2 shadow-md">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-phoenix-orange text-white flex items-center justify-center font-black shadow"><i class="fa-solid fa-fire"></i></div>
+            <div>
+              <h1 class="text-sm sm:text-base font-black tracking-tight">学びの塾フェニックス｜講師専用アプリ</h1>
+              <p class="text-[10px] text-amber-300 font-bold">採点・宿題・欠席連絡（LINE/メール即時通知）・30秒評価</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            ${unconfirmedAbsCount > 0 ? `
+              <button onclick="state.tab='absences'; state.absenceFilter='unconfirmed'; render();"
+                      class="btn-press bg-rose-600 hover:bg-rose-500 text-white text-xs font-black px-3 py-2 rounded-xl flex items-center gap-1.5 animate-pulse shadow">
+                <i class="fa-solid fa-bell"></i> <span>未確認の欠席連絡 ${unconfirmedAbsCount}件</span>
+              </button>
+            ` : ''}
+            <button onclick="openNotifySettingsModal()" class="btn-press ${db.settings.notifyWebhookUrl ? 'bg-emerald-700 hover:bg-emerald-600' : 'bg-slate-700 hover:bg-slate-600'} text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-1.5">
+              <i class="fa-solid fa-paper-plane text-amber-300"></i> <span>${db.settings.notifyWebhookUrl ? '通知ON' : 'LINE/メール通知'}</span>
+            </button>
+            <button onclick="openSyncJsonModal()" class="btn-press bg-slate-700 hover:bg-slate-600 text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-1.5">
+              <i class="fa-solid fa-database text-sky-300"></i> <span>同期</span>
+            </button>
+            <button onclick="openApiSettingsModal()" class="btn-press ${secrets.apiKey ? 'bg-emerald-600' : 'bg-phoenix-orange'} text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-1.5">
+              <i class="fa-solid fa-key"></i> <span>${secrets.apiKey ? 'API済' : 'API設定'}</span>
+            </button>
+          </div>
+        </header>
+
+        <nav class="no-print bg-white border-b border-slate-200 px-3 py-2 flex gap-1.5 overflow-x-auto no-scrollbar">
+          ${tabs.map(t => `
+            <button onclick="state.tab='${t.id}'; render();"
+                    class="btn-press relative whitespace-nowrap px-4 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 transition ${
+                      state.tab === t.id ? 'bg-phoenix-orange text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }">
+              <i class="fa-solid ${t.icon}"></i> <span>${t.label}</span>
+              ${t.badge > 0 ? `<span class="bg-rose-600 text-white text-[10px] font-num font-black px-1.5 py-0.5 rounded-full ml-0.5">${t.badge}</span>` : ''}
+            </button>
+          `).join('')}
+        </nav>
+
+        <main class="flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6">
+          ${bodyHtml}
+        </main>
+      `;
+    }
+
+    /**
+     * TAB 3 (NEW): 欠席・遅刻連絡一覧
+     */
+    function renderAbsencesTab() {
+      const today = getTodayStr(0);
+      const all = db.absences || [];
+      const filtered = all.filter(a => {
+        if (state.absenceFilter === 'unconfirmed') return !a.confirmed;
+        if (state.absenceFilter === 'today') return a.date === today;
+        return true;
+      });
+      const quickReplies = [
+        "承知しました。お大事になさってください。",
+        "承知しました。振替日時は改めてご連絡します。",
+        "承知しました。気をつけてお越しください。"
+      ];
+
+      return `
+        <div class="no-print space-y-4">
+          <div class="bg-white rounded-3xl p-4 border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <button onclick="state.absenceFilter='unconfirmed'; render();" class="px-3.5 py-2 rounded-xl text-xs font-black ${state.absenceFilter === 'unconfirmed' ? 'bg-rose-600 text-white' : 'bg-slate-100 text-slate-600'}">
+                未確認のみ（${all.filter(a => !a.confirmed).length}）
+              </button>
+              <button onclick="state.absenceFilter='today'; render();" class="px-3.5 py-2 rounded-xl text-xs font-black ${state.absenceFilter === 'today' ? 'bg-phoenix-navy text-white' : 'bg-slate-100 text-slate-600'}">
+                本日分（${all.filter(a => a.date === today).length}）
+              </button>
+              <button onclick="state.absenceFilter='all'; render();" class="px-3.5 py-2 rounded-xl text-xs font-black ${state.absenceFilter === 'all' ? 'bg-phoenix-orange text-white' : 'bg-slate-100 text-slate-600'}">
+                すべて（${all.length}）
+              </button>
+            </div>
+            <button onclick="openNotifySettingsModal()" class="btn-press bg-orange-50 border border-orange-200 text-phoenix-orange text-xs font-black px-3.5 py-2 rounded-xl flex items-center gap-1.5">
+              <i class="fa-solid fa-bell"></i> LINE・メール即時通知を設定する
+            </button>
+          </div>
+
+          ${filtered.length === 0 ? `
+            <div class="bg-white rounded-3xl p-12 text-center border border-slate-200 text-slate-400">
+              <i class="fa-regular fa-circle-check text-4xl mb-2 text-emerald-400"></i>
+              <p class="text-xs font-bold">該当する欠席・遅刻連絡はありません。</p>
+            </div>
+          ` : `
+            <div class="space-y-3">
+              ${filtered.map(a => `
+                <article class="bg-white rounded-3xl p-5 border-2 shadow-xs ${a.confirmed ? 'border-slate-200' : 'border-rose-300 bg-rose-50/20'}">
+                  <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="px-3 py-1 rounded-full text-xs font-black ${ABSENCE_TYPE_STYLES[a.type] || 'bg-slate-700 text-white'}">${escapeHtml(a.type)}</span>
+                      <span class="font-num font-black text-sm text-phoenix-navy">${escapeHtml(a.date)}</span>
+                      <span class="bg-slate-800 text-white text-[11px] font-num font-black px-2 py-0.5 rounded-md">${escapeHtml(a.grade)}・${escapeHtml(a.seatNumber)}番</span>
+                      <span class="font-black text-base text-phoenix-navy">${escapeHtml(a.studentName)}</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                      <span class="text-[11px] font-num text-slate-400">送信: ${escapeHtml(a.createdAt)}</span>
+                      ${a.confirmed
+                        ? `<span class="bg-emerald-100 text-emerald-700 text-xs font-black px-3 py-1 rounded-full"><i class="fa-solid fa-check mr-1"></i>確認済</span>`
+                        : `<span class="bg-rose-100 text-rose-700 text-xs font-black px-3 py-1 rounded-full">未確認</span>`
+                      }
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs mb-3">
+                    <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-100"><span class="font-bold text-slate-400 mr-2">理由：</span><strong class="text-phoenix-navy">${escapeHtml(a.reason)}</strong></div>
+                    <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-100"><span class="font-bold text-slate-400 mr-2">振替授業：</span><strong class="${a.makeupRequest === '希望する' ? 'text-phoenix-orange' : 'text-phoenix-navy'}">${escapeHtml(a.makeupRequest)}</strong></div>
+                  </div>
+
+                  ${a.memo ? `<div class="bg-amber-50/60 border border-amber-200/70 rounded-2xl p-3 text-xs font-bold text-phoenix-navy mb-3"><i class="fa-regular fa-comment-dots text-phoenix-orange mr-1.5"></i>${escapeHtml(a.memo)}</div>` : ''}
+
+                  ${!a.confirmed ? `
+                    <div class="pt-3 border-t border-slate-100 space-y-2">
+                      <div class="flex flex-wrap gap-1.5">
+                        ${quickReplies.map(qr => `
+                          <button onclick="confirmAbsence('${a.id}', '${escapeHtml(qr)}')"
+                                  class="btn-press bg-slate-100 hover:bg-orange-100 text-slate-700 hover:text-phoenix-orange text-[11px] font-bold px-2.5 py-1.5 rounded-xl border border-slate-200">
+                            ワンタップ返信：「${escapeHtml(qr)}」
+                          </button>
+                        `).join('')}
+                      </div>
+                      <div class="flex gap-2">
+                        <input id="reply-input-${a.id}" type="text" placeholder="保護者へ一言返信を添える（任意）" class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold">
+                        <button onclick="confirmAbsence('${a.id}')" class="btn-press bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black px-5 py-2 rounded-xl shadow-xs shrink-0">
+                          <i class="fa-solid fa-check mr-1"></i>確認済にする
+                        </button>
+                      </div>
+                    </div>
+                  ` : `
+                    <div class="text-xs font-bold text-emerald-700 bg-emerald-50 rounded-xl px-3 py-2 border border-emerald-200">
+                      <i class="fa-solid fa-reply mr-1.5"></i>保護者への返信：${escapeHtml(a.teacherReply || "確認済")}
+                    </div>
+                  `}
+                </article>
+              `).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    /**
+     * TAB 1: 小テストAI採点（省略なし完全版）
+     */
+    function renderGradingTab() {
+      const g = state.grading;
+      const studentsList = Object.values(db.students).sort((a,b) => (a.grade + a.seatNumber).localeCompare(b.grade + b.seatNumber));
+      const curRes = g.results[g.selectedResultIdx];
+
+      return `
+        <div class="no-print grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-5 space-y-4">
+            <section class="bg-white rounded-3xl p-5 border border-slate-200 shadow-xs space-y-4">
+              <h2 class="text-sm font-black text-phoenix-navy flex items-center gap-2">
+                <span class="w-6 h-6 rounded-lg bg-orange-100 text-phoenix-orange flex items-center justify-center text-xs">1</span>
+                テスト設定 ＆ テンプレート選択
+              </h2>
+              <div class="grid grid-cols-3 gap-2">
+                <input type="text" value="${escapeHtml(g.title)}" onchange="state.grading.title=this.value" class="col-span-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold">
+                <select onchange="state.grading.grade=this.value; render();" class="bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 text-xs font-bold">
+                  ${GRADES.map(gr => `<option value="${gr}" ${g.grade === gr ? 'selected' : ''}>${gr}</option>`).join('')}
+                </select>
+              </div>
+              <div class="grid grid-cols-1 gap-2">
+                ${Object.values(TEMPLATES).map(t => `
+                  <button type="button" onclick="state.grading.template='${t.id}'; render();"
+                          class="text-left p-3 rounded-2xl border-2 transition ${g.template === t.id ? 'border-phoenix-orange bg-orange-50/70' : 'border-slate-200 bg-white'}">
+                    <div class="text-xs font-black text-phoenix-navy">${t.name}</div>
+                    <div class="text-[11px] text-slate-500 mt-0.5">${t.desc}</div>
+                  </button>
+                `).join('')}
+              </div>
+              <div class="pt-2 border-t border-slate-100">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-xs font-black text-phoenix-navy">2. 模範解答をセット</span>
+                  <div class="flex bg-slate-100 p-0.5 rounded-lg text-[11px] font-bold">
+                    <button onclick="state.grading.keyMode='text'; render();" class="px-2.5 py-1 rounded-md ${g.keyMode === 'text' ? 'bg-white text-phoenix-orange shadow-2xs' : 'text-slate-500'}">テキスト</button>
+                    <button onclick="state.grading.keyMode='image'; render();" class="px-2.5 py-1 rounded-md ${g.keyMode === 'image' ? 'bg-white text-phoenix-orange shadow-2xs' : 'text-slate-500'}">画像</button>
+                  </div>
+                </div>
+                ${g.keyMode === 'text' ? `
+                  <textarea rows="4" onchange="state.grading.answerKeyText=this.value" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-num font-bold">${escapeHtml(g.answerKeyText)}</textarea>
+                ` : `
+                  <label class="block border-2 border-dashed border-slate-300 rounded-2xl p-4 text-center cursor-pointer bg-slate-50">
+                    <input type="file" accept="image/*" class="hidden" onchange="handleAnswerKeyUpload(event)">
+                    ${g.answerKeyImage ? `<img src="${g.answerKeyImage}" class="max-h-28 mx-auto rounded-lg mb-1"><span class="text-[11px] font-bold text-emerald-600">模範解答画像セット済</span>` : `<div class="text-xs font-bold text-slate-600">模範解答の画像をアップロード</div>`}
+                  </label>
+                `}
+              </div>
+              <div class="pt-2 border-t border-slate-100">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-xs font-black text-phoenix-navy">3. 生徒答案を読み込む（最大15枚）</span>
+                  <span class="text-[11px] font-num font-bold text-phoenix-orange">${g.uploadedSheets.length} / 15 枚</span>
+                </div>
+                <label class="block border-2 border-dashed border-orange-300 rounded-2xl p-4 text-center cursor-pointer bg-orange-50/20">
+                  <input type="file" accept="image/*" multiple class="hidden" onchange="handleSheetsUpload(event)">
+                  <i class="fa-solid fa-cloud-arrow-up text-2xl text-phoenix-orange mb-1"></i>
+                  <div class="text-xs font-black text-phoenix-navy">答案画像をまとめて選択</div>
+                </label>
+              </div>
+              <div class="space-y-2 pt-2">
+                <button onclick="runBatchGrading()" ${g.isProcessing ? 'disabled' : ''} class="w-full btn-press bg-gradient-to-r from-phoenix-orange to-phoenix-amber text-white font-black py-3.5 rounded-2xl shadow-md text-xs">
+                  <i class="fa-solid ${g.isProcessing ? 'fa-spinner fa-spin' : 'fa-wand-magic-sparkles'} mr-1"></i>${g.isProcessing ? g.progressText : 'AIで一括採点を開始する'}
+                </button>
+                <button onclick="runDemoGrading()" class="w-full btn-press bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-xs">
+                  <i class="fa-solid fa-flask text-phoenix-orange mr-1"></i>デモ採点（中1・3名分を疑似生成）
+                </button>
+              </div>
+            </section>
+          </div>
+
+          <div class="lg:col-span-7">
+            <section class="bg-white rounded-3xl p-5 border border-slate-200 shadow-xs min-h-[420px] flex flex-col">
+              <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                <h2 class="text-sm font-black text-phoenix-navy"><i class="fa-solid fa-square-check text-phoenix-orange mr-1.5"></i>採点結果チェック ＆ 1タップ修正</h2>
+                ${g.results.length > 0 ? `
+                  <div class="flex gap-2">
+                    <button onclick="exportGradingCsv()" class="bg-slate-100 text-slate-700 text-xs font-bold px-3 py-1.5 rounded-xl">CSV</button>
+                    <button onclick="saveAllGradingResultsToDb()" class="bg-emerald-600 text-white text-xs font-black px-3.5 py-1.5 rounded-xl">成績を一括保存</button>
+                  </div>
+                ` : ''}
+              </div>
+              ${g.results.length === 0 ? `
+                <div class="flex-1 flex flex-col items-center justify-center text-center py-14 text-slate-400">
+                  <i class="fa-solid fa-file-circle-check text-4xl mb-3 text-slate-300"></i>
+                  <p class="text-xs font-bold">左側から答案を読み込むか「デモ採点」を押してください。</p>
+                </div>
+              ` : `
+                <div class="flex gap-2 overflow-x-auto py-3 no-scrollbar">
+                  ${g.results.map((r, idx) => {
+                    const st = db.students[r.studentId];
+                    const checkCnt = r.items.filter(it => it.needsCheck).length;
+                    return `
+                      <button onclick="state.grading.selectedResultIdx=${idx}; render();" class="shrink-0 px-3 py-2 rounded-2xl border-2 text-left ${idx === g.selectedResultIdx ? 'border-phoenix-orange bg-orange-50' : 'border-slate-200 bg-white'}">
+                        <div class="text-xs font-black text-phoenix-navy">${st ? escapeHtml(st.name) : `${r.grade}・${r.seatNumber}番`} ${r.saved ? '<span class="text-[9px] text-emerald-600">✓保存済</span>' : ''}</div>
+                        <div class="text-[11px] font-num font-bold text-phoenix-orange">${r.score}/${r.maxScore}点 ${checkCnt > 0 ? `<span class="bg-amber-200 text-amber-900 px-1.5 rounded-full text-[9px]">要確認${checkCnt}</span>` : ''}</div>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+                ${curRes ? `
+                  <div class="bg-slate-50 rounded-2xl p-3 border border-slate-200 mb-3 flex justify-between items-center gap-2">
+                    <select onchange="updateResultStudent(${g.selectedResultIdx}, this.value)" class="bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-bold">
+                      <option value="">-- 未紐づけ（${curRes.grade}・${curRes.seatNumber}番）--</option>
+                      ${studentsList.map(s => `<option value="${s.id}" ${curRes.studentId === s.id ? 'selected' : ''}>${escapeHtml(s.grade)}・${escapeHtml(s.seatNumber)}番 ${escapeHtml(s.name)}</option>`).join('')}
+                    </select>
+                    <div class="font-num font-black text-lg text-phoenix-orange">${curRes.score} / ${curRes.maxScore} 点</div>
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-80 overflow-y-auto">
+                    ${curRes.items.map((it, iIdx) => `
+                      <div class="flex items-center justify-between p-2.5 rounded-xl border ${it.needsCheck ? 'bg-amber-50 border-amber-400' : 'bg-white border-slate-200'}">
+                        <div class="min-w-0 pr-2">
+                          <div class="text-xs font-bold text-phoenix-navy truncate"><span class="font-num text-slate-400 mr-1">問${it.no}</span>${escapeHtml(it.studentAns || "無回答")}</div>
+                          <div class="text-[10px] text-slate-400 truncate">正解: ${escapeHtml(it.correctAns)}</div>
+                        </div>
+                        <button onclick="toggleItemCorrect(${g.selectedResultIdx}, ${iIdx})" class="btn-press w-10 h-10 rounded-xl font-black text-base ${it.isCorrect ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${it.isCorrect ? '◯' : '✕'}</button>
+                      </div>
+                    `).join('')}
+                  </div>
+                ` : ''}
+              `}
+            </section>
+          </div>
+        </div>
+      `;
+    }
+
+    async function handleAnswerKeyUpload(e) { const f = e.target.files?.[0]; if (f) { state.grading.answerKeyImage = await fileToDataUrl(f); render(); } }
+    async function handleSheetsUpload(e) {
+      for (const f of Array.from(e.target.files || []).slice(0, 15 - state.grading.uploadedSheets.length)) {
+        state.grading.uploadedSheets.push({ id: "sh_" + Date.now() + Math.random(), name: f.name, dataUrl: await fileToDataUrl(f) });
+      }
+      render();
+    }
+
+    /**
+     * TAB 2: 宿題チェック（本日欠席バッジ自動連動！）
+     */
+    function renderHomeworkTab() {
+      const hw = getSelectedHomework();
+      const targets = hw ? Object.values(db.students).filter(s => s.grade === hw.grade).sort((a,b) => a.seatNumber.localeCompare(b.seatNumber)) : [];
+      const counts = { "未提出": 0, "提出済": 0, "遅れて提出": 0, "やり直し": 0 };
+      targets.forEach(st => { const stVal = hw?.records?.[st.id]?.status || "未提出"; counts[stVal] = (counts[stVal] || 0) + 1; });
+
+      return `
+        <div class="no-print grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-4 space-y-4">
+            <section class="bg-white rounded-3xl p-4 border border-slate-200 shadow-xs space-y-3">
+              <h2 class="text-sm font-black text-phoenix-navy"><i class="fa-solid fa-plus-circle text-phoenix-orange mr-1"></i>新しい宿題を登録</h2>
+              <input id="new-hw-title" type="text" placeholder="課題名" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold">
+              <div class="grid grid-cols-2 gap-2">
+                <select id="new-hw-grade" class="bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 text-xs font-bold">${GRADES.map(gr => `<option value="${gr}" ${gr==='中1'?'selected':''}>${gr}</option>`).join('')}</select>
+                <input id="new-hw-due" type="date" value="${getTodayStr(0)}" class="bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 text-xs font-num font-bold">
+              </div>
+              <button onclick="createNewHomework()" class="w-full btn-press bg-phoenix-navy text-white font-black py-2.5 rounded-xl text-xs">課題を追加</button>
+            </section>
+            <section class="bg-white rounded-3xl p-4 border border-slate-200 shadow-xs space-y-2">
+              ${db.homeworks.map(h => `
+                <button onclick="state.homework.selectedHwId='${h.id}'; render();" class="w-full text-left p-3 rounded-2xl border-2 ${hw?.id === h.id ? 'border-phoenix-orange bg-orange-50' : 'border-slate-100 bg-slate-50'}">
+                  <div class="flex justify-between text-[10px] font-bold"><span class="bg-phoenix-navy text-white px-2 py-0.5 rounded-full">${escapeHtml(h.grade)}</span><span class="text-slate-400">${escapeHtml(h.dueDate)}</span></div>
+                  <div class="text-xs font-black text-phoenix-navy mt-1">${escapeHtml(h.title)}</div>
+                </button>
+              `).join('')}
+            </section>
+          </div>
+
+          <div class="lg:col-span-8">
+            ${hw ? `
+              <section class="bg-white rounded-3xl p-5 border border-slate-200 shadow-xs">
+                <div class="flex flex-wrap justify-between items-start gap-2 pb-3 border-b border-slate-100">
+                  <div>
+                    <span class="bg-phoenix-orange text-white text-xs font-black px-2.5 py-0.5 rounded-full">${escapeHtml(hw.grade)}</span>
+                    <span class="text-xs font-num font-bold text-slate-400 ml-2">期限：${escapeHtml(hw.dueDate)}</span>
+                    <h2 class="text-base font-black text-phoenix-navy mt-1">${escapeHtml(hw.title)}</h2>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <label class="flex items-center gap-1.5 text-[11px] font-bold bg-orange-50 px-2.5 py-1.5 rounded-xl border border-orange-200 cursor-pointer">
+                      <input type="checkbox" ${state.homework.autoAwardPoint ? 'checked' : ''} onchange="state.homework.autoAwardPoint=this.checked" class="accent-phoenix-orange"><span>提出済で+10pt</span>
+                    </label>
+                    <button onclick="exportHomeworkCsv()" class="bg-slate-100 text-slate-700 text-xs font-bold px-3 py-1.5 rounded-xl">CSV</button>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-4 gap-2 my-4">
+                  ${HW_STATUSES.map(s => `<div class="rounded-2xl p-2 border text-center ${HW_STATUS_STYLES[s].bg}"><div class="text-[10px] font-black">${s}</div><div class="font-num font-black text-xl">${counts[s]}</div></div>`).join('')}
+                </div>
+
+                <div class="bg-slate-50 rounded-2xl p-3 border border-slate-200 mb-4 flex flex-wrap items-center justify-between gap-2">
+                  <span class="text-xs font-bold text-slate-600"><i class="fa-solid fa-camera text-phoenix-orange mr-1"></i>宿題プリント一括スキャン判定</span>
+                  <div class="flex gap-2">
+                    <label class="btn-press bg-phoenix-navy text-white text-xs font-black px-3 py-2 rounded-xl cursor-pointer">
+                      <input type="file" accept="image/*" multiple class="hidden" onchange="handleHomeworkBatchScan(event)">
+                      ${state.homework.isScanning ? state.homework.scanProgress : '画像一括チェック'}
+                    </label>
+                    <button onclick="runDemoHomeworkScan()" class="bg-white border border-slate-300 text-slate-700 text-xs font-bold px-3 py-2 rounded-xl">デモAIチェック</button>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                  ${targets.map(st => {
+                    const rec = hw.records?.[st.id] || { status: "未提出", comment: "" };
+                    const style = HW_STATUS_STYLES[rec.status] || HW_STATUS_STYLES["未提出"];
+                    const todayAbs = getTodayAbsenceForStudent(st.id);
+                    return `
+                      <div class="rounded-2xl border-2 p-3 relative ${style.bg}">
+                        ${todayAbs ? `
+                          <div onclick="state.tab='absences'; state.absenceFilter='today'; render();" class="cursor-pointer mb-2 bg-rose-600 text-white text-[10px] font-black px-2.5 py-1 rounded-lg flex items-center justify-between">
+                            <span><i class="fa-solid fa-triangle-exclamation mr-1"></i>本日${escapeHtml(todayAbs.type)}連絡あり</span>
+                            <span class="underline">詳細</span>
+                          </div>
+                        ` : ''}
+                        <div class="flex items-start justify-between gap-1 mb-2">
+                          <div onclick="cycleHomeworkStatus('${hw.id}', '${st.id}')" class="cursor-pointer flex-1">
+                            <span class="font-num text-[11px] font-black opacity-75">${escapeHtml(st.grade)}・${escapeHtml(st.seatNumber)}番</span>
+                            <div class="text-sm font-black text-phoenix-navy">${escapeHtml(st.name)}</div>
+                          </div>
+                          <button onclick="openHomeworkCommentModal('${hw.id}', '${st.id}')" class="w-8 h-8 rounded-xl bg-white/80 text-slate-600 flex items-center justify-center"><i class="fa-solid fa-comment-dots text-xs"></i></button>
+                        </div>
+                        <button onclick="cycleHomeworkStatus('${hw.id}', '${st.id}')" class="w-full btn-press py-2 rounded-xl text-xs font-black ${style.badge}">
+                          <i class="fa-solid ${style.icon} mr-1"></i>${rec.status}
+                        </button>
+                        ${rec.comment ? `<div class="mt-2 text-[10px] font-bold bg-white/75 rounded-lg p-1.5 text-slate-700 truncate">${escapeHtml(rec.comment)}</div>` : ''}
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </section>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    /**
+     * TAB 4: 30秒評価＆生徒一覧
+     */
+    function renderFeedbackTab() {
+      const today = getTodayStr(0);
+      const students = Object.values(db.students).sort((a,b) => (a.grade + a.seatNumber).localeCompare(b.grade + b.seatNumber));
+      const f = state.feedback;
+      const stamps = [
+        { id: "excellent", label: "最高！神集中！", icon: "fa-crown", activeClass: "bg-amber-500 text-white border-amber-500" },
+        { id: "good", label: "いいね！順調！", icon: "fa-thumbs-up", activeClass: "bg-emerald-600 text-white border-emerald-600" },
+        { id: "fight", label: "ファイト！次いこう！", icon: "fa-fire", activeClass: "bg-phoenix-orange text-white border-phoenix-orange" }
+      ];
+      return `
+        <div class="no-print grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-6 bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-xs">
+            <div class="px-4 py-3 border-b border-slate-100 font-black text-sm text-phoenix-navy">生徒別 学習習慣ステータス</div>
+            <div class="divide-y divide-slate-100 max-h-[540px] overflow-y-auto">
+              ${students.map(s => {
+                const gap = getDaysDiff(s.lastActiveDate, today);
+                const todayAbs = getTodayAbsenceForStudent(s.id);
+                return `
+                  <div onclick="state.feedback.studentId='${s.id}'; render();" class="p-3.5 cursor-pointer flex justify-between items-center gap-2 ${f.studentId === s.id ? 'bg-orange-50' : (gap >= 2 ? 'bg-rose-50/50' : '')}">
+                    <div>
+                      <div class="flex items-center gap-1.5 flex-wrap">
+                        <span class="bg-slate-800 text-white text-[10px] font-num font-black px-2 py-0.5 rounded-md">${escapeHtml(s.grade)}・${escapeHtml(s.seatNumber)}</span>
+                        <span class="font-black text-sm text-phoenix-navy">${escapeHtml(s.name)}</span>
+                        ${todayAbs ? `<span class="bg-rose-600 text-white text-[9px] font-black px-2 py-0.5 rounded-full">本日${escapeHtml(todayAbs.type)}</span>` : ''}
+                        ${gap >= 2 ? `<span class="bg-amber-600 text-white text-[9px] font-black px-2 py-0.5 rounded-full">${gap}日未ログイン</span>` : ''}
+                      </div>
+                      <div class="text-[11px] text-slate-500 mt-1">連続: <strong class="text-phoenix-orange">${s.streakCount}日</strong> / 保有: <strong>${s.points}pt</strong></div>
+                    </div>
+                    <button onclick="event.stopPropagation(); openRewardExchangeModal('${s.id}')" class="bg-amber-100 text-amber-800 text-[11px] font-black px-2.5 py-1.5 rounded-xl">交換</button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+          <div class="lg:col-span-6 bg-white rounded-3xl p-5 border border-slate-200 shadow-xs space-y-4">
+            <h2 class="text-sm font-black text-phoenix-navy"><i class="fa-solid fa-stopwatch text-phoenix-orange mr-1.5"></i>ワンタップ30秒フィードバック（+20pt）</h2>
+            <select onchange="state.feedback.studentId=this.value; render();" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-black">
+              ${students.map(s => `<option value="${s.id}" ${f.studentId === s.id ? 'selected' : ''}>${escapeHtml(s.grade)}・${escapeHtml(s.seatNumber)}番 ${escapeHtml(s.name)}</option>`).join('')}
+            </select>
+            <div class="grid grid-cols-3 gap-2">
+              ${stamps.map(st => `<button onclick="state.feedback.stamp='${st.id}'; render();" class="py-2.5 px-2 rounded-2xl border-2 text-xs font-black flex flex-col items-center gap-1 ${f.stamp === st.id ? st.activeClass : 'bg-slate-50 border-slate-200 text-slate-600'}"><i class="fa-solid ${st.icon}"></i><span>${st.label}</span></button>`).join('')}
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              ${db.settings.mistakeTags.map(t => {
+                const sel = f.selectedMistakes.includes(t.label);
+                return `<button onclick="const i=state.feedback.selectedMistakes.indexOf('${escapeHtml(t.label)}'); if(i>=0)state.feedback.selectedMistakes.splice(i,1); else state.feedback.selectedMistakes.push('${escapeHtml(t.label)}'); render();" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold border ${sel ? 'bg-phoenix-navy text-white' : 'bg-slate-50 text-slate-700'}">${sel?'✓ ':''}${escapeHtml(t.label)}</button>`;
+              }).join('')}
+            </div>
+            <input type="text" maxlength="50" value="${escapeHtml(f.comment)}" oninput="state.feedback.comment=this.value.slice(0,50)" placeholder="一言コメント（50文字以内）" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold">
+            <button onclick="submitTeacherFeedback()" class="w-full btn-press bg-gradient-to-r from-phoenix-orange to-phoenix-amber text-white font-black py-3.5 rounded-2xl text-xs">フィードバックを送信する（+20pt）</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function openRewardExchangeModal(studentId) {
+      const st = db.students[studentId];
+      if (!st) return;
+      openModal(`
+        <div>
+          <h3 class="text-base font-black text-phoenix-navy mb-3">${escapeHtml(st.name)}さんの報酬交換（${st.points}pt）</h3>
+          <div class="space-y-2 mb-4">
+            ${db.settings.rewards.map(r => `
+              <div class="p-3 rounded-2xl border flex justify-between items-center">
+                <div><div class="text-xs font-black">${escapeHtml(r.name)}</div><div class="text-[11px] text-phoenix-orange font-bold">${r.cost}pt</div></div>
+                <button ${st.points>=r.cost?'':'disabled'} onclick="redeemReward('${st.id}','${r.id}')" class="px-3 py-1.5 rounded-xl text-xs font-black ${st.points>=r.cost?'bg-phoenix-orange text-white':'bg-slate-200 text-slate-400'}">交換</button>
+              </div>
+            `).join('')}
+          </div>
+          <button onclick="closeModal()" class="w-full py-2 rounded-xl bg-slate-100 text-xs font-bold">閉じる</button>
+        </div>
+      `);
+    }
+
+    /**
+     * TAB 5: 印刷テンプレ＆生徒管理
+     */
+    function renderPrintManageTab() {
+      return `
+        <div class="space-y-6">
+          <div class="no-print grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <section class="bg-white rounded-3xl p-5 border border-slate-200 shadow-xs space-y-3">
+              <h2 class="text-sm font-black text-phoenix-navy">新規生徒登録（学年・番号・PIN）</h2>
+              <div class="grid grid-cols-4 gap-2">
+                <input id="new-st-name" type="text" placeholder="生徒名" class="col-span-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold">
+                <select id="new-st-grade" class="bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 text-xs font-bold">${GRADES.map(gr => `<option value="${gr}" ${gr==='中1'?'selected':''}>${gr}</option>`).join('')}</select>
+                <input id="new-st-seat" type="text" maxlength="2" placeholder="番号" class="bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 text-xs font-num font-bold">
+              </div>
+              <div class="grid grid-cols-3 gap-2">
+                <input id="new-st-pin" type="text" maxlength="4" placeholder="4桁PIN" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-num font-bold">
+                <input id="new-st-trigger" type="text" placeholder="IF: 帰宅したら" class="col-span-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold">
+              </div>
+              <div class="flex gap-2">
+                <input id="new-st-action" type="text" placeholder="THEN: 計算を5問やる" class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold">
+                <button onclick="handleRegisterStudent()" class="bg-phoenix-navy text-white text-xs font-black px-4 py-2 rounded-xl">登録</button>
+              </div>
+            </section>
+            <section class="bg-white rounded-3xl p-5 border border-slate-200 shadow-xs space-y-3">
+              <h2 class="text-sm font-black text-phoenix-navy">A4解答用紙テンプレート印刷</h2>
+              <div class="flex gap-2">
+                ${['A', 'B', 'C'].map(id => `<button onclick="state.printTemplate='${id}'; render();" class="flex-1 py-2 rounded-xl text-xs font-black border-2 ${state.printTemplate===id?'border-phoenix-orange bg-orange-50 text-phoenix-orange':'border-slate-200'}">テンプレ${id}（${TEMPLATES[id].count}問）</button>`).join('')}
+              </div>
+              <div class="flex gap-2">
+                <input type="text" value="${escapeHtml(state.printTitle)}" oninput="state.printTitle=this.value; document.getElementById('sheet-title-preview').textContent=this.value;" class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold">
+                <button onclick="window.print()" class="bg-phoenix-orange text-white text-xs font-black px-5 py-2 rounded-xl">A4印刷</button>
+              </div>
+            </section>
+          </div>
+          <div class="print-only-container bg-slate-300/70 p-4 rounded-3xl overflow-x-auto">${renderPrintableSheet(state.printTemplate)}</div>
+        </div>
+      `;
+    }
+
+    function renderPrintableSheet(type) {
+      let gridHtml = "";
+      if (type === "A") {
+        gridHtml = `<div style="display:grid; grid-template-columns:1fr 1fr; gap:6mm 8mm; margin-top:8mm;">${Array.from({length:20},(_,i)=>`<div style="display:flex;align-items:center;gap:3mm;"><div style="width:9mm;font-weight:900;font-size:12pt;text-align:right;">(${i+1})</div><div style="flex:1;height:16mm;border:1.5pt solid #000;border-radius:2mm;"></div></div>`).join('')}</div>`;
+      } else if (type === "B") {
+        gridHtml = `<div style="display:grid; grid-template-columns:1fr 1fr; gap:5mm 7mm; margin-top:7mm;">${Array.from({length:10},(_,i)=>`<div style="border:1pt solid #666;border-radius:2mm;padding:2.5mm;height:40mm;display:flex;flex-direction:column;justify-content:space-between;"><div style="font-weight:900;font-size:11pt;">(${i+1}) <span style="font-size:8pt;color:#666;">途中式スペース</span></div><div style="display:flex;justify-content:flex-end;align-items:center;gap:2mm;"><span style="font-size:9pt;font-weight:700;">答</span><div style="width:36mm;height:12mm;border:2.2pt solid #000;border-radius:1.5mm;"></div></div></div>`).join('')}</div>`;
+      } else {
+        gridHtml = `<div style="display:flex; flex-direction:column; gap:4.5mm; margin-top:7mm;">${Array.from({length:10},(_,i)=>`<div style="display:flex;align-items:center;gap:3mm;"><div style="width:10mm;font-weight:900;font-size:12pt;text-align:right;">(${i+1})</div><div style="flex:1;height:18mm;border:1.5pt solid #000;border-radius:2mm;"></div></div>`).join('')}</div>`;
+      }
+      return `
+        <div class="a4-sheet shadow-xl">
+          <div class="corner-marker cm-tl"></div><div class="corner-marker cm-tr"></div><div class="corner-marker cm-bl"></div><div class="corner-marker cm-br"></div>
+          <div style="display:flex; justify-content:space-between; align-items:flex-end; border-bottom:2pt solid #000; padding-bottom:3mm; margin-top:2mm;">
+            <div>
+              <div style="font-size:9pt; font-weight:700;">学びの塾フェニックス｜テンプレート ${type}（${TEMPLATES[type].count}問）</div>
+              <div id="sheet-title-preview" style="font-size:16pt; font-weight:900; margin-top:1mm;">${escapeHtml(state.printTitle)}</div>
+            </div>
+            <div style="display:flex; gap:3mm;">
+              <div style="border:1.8pt solid #000; padding:1.5mm 3mm; text-align:center;"><div style="font-size:7pt; font-weight:700;">学年</div><div style="width:20mm; height:9mm;"></div></div>
+              <div style="border:1.8pt solid #000; padding:1.5mm 3mm; text-align:center;"><div style="font-size:7pt; font-weight:700;">番号</div><div style="width:18mm; height:9mm;"></div></div>
+              <div style="border:1.8pt solid #000; padding:1.5mm 3mm; text-align:center;"><div style="font-size:7pt; font-weight:700;">得点</div><div style="width:18mm; height:9mm; display:flex; align-items:flex-end; justify-content:flex-end; font-size:10pt; font-weight:700;">/ ${TEMPLATES[type].count}</div></div>
+            </div>
+          </div>
+          ${gridHtml}
+        </div>
+      `;
+    }
+
+    window.addEventListener('DOMContentLoaded', () => render());
+  </script>
+</body>
+</html>
