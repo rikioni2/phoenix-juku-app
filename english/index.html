@@ -1,0 +1,2560 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>フェニックス英単語道場</title>
+  <style>
+    :root {
+      --bg: #FFF8F2;
+      --surface: #FFFFFF;
+      --primary: #F95738;
+      --primary-dark: #D94124;
+      --primary-soft: #FFF0EC;
+      --accent: #FF9F1C;
+      --accent-soft: #FFF6E5;
+      --silver-bg: #F1F5F9;
+      --silver-border: #94A3B8;
+      --silver-text: #475569;
+      --gold-bg: #FEF9C3;
+      --gold-border: #EAB308;
+      --gold-text: #854D0E;
+      --success: #10B981;
+      --success-soft: #ECFDF5;
+      --danger: #EF4444;
+      --danger-soft: #FEF2F2;
+      --text: #1F2937;
+      --text-sub: #6B7280;
+      --border: #E5E7EB;
+      --shadow: 0 4px 14px rgba(31, 41, 55, 0.07);
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #F3ECE6;
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", Meiryo, sans-serif;
+      line-height: 1.5;
+      touch-action: manipulation;
+    }
+
+    .app-shell {
+      max-width: 480px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      background: var(--bg);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 0 30px rgba(0, 0, 0, 0.08);
+    }
+
+    .screen {
+      display: none;
+      flex-direction: column;
+      flex: 1;
+      padding: 16px 16px 28px;
+    }
+    .screen.active {
+      display: flex;
+    }
+
+    /* ===== フェニタン画像＆アニメーション ===== */
+    .fenitan-box {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      overflow: visible;
+    }
+    .fenitan-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .fenitan-fallback {
+      display: none;
+      width: 100%;
+      height: 100%;
+      align-items: center;
+      justify-content: center;
+    }
+    .fenitan-box.is-fallback .fenitan-img {
+      display: none;
+    }
+    .fenitan-box.is-fallback .fenitan-fallback {
+      display: flex;
+    }
+
+    .anim-float {
+      animation: fenitanFloat 2.8s ease-in-out infinite;
+    }
+    .anim-bounce {
+      animation: fenitanBounce 0.9s ease-in-out infinite;
+    }
+
+    @keyframes fenitanFloat {
+      0%, 100% { transform: translateY(0) rotate(-1.5deg); }
+      50% { transform: translateY(-4px) rotate(1.5deg); }
+    }
+    @keyframes fenitanBounce {
+      0%, 100% { transform: translateY(0) scale(1); }
+      40% { transform: translateY(-8px) scale(1.04); }
+      60% { transform: translateY(-3px) scale(0.99); }
+    }
+
+    /* ===== Header ===== */
+    .home-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .home-fenitan {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      border: 2px solid #FDBA74;
+      padding: 2px;
+      box-shadow: 0 3px 8px rgba(249, 87, 56, 0.22);
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      white-space: nowrap;
+    }
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-sub);
+      display: block;
+      margin-top: -2px;
+    }
+
+    .header-toggles {
+      display: flex;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .toggle-pill {
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--text-sub);
+      border-radius: 999px;
+      padding: 5px 9px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      transition: all 0.15s ease;
+    }
+    .toggle-pill.on {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+    }
+
+    /* ===== Daily Bar ===== */
+    .daily-bar {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      box-shadow: var(--shadow);
+      margin-bottom: 12px;
+      border: 1px solid rgba(249, 87, 56, 0.14);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .daily-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .daily-stat {
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+    }
+    .daily-label {
+      font-size: 11px;
+      color: var(--text-sub);
+      font-weight: 700;
+    }
+    .daily-count {
+      font-size: 20px;
+      font-weight: 900;
+      color: var(--primary);
+      line-height: 1.2;
+    }
+    .daily-count small {
+      font-size: 12px;
+      color: var(--text);
+      margin-left: 2px;
+      font-weight: 700;
+    }
+
+    .daily-cta-btn {
+      flex: 1;
+      border: none;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.1s ease;
+      text-align: center;
+      line-height: 1.3;
+    }
+    .daily-cta-btn:active {
+      transform: scale(0.97);
+    }
+    .daily-cta-btn.weak-mode {
+      background: linear-gradient(135deg, #EF4444, #F95738);
+      box-shadow: 0 4px 10px rgba(239, 68, 68, 0.28);
+    }
+    .daily-cta-btn.next-mode {
+      background: linear-gradient(135deg, #FF9F1C, #F95738);
+      box-shadow: 0 4px 10px rgba(249, 87, 56, 0.28);
+    }
+    .daily-cta-btn.done-mode {
+      background: var(--success-soft);
+      color: #065F46;
+      border: 1.5px solid var(--success);
+      box-shadow: none;
+      cursor: default;
+    }
+
+    .daily-sub-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed #F3F4F6;
+      font-size: 12px;
+    }
+    .daily-sub-text {
+      color: var(--text-sub);
+      font-weight: 700;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .daily-sub-link {
+      border: none;
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+      font-size: 12px;
+      font-weight: 800;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* ===== Category Tabs ===== */
+    .tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-bottom: 10px;
+      scrollbar-width: none;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+
+    .tab-btn {
+      flex: 0 0 auto;
+      border: none;
+      background: var(--surface);
+      color: var(--text-sub);
+      font-size: 13px;
+      font-weight: 800;
+      padding: 9px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+      transition: all 0.15s ease;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #FFFFFF;
+      box-shadow: 0 4px 10px rgba(249, 87, 56, 0.3);
+    }
+
+    /* カテゴリー進捗サマリー */
+    .cat-summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.8);
+      border: 1px solid #EFE7DF;
+      border-radius: 12px;
+      padding: 8px 12px;
+      margin-bottom: 12px;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--text-sub);
+    }
+    .cat-summary-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .cat-jump-btn {
+      border: none;
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    /* ===== Unit Cards ===== */
+    .unit-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .unit-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+      border: 2px solid transparent;
+      position: relative;
+      transition: border-color 0.2s ease;
+    }
+    .unit-card.is-next {
+      border-color: var(--primary);
+      background: linear-gradient(180deg, #FFFDFB 0%, #FFFFFF 100%);
+    }
+
+    .next-ribbon {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--primary);
+      color: #FFFFFF;
+      font-size: 11px;
+      font-weight: 900;
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+      letter-spacing: 0.02em;
+    }
+
+    .unit-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .unit-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .unit-order-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 30px;
+      height: 26px;
+      padding: 0 6px;
+      border-radius: 8px;
+      background: #1F2937;
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    .unit-name {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.35;
+    }
+
+    .mastery-badge {
+      font-size: 11px;
+      font-weight: 900;
+      padding: 4px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .mastery-badge.none {
+      background: #F3F4F6;
+      color: #9CA3AF;
+    }
+    .mastery-badge.silver {
+      background: var(--silver-bg);
+      color: var(--silver-text);
+      border: 1.5px solid var(--silver-border);
+    }
+    .mastery-badge.gold {
+      background: var(--gold-bg);
+      color: var(--gold-text);
+      border: 1.5px solid var(--gold-border);
+    }
+
+    .unit-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 10px;
+      font-size: 12px;
+      color: var(--text-sub);
+      flex-wrap: wrap;
+    }
+
+    .meta-badge {
+      background: #F3F4F6;
+      color: #4B5563;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-weight: 700;
+    }
+    .meta-badge.best {
+      background: var(--accent-soft);
+      color: #B45309;
+    }
+
+    .recommend-note {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--primary-dark);
+      background: var(--primary-soft);
+      border-radius: 8px;
+      padding: 5px 10px;
+      margin-bottom: 8px;
+      display: inline-block;
+    }
+
+    .unit-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .unit-actions.single {
+      grid-template-columns: 1fr;
+    }
+
+    .mode-btn {
+      border: none;
+      border-radius: 12px;
+      padding: 12px 10px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: transform 0.1s ease;
+    }
+    .mode-btn:active {
+      transform: scale(0.97);
+    }
+    .mode-btn.choice {
+      background: var(--primary);
+      color: #FFFFFF;
+    }
+    .mode-btn.tile {
+      background: var(--accent-soft);
+      color: #B45309;
+      border: 1.5px solid #FDE68A;
+    }
+    .mode-btn.rhythm {
+      background: linear-gradient(135deg, #F95738, #E11D48);
+      color: #FFFFFF;
+    }
+
+    .data-error-box {
+      background: var(--danger-soft);
+      border: 2px solid var(--danger);
+      border-radius: 16px;
+      padding: 18px;
+      color: #991B1B;
+      font-size: 14px;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    /* ===== Play Screen ===== */
+    .play-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .back-btn {
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .progress-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .progress-info {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--text-sub);
+    }
+    #play-unit-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 8px;
+      background: #E5E7EB;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      background: var(--primary);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .weak-coach-bar {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      background: var(--accent-soft);
+      border: 1.5px solid #FDE68A;
+      border-radius: 14px;
+      padding: 8px 12px;
+      margin-bottom: 10px;
+    }
+    .weak-coach-bar.show {
+      display: flex;
+    }
+    .weak-coach-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      border: 2px solid #FDBA74;
+      padding: 2px;
+    }
+    .weak-coach-text {
+      font-size: 12px;
+      font-weight: 800;
+      color: #92400E;
+    }
+
+    .timer-wrap {
+      margin-bottom: 12px;
+      height: 10px;
+      background: #E5E7EB;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .timer-wrap.hidden {
+      visibility: hidden;
+    }
+    .timer-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #10B981, #FF9F1C, #EF4444);
+      transform-origin: left center;
+      transition: width 0.05s linear;
+    }
+
+    .question-card {
+      background: var(--surface);
+      border-radius: 20px;
+      padding: 20px 18px;
+      box-shadow: var(--shadow);
+      text-align: center;
+      margin-bottom: 14px;
+      position: relative;
+      border: 2px solid transparent;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .question-card.correct {
+      border-color: var(--success);
+      background: var(--success-soft);
+    }
+    .question-card.wrong {
+      border-color: var(--danger);
+      background: var(--danger-soft);
+    }
+
+    .q-mode-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--primary-dark);
+      background: var(--primary-soft);
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+
+    .q-main {
+      font-size: 32px;
+      font-weight: 900;
+      color: var(--text);
+      letter-spacing: 0.01em;
+      word-break: break-word;
+      margin: 4px 0;
+    }
+    .q-main.ja-main {
+      font-size: 24px;
+    }
+
+    .q-sub {
+      font-size: 14px;
+      color: var(--text-sub);
+      font-weight: 700;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .pos-badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 800;
+      background: #E0E7FF;
+      color: #3730A3;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .speaker-btn {
+      border: none;
+      background: var(--primary-soft);
+      color: var(--primary);
+      border-radius: 999px;
+      padding: 10px 20px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+    .speaker-btn:active {
+      transform: scale(0.95);
+      background: #FFD8CC;
+    }
+
+    /* Rhythm 3-step slots */
+    .rhythm-slots {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .rhythm-slot {
+      background: #F9FAFB;
+      border: 2px solid #E5E7EB;
+      border-radius: 12px;
+      padding: 8px 4px;
+    }
+    .rhythm-slot.active-step {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+    .rhythm-slot.done {
+      border-color: var(--success);
+      background: var(--success-soft);
+    }
+    .rhythm-slot-label {
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--text-sub);
+    }
+    .rhythm-slot-val {
+      font-size: 15px;
+      font-weight: 900;
+      color: var(--text);
+      margin-top: 2px;
+      word-break: break-word;
+    }
+
+    /* Mode 1 & 3 Choices */
+    .choices-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .choice-btn {
+      width: 100%;
+      min-height: 54px;
+      border: 2px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 14px;
+      padding: 12px 16px;
+      font-size: 17px;
+      font-weight: 800;
+      cursor: pointer;
+      text-align: center;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+      transition: transform 0.08s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    .choice-btn:active {
+      transform: scale(0.98);
+    }
+    .choice-btn.correct-pick {
+      border-color: var(--success);
+      background: var(--success-soft);
+      color: #065F46;
+    }
+    .choice-btn.wrong-pick {
+      border-color: var(--danger);
+      background: var(--danger-soft);
+      color: #991B1B;
+    }
+    .choice-btn:disabled {
+      cursor: default;
+    }
+
+    /* Mode 2 Tile Sorting */
+    .tile-answer-box {
+      min-height: 62px;
+      background: var(--surface);
+      border: 2px dashed #D1D5DB;
+      border-radius: 14px;
+      padding: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .tile-slot {
+      min-width: 36px;
+      height: 44px;
+      padding: 0 6px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      font-weight: 900;
+      border: 2px solid #E5E7EB;
+      background: #F9FAFB;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .tile-slot.filled {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+    }
+    .tile-space-sep {
+      width: 14px;
+      height: 44px;
+      display: inline-flex;
+      align-items: flex-end;
+      justify-content: center;
+      color: #9CA3AF;
+      font-size: 12px;
+      font-weight: 800;
+      user-select: none;
+    }
+
+    .tile-pool {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .tile-btn {
+      min-width: 44px;
+      height: 48px;
+      padding: 0 12px;
+      border: 2px solid #E5E7EB;
+      border-bottom-width: 4px;
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 12px;
+      font-size: 20px;
+      font-weight: 900;
+      cursor: pointer;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+    .tile-btn:active {
+      transform: translateY(2px);
+    }
+    .tile-btn.used {
+      opacity: 0.22;
+      pointer-events: none;
+    }
+
+    .tile-controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+    }
+    .ctrl-btn {
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 10px 6px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .ctrl-btn.hint {
+      border-color: #FCD34D;
+      background: var(--accent-soft);
+      color: #B45309;
+    }
+
+    /* Feedback Banner */
+    .feedback-overlay {
+      margin-top: 14px;
+      border-radius: 16px;
+      padding: 14px 16px;
+      display: none;
+      animation: fadeUp 0.18s ease;
+    }
+    .feedback-overlay.show {
+      display: block;
+    }
+    .feedback-overlay.ok {
+      background: var(--success-soft);
+      border: 2px solid var(--success);
+      color: #065F46;
+      text-align: center;
+    }
+    .feedback-overlay.ng {
+      background: var(--danger-soft);
+      border: 2px solid var(--danger);
+      color: #991B1B;
+    }
+
+    .fb-title {
+      font-size: 18px;
+      font-weight: 900;
+      margin-bottom: 4px;
+    }
+    .fb-answer {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+    .fb-example {
+      background: rgba(255, 255, 255, 0.92);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 13px;
+      color: var(--text);
+      margin-bottom: 10px;
+    }
+    .fb-example-en {
+      font-weight: 800;
+    }
+    .fb-example-ja {
+      color: var(--text-sub);
+      font-size: 12px;
+    }
+
+    .fb-next-btn {
+      width: 100%;
+      border: none;
+      background: var(--text);
+      color: #FFFFFF;
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    /* ===== Result Screen ===== */
+    .result-content {
+      padding-bottom: 76px;
+    }
+
+    .stamp-card {
+      background: var(--surface);
+      border: 3px solid var(--primary);
+      border-radius: 20px;
+      padding: 18px 16px;
+      text-align: center;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+    .stamp-badge {
+      display: inline-block;
+      background: var(--primary);
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+    .stamp-date {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-sub);
+    }
+    .stamp-unit {
+      font-size: 16px;
+      font-weight: 900;
+      color: var(--text);
+      margin: 4px 0 8px;
+    }
+    .stamp-score {
+      font-size: 42px;
+      font-weight: 900;
+      color: var(--primary);
+      line-height: 1.1;
+    }
+    .stamp-score span {
+      font-size: 18px;
+      color: var(--text-sub);
+    }
+    .stamp-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .graduated-pill {
+      display: inline-block;
+      background: var(--success-soft);
+      color: #065F46;
+      border: 1.5px solid var(--success);
+      font-size: 12px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .mastery-pill {
+      display: inline-block;
+      background: var(--gold-bg);
+      color: var(--gold-text);
+      border: 1.5px solid var(--gold-border);
+      font-size: 12px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    /* Mascot Area (フェニタン) */
+    .mascot-card {
+      background: var(--accent-soft);
+      border: 1.5px solid #FDE68A;
+      border-radius: 16px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .result-fenitan {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      border: 2px solid #FDBA74;
+      padding: 4px;
+    }
+    .fenitan-speech {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .fenitan-name {
+      font-size: 11px;
+      font-weight: 800;
+      color: #B45309;
+      margin-bottom: 2px;
+    }
+
+    /* Miss Review List */
+    .miss-section {
+      background: var(--surface);
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+    .miss-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--danger);
+      margin-bottom: 10px;
+    }
+    .miss-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 0;
+      border-top: 1px solid #F3F4F6;
+    }
+    .miss-item:first-of-type {
+      border-top: none;
+      padding-top: 2px;
+    }
+    .miss-word-en {
+      font-size: 16px;
+      font-weight: 900;
+      color: var(--text);
+    }
+    .miss-word-ja {
+      font-size: 13px;
+      color: var(--text-sub);
+      font-weight: 700;
+    }
+    .mini-speaker {
+      border: none;
+      background: var(--primary-soft);
+      color: var(--primary);
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      font-size: 16px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .result-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .action-btn {
+      width: 100%;
+      border: none;
+      border-radius: 14px;
+      padding: 14px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .action-btn.revenge {
+      background: linear-gradient(135deg, #EF4444, #F95738);
+      color: #FFFFFF;
+    }
+    .action-btn.replay {
+      background: var(--primary);
+      color: #FFFFFF;
+    }
+    .action-btn.home {
+      background: var(--surface);
+      color: var(--text);
+      border: 1.5px solid var(--border);
+    }
+
+    .parent-fixed-bar {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 480px;
+      background: rgba(255, 248, 242, 0.96);
+      backdrop-filter: blur(6px);
+      padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+      border-top: 1px solid #E5E7EB;
+      z-index: 20;
+    }
+    .parent-return-btn {
+      width: 100%;
+      border: none;
+      border-radius: 14px;
+      padding: 14px;
+      font-size: 15px;
+      font-weight: 900;
+      background: #1F2937;
+      color: #FFFFFF;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(31, 41, 55, 0.25);
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ==================== ① ホーム画面 ==================== -->
+    <section id="screen-home" class="screen active">
+      <header class="home-header">
+        <div class="brand">
+          <div class="fenitan-box home-fenitan anim-float" aria-label="フェニタン">
+            <img
+              class="fenitan-img"
+              src="./fenitan02.png"
+              alt="フェニタン"
+              onerror="this.onerror=null; this.parentElement.classList.add('is-fallback');"
+            />
+            <span class="fenitan-fallback" aria-hidden="true">
+              <svg viewBox="0 0 64 64" width="34" height="34">
+                <circle cx="32" cy="35" r="21" fill="#FF7B3B"/>
+                <path d="M22 15 L32 5 L42 15 L36 19 L32 11 L28 19 Z" fill="#FFB703"/>
+                <circle cx="25" cy="32" r="3.2" fill="#1F2937"/>
+                <circle cx="39" cy="32" r="3.2" fill="#1F2937"/>
+                <polygon points="32,34 28,39 36,39" fill="#FFB703"/>
+              </svg>
+            </span>
+          </div>
+          <div>
+            <div class="brand-title">フェニックス英単語道場</div>
+            <span class="brand-sub">学びの塾フェニックス</span>
+          </div>
+        </div>
+        <div class="header-toggles">
+          <button id="toggle-audio" class="toggle-pill on" type="button">🔊 音声ON</button>
+          <button id="toggle-timer" class="toggle-pill on" type="button">⏱ 5秒ON</button>
+        </div>
+      </header>
+
+      <div class="daily-bar">
+        <div class="daily-top-row">
+          <div class="daily-stat">
+            <span class="daily-label">今日のクリア</span>
+            <div class="daily-count"><span id="today-clears">0</span><small>回</small></div>
+          </div>
+          <button id="btn-daily-cta" class="daily-cta-btn next-mode" type="button">
+            ▶ つぎの単元をはじめる
+          </button>
+        </div>
+        <div id="daily-sub-row" class="daily-sub-row" style="display:none;">
+          <span id="daily-sub-text" class="daily-sub-text"></span>
+          <button id="btn-daily-sub" class="daily-sub-link" type="button"></button>
+        </div>
+      </div>
+
+      <nav id="category-tabs" class="tabs" aria-label="カテゴリー選択"></nav>
+
+      <div id="cat-summary" class="cat-summary" style="display:none;">
+        <div id="cat-summary-badges" class="cat-summary-badges"></div>
+        <button id="btn-jump-next" class="cat-jump-btn" type="button" style="display:none;">NEXTへ移動 ↓</button>
+      </div>
+
+      <main id="unit-list" class="unit-list"></main>
+    </section>
+
+    <!-- ==================== ② プレイ画面 ==================== -->
+    <section id="screen-play" class="screen">
+      <div class="play-top">
+        <button id="btn-abort" class="back-btn" type="button">← やめる</button>
+        <div class="progress-wrap">
+          <div class="progress-info">
+            <span id="play-unit-label">単元名</span>
+            <span id="play-progress-text">1 / 10</span>
+          </div>
+          <div class="bar-track">
+            <div id="play-progress-bar" class="bar-fill" style="width: 10%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="weak-coach-bar" class="weak-coach-bar">
+        <div class="fenitan-box weak-coach-avatar anim-float" aria-label="フェニタン">
+          <img
+            class="fenitan-img"
+            src="./fenitan01.png"
+            alt="フェニタン"
+            onerror="this.onerror=null; this.parentElement.classList.add('is-fallback');"
+          />
+          <span class="fenitan-fallback" aria-hidden="true">🔥</span>
+        </div>
+        <div class="weak-coach-text">苦手ボックス特訓中！2回連続正解で卒業だ！</div>
+      </div>
+
+      <div id="timer-wrap" class="timer-wrap">
+        <div id="timer-fill" class="timer-fill"></div>
+      </div>
+
+      <div id="question-card" class="question-card">
+        <div id="q-mode-tag" class="q-mode-tag">英→日 4択</div>
+        <div id="q-main" class="q-main">study</div>
+        <div id="q-sub" class="q-sub"></div>
+        <button id="btn-speak" class="speaker-btn" type="button">🔊 発音をきく</button>
+        <div id="rhythm-slots" class="rhythm-slots" style="display:none;"></div>
+      </div>
+
+      <div id="answer-area"></div>
+
+      <div id="feedback-overlay" class="feedback-overlay">
+        <div id="fb-title" class="fb-title"></div>
+        <div id="fb-answer" class="fb-answer"></div>
+        <div id="fb-example" class="fb-example" style="display:none;">
+          <div id="fb-example-en" class="fb-example-en"></div>
+          <div id="fb-example-ja" class="fb-example-ja"></div>
+        </div>
+        <button id="btn-fb-next" class="fb-next-btn" type="button">次へ →</button>
+      </div>
+    </section>
+
+    <!-- ==================== ③ リザルト画面 ==================== -->
+    <section id="screen-result" class="screen">
+      <div class="result-content">
+        <div class="stamp-card">
+          <div class="stamp-badge">本日のクリアスタンプ</div>
+          <div id="res-date" class="stamp-date">2026/01/01</div>
+          <div id="res-unit" class="stamp-unit">01 代名詞（主格・所有格）（英→日 4択）</div>
+          <div id="res-score" class="stamp-score">10<span> / 10</span></div>
+          <div class="stamp-pills">
+            <div id="res-mastery" class="mastery-pill" style="display:none;"></div>
+            <div id="res-graduated" class="graduated-pill" style="display:none;"></div>
+          </div>
+        </div>
+
+        <div class="mascot-card">
+          <div id="result-fenitan-box" class="fenitan-box result-fenitan" aria-label="フェニタン">
+            <img
+              class="fenitan-img"
+              src="./fenitan01.png"
+              alt="フェニタン"
+              onerror="this.onerror=null; this.parentElement.classList.add('is-fallback');"
+            />
+            <span class="fenitan-fallback" aria-hidden="true">
+              <svg viewBox="0 0 64 64" width="50" height="50">
+                <circle cx="32" cy="34" r="22" fill="#FF7B3B"/>
+                <path d="M22 14 L32 4 L42 14 L36 18 L32 10 L28 18 Z" fill="#FFB703"/>
+                <circle cx="24" cy="31" r="3.5" fill="#1F2937"/>
+                <circle cx="40" cy="31" r="3.5" fill="#1F2937"/>
+                <path d="M26 40 Q32 47 38 40" stroke="#1F2937" stroke-width="3" fill="none" stroke-linecap="round"/>
+                <polygon points="32,33 28,38 36,38" fill="#FFB703"/>
+              </svg>
+            </span>
+          </div>
+          <div>
+            <div class="fenitan-name">フェニタンより</div>
+            <div id="fenitan-comment" class="fenitan-speech"></div>
+          </div>
+        </div>
+
+        <div id="miss-section" class="miss-section" style="display:none;">
+          <div class="miss-title">📝 今回まちがえた単語（苦手ボックスに登録済み）</div>
+          <div id="miss-list"></div>
+        </div>
+
+        <div class="result-actions">
+          <button id="btn-revenge" class="action-btn revenge" type="button" style="display:none;">🔥 ミス問だけリベンジ</button>
+          <button id="btn-replay" class="action-btn replay" type="button">🔄 もう一度あそぶ</button>
+          <button id="btn-to-home" class="action-btn home" type="button">📚 単元一覧へ</button>
+        </div>
+      </div>
+
+      <div class="parent-fixed-bar">
+        <button id="btn-parent-app" class="parent-return-btn" type="button">🏠 フェニックス（親アプリ）に戻る</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- 外部単語データ（同階層の words.js を読み込み：const WORD_DATA = [...]） -->
+  <script src="./words.js"></script>
+
+  <!-- アプリ本体ロジック -->
+  <script>
+    // =========================================================================
+    // 設定定数
+    // =========================================================================
+    const PARENT_APP_URL = "https://example.com";
+    const STORAGE_KEY = "phoenix_vocab_app_v3";
+    const CATEGORY_TABS = [
+      { key: "小学", label: "小学" },
+      { key: "中1", label: "中1" },
+      { key: "中2", label: "中2" },
+      { key: "中3", label: "中3" },
+      { key: "特訓", label: "特訓（不規則動詞）" }
+    ];
+    const CHOICE_TIME_LIMIT_MS = 5000;
+    const QUESTIONS_PER_PLAY = 10;
+    const CLEAR_RATE_THRESHOLD = 0.8;
+
+    // =========================================================================
+    // インデックス・状態変数
+    // =========================================================================
+    let wordBank = [];
+    let wordById = new Map();
+    let wordsByCategory = new Map();
+    let unitsByCategory = new Map();
+    let irregularPool = [];
+
+    let appState = null;
+    let currentCategory = "中1";
+    let speechUnlocked = false;
+    let session = null;
+    let timerInterval = null;
+    let autoNextTimeout = null;
+
+    // タイル並べ替え用状態（大文字保持・スペース自動区切り対応）
+    let tileTargetChars = [];
+    let tilePool = [];
+    let tileAnswer = [];
+
+    // リズム道場用状態
+    let rhythmStep = 1; // 1: past, 2: pp
+
+    // =========================================================================
+    // 外部 words.js 読み込み & 高速インデックス構築（1,707語・120単元対応）
+    // =========================================================================
+    function resolveWordData() {
+      // const WORD_DATA = [...] は window プロパティに乗らないため両方チェック
+      if (typeof WORD_DATA !== "undefined" && Array.isArray(WORD_DATA)) {
+        return WORD_DATA;
+      }
+      if (Array.isArray(window.WORD_DATA)) {
+        return window.WORD_DATA;
+      }
+      return [];
+    }
+
+    function normalizeCategoryKey(cat) {
+      if (!cat) return "";
+      if (cat === "特訓（不規則動詞）") return "特訓";
+      return cat;
+    }
+
+    function buildWordIndexes() {
+      wordBank = resolveWordData();
+      wordById = new Map();
+      wordsByCategory = new Map();
+      unitsByCategory = new Map();
+      irregularPool = [];
+
+      CATEGORY_TABS.forEach(t => {
+        wordsByCategory.set(t.key, []);
+      });
+
+      const tempUnitMap = new Map();
+
+      wordBank.forEach(w => {
+        if (!w || !w.id) return;
+        const catKey = normalizeCategoryKey(w.category);
+        wordById.set(w.id, w);
+
+        if (!wordsByCategory.has(catKey)) wordsByCategory.set(catKey, []);
+        wordsByCategory.get(catKey).push(w);
+
+        if (isIrregularWord(w)) {
+          irregularPool.push(w);
+        }
+
+        const unitKey = `${catKey}__${w.unitOrder ?? 999}__${w.unit}`;
+        if (!tempUnitMap.has(unitKey)) {
+          tempUnitMap.set(unitKey, {
+            category: catKey,
+            unit: w.unit,
+            order: typeof w.unitOrder === "number" ? w.unitOrder : 999,
+            words: []
+          });
+        }
+        tempUnitMap.get(unitKey).words.push(w);
+      });
+
+      CATEGORY_TABS.forEach(t => {
+        const list = [];
+        tempUnitMap.forEach(u => {
+          if (u.category === t.key) list.push(u);
+        });
+        list.sort((a, b) => a.order - b.order);
+        list.forEach((u, idx) => {
+          if (u.order === 999) u.order = idx + 1;
+        });
+        unitsByCategory.set(t.key, list);
+      });
+    }
+
+    // =========================================================================
+    // localStorage 永続化
+    // =========================================================================
+    function getTodayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, "0")}/${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function loadState() {
+      const today = getTodayStr();
+      const fallback = {
+        daily: { date: today, clears: 0 },
+        bestScores: {},
+        weakBox: {},
+        settings: { autoAudio: true, timerEnabled: true }
+      };
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return fallback;
+        const parsed = JSON.parse(raw);
+        return {
+          daily: parsed.daily && parsed.daily.date === today ? parsed.daily : { date: today, clears: 0 },
+          bestScores: parsed.bestScores || {},
+          weakBox: parsed.weakBox || {},
+          settings: {
+            autoAudio: parsed.settings?.autoAudio !== false,
+            timerEnabled: parsed.settings?.timerEnabled !== false
+          }
+        };
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {}
+    }
+
+    function syncDailyDate() {
+      const today = getTodayStr();
+      if (appState.daily.date !== today) {
+        appState.daily = { date: today, clears: 0 };
+        saveState();
+      }
+    }
+
+    // =========================================================================
+    // 音声再生（Web Speech API + スマホ自動再生制限対策）
+    // =========================================================================
+    function unlockSpeechEngine() {
+      if (speechUnlocked) return;
+      speechUnlocked = true;
+      try {
+        if ("speechSynthesis" in window) {
+          const u = new SpeechSynthesisUtterance("");
+          u.lang = "en-US";
+          u.volume = 0;
+          window.speechSynthesis.speak(u);
+        }
+      } catch (e) {}
+    }
+
+    function speakEnglish(text) {
+      if (!text) return;
+      try {
+        if (!("speechSynthesis" in window)) return;
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = "en-US";
+        utter.rate = 0.92;
+        const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+        const enVoice = voices.find(v => v.lang === "en-US") || voices.find(v => v.lang && v.lang.startsWith("en"));
+        if (enVoice) utter.voice = enVoice;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // ユーティリティ & 進捗計算
+    // =========================================================================
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function padOrder(num) {
+      return String(num).padStart(2, "0");
+    }
+
+    function showScreen(id) {
+      document.querySelectorAll(".screen").forEach(el => el.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+      window.scrollTo(0, 0);
+    }
+
+    function clearTimers() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      if (autoNextTimeout) {
+        clearTimeout(autoNextTimeout);
+        autoNextTimeout = null;
+      }
+    }
+
+    function isIrregularWord(word) {
+      return Boolean(word && word.past && word.pp);
+    }
+
+    function getBestKey(category, unitOrder, unit, mode) {
+      return `${normalizeCategoryKey(category)}__${unitOrder}__${unit}__${mode}`;
+    }
+
+    function getBestRecord(category, unitOrder, unit, mode) {
+      const rec = appState.bestScores[getBestKey(category, unitOrder, unit, mode)];
+      if (!rec) return null;
+      if (typeof rec === "number") {
+        return { score: rec, total: QUESTIONS_PER_PLAY, rate: rec / QUESTIONS_PER_PLAY };
+      }
+      return rec;
+    }
+
+    function isModeCleared(category, unitOrder, unit, mode) {
+      const rec = getBestRecord(category, unitOrder, unit, mode);
+      return Boolean(rec && rec.rate >= CLEAR_RATE_THRESHOLD);
+    }
+
+    function getUnitMastery(category, unitOrder, unit) {
+      const isSpecial = normalizeCategoryKey(category) === "特訓";
+      if (isSpecial) {
+        return isModeCleared(category, unitOrder, unit, "rhythm") ? "gold" : "none";
+      }
+      const choiceOk = isModeCleared(category, unitOrder, unit, "choice");
+      const tileOk = isModeCleared(category, unitOrder, unit, "tile");
+      if (choiceOk && tileOk) return "gold";
+      if (choiceOk) return "silver";
+      return "none";
+    }
+
+    function getUnitsForCategory(category) {
+      return unitsByCategory.get(normalizeCategoryKey(category)) || [];
+    }
+
+    function getNextUnitInCategory(category) {
+      const units = getUnitsForCategory(category);
+      return units.find(u => getUnitMastery(u.category, u.order, u.unit) === "none") || null;
+    }
+
+    function getParentReturnUrl() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const ret = params.get("returnUrl");
+        if (ret && (/^https?:\/\//i.test(ret) || ret.startsWith("/"))) return ret;
+      } catch (e) {}
+      return PARENT_APP_URL;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // =========================================================================
+    // ① ホーム画面レンダリング
+    // =========================================================================
+    function renderHome() {
+      syncDailyDate();
+      clearTimers();
+
+      // トグル表示
+      const audioBtn = document.getElementById("toggle-audio");
+      const timerBtn = document.getElementById("toggle-timer");
+      audioBtn.classList.toggle("on", appState.settings.autoAudio);
+      audioBtn.textContent = appState.settings.autoAudio ? "🔊 音声ON" : "🔇 音声OFF";
+      timerBtn.classList.toggle("on", appState.settings.timerEnabled);
+      timerBtn.textContent = appState.settings.timerEnabled ? "⏱ 5秒ON" : "⏱ 時間無制限";
+
+      // カテゴリータブ
+      const tabsEl = document.getElementById("category-tabs");
+      tabsEl.innerHTML = "";
+      CATEGORY_TABS.forEach(tab => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "tab-btn" + (tab.key === currentCategory ? " active" : "");
+        btn.textContent = tab.label;
+        btn.addEventListener("click", () => {
+          currentCategory = tab.key;
+          renderHome();
+        });
+        tabsEl.appendChild(btn);
+      });
+
+      const listEl = document.getElementById("unit-list");
+      const summaryEl = document.getElementById("cat-summary");
+
+      // words.js 未配置時の安全表示
+      if (wordBank.length === 0) {
+        document.getElementById("today-clears").textContent = appState.daily.clears;
+        const ctaBtn = document.getElementById("btn-daily-cta");
+        ctaBtn.disabled = true;
+        ctaBtn.className = "daily-cta-btn done-mode";
+        ctaBtn.textContent = "words.js が読み込まれていません";
+        document.getElementById("daily-sub-row").style.display = "none";
+        summaryEl.style.display = "none";
+        listEl.innerHTML = `
+          <div class="data-error-box">
+            単語データ（./words.js）が見つかりません。<br/>
+            index.html と同じフォルダに words.js を配置して再読み込みしてください。
+          </div>
+        `;
+        return;
+      }
+
+      // デイリーバー：①苦手ボックス（1語以上）→ ②現在のNEXT単元
+      document.getElementById("today-clears").textContent = appState.daily.clears;
+      const weakIds = Object.keys(appState.weakBox).filter(id => wordById.has(id));
+      const nextUnit = getNextUnitInCategory(currentCategory);
+      const isSpecial = currentCategory === "特訓";
+
+      const ctaBtn = document.getElementById("btn-daily-cta");
+      const subRow = document.getElementById("daily-sub-row");
+      const subText = document.getElementById("daily-sub-text");
+      const subBtn = document.getElementById("btn-daily-sub");
+
+      if (weakIds.length > 0) {
+        ctaBtn.disabled = false;
+        ctaBtn.className = "daily-cta-btn weak-mode";
+        ctaBtn.textContent = `📦 苦手ボックス（残り${weakIds.length}語）`;
+        ctaBtn.onclick = () => startWeakBoxSession();
+
+        if (nextUnit) {
+          subRow.style.display = "flex";
+          subText.textContent = `つぎの単元：${padOrder(nextUnit.order)} ${nextUnit.unit}`;
+          subBtn.style.display = "inline-block";
+          subBtn.textContent = "すぐ開始 →";
+          subBtn.onclick = () => startRecommendedUnit(nextUnit);
+        } else {
+          subRow.style.display = "none";
+        }
+      } else if (nextUnit) {
+        ctaBtn.disabled = false;
+        ctaBtn.className = "daily-cta-btn next-mode";
+        ctaBtn.textContent = `▶ つぎはコレ！ ${padOrder(nextUnit.order)} ${nextUnit.unit}`;
+        ctaBtn.onclick = () => startRecommendedUnit(nextUnit);
+
+        subRow.style.display = "flex";
+        subText.textContent = "✨ 苦手ボックスは0語（達成中！）";
+        subBtn.style.display = "none";
+      } else {
+        ctaBtn.disabled = true;
+        ctaBtn.className = "daily-cta-btn done-mode";
+        ctaBtn.textContent = `🏆 「${currentCategory}」全単元クリア達成！`;
+        ctaBtn.onclick = null;
+        subRow.style.display = "none";
+      }
+
+      // 単元一覧 & カテゴリー進捗サマリー
+      const units = getUnitsForCategory(currentCategory);
+      let silverOrMore = 0;
+      let goldCount = 0;
+      units.forEach(u => {
+        const m = getUnitMastery(u.category, u.order, u.unit);
+        if (m === "gold") {
+          silverOrMore++;
+          goldCount++;
+        } else if (m === "silver") {
+          silverOrMore++;
+        }
+      });
+
+      summaryEl.style.display = "flex";
+      const summaryBadges = document.getElementById("cat-summary-badges");
+      summaryBadges.innerHTML = isSpecial
+        ? `<span>全${units.length}単元</span><span>👑 ${goldCount}/${units.length}</span>`
+        : `<span>全${units.length}単元</span><span>★ ${silverOrMore}/${units.length}</span><span>👑 ${goldCount}/${units.length}</span>`;
+
+      const jumpBtn = document.getElementById("btn-jump-next");
+      if (nextUnit && units.length > 3) {
+        jumpBtn.style.display = "inline-block";
+        jumpBtn.onclick = () => {
+          const target = document.getElementById("next-unit-card");
+          if (target) target.scrollIntoView({ behavior: "smooth", block: "center" });
+        };
+      } else {
+        jumpBtn.style.display = "none";
+      }
+
+      // DocumentFragment で30単元を一括高速描画
+      listEl.innerHTML = "";
+      const frag = document.createDocumentFragment();
+
+      units.forEach(u => {
+        const mastery = getUnitMastery(u.category, u.order, u.unit);
+        const isNext = nextUnit && nextUnit.order === u.order && nextUnit.unit === u.unit;
+        const maxQ = Math.min(QUESTIONS_PER_PLAY, u.words.length);
+
+        const card = document.createElement("div");
+        card.className = "unit-card" + (isNext ? " is-next" : "");
+        if (isNext) card.id = "next-unit-card";
+
+        let masteryHtml = `<span class="mastery-badge none">未クリア</span>`;
+        if (mastery === "silver") {
+          masteryHtml = `<span class="mastery-badge silver">★1 SILVER</span>`;
+        } else if (mastery === "gold") {
+          masteryHtml = `<span class="mastery-badge gold">👑 完全制覇</span>`;
+        }
+
+        const nextRibbonHtml = isNext
+          ? `<div class="next-ribbon">🔥 NEXT / つぎはコレ！</div>`
+          : "";
+
+        if (isSpecial) {
+          const best = getBestRecord(u.category, u.order, u.unit, "rhythm");
+          card.innerHTML = `
+            ${nextRibbonHtml}
+            <div class="unit-card-top">
+              <div class="unit-title-row">
+                <span class="unit-order-num">${padOrder(u.order)}</span>
+                <div class="unit-name">${escapeHtml(u.unit)}</div>
+              </div>
+              ${masteryHtml}
+            </div>
+            <div class="unit-meta">
+              <span class="meta-badge">${u.words.length}語（1回${maxQ}問）</span>
+              <span class="meta-badge best">ベスト：${best ? `${best.score}/${best.total}` : "未挑戦"}</span>
+            </div>
+            <div class="unit-actions single">
+              <button class="mode-btn rhythm" type="button">🥁 リズム道場スタート</button>
+            </div>
+          `;
+          card.querySelector(".mode-btn.rhythm").addEventListener("click", () => {
+            startSession({
+              title: `${padOrder(u.order)} ${u.unit}`,
+              category: u.category,
+              unitOrder: u.order,
+              unit: u.unit,
+              mode: "rhythm",
+              words: u.words,
+              isWeakBox: false,
+              isRevenge: false
+            });
+          });
+        } else {
+          const bestChoice = getBestRecord(u.category, u.order, u.unit, "choice");
+          const bestTile = getBestRecord(u.category, u.order, u.unit, "tile");
+          const choiceCleared = isModeCleared(u.category, u.order, u.unit, "choice");
+
+          const recommendHtml = !choiceCleared
+            ? `<div class="recommend-note">💡 おすすめ：まずは4択から！（80%以上で★1）</div>`
+            : "";
+
+          card.innerHTML = `
+            ${nextRibbonHtml}
+            <div class="unit-card-top">
+              <div class="unit-title-row">
+                <span class="unit-order-num">${padOrder(u.order)}</span>
+                <div class="unit-name">${escapeHtml(u.unit)}</div>
+              </div>
+              ${masteryHtml}
+            </div>
+            <div class="unit-meta">
+              <span class="meta-badge">${u.words.length}語（1回${maxQ}問）</span>
+              <span class="meta-badge best">4択：${bestChoice ? `${bestChoice.score}/${bestChoice.total}` : `-/${maxQ}`}</span>
+              <span class="meta-badge best">タイル：${bestTile ? `${bestTile.score}/${bestTile.total}` : `-/${maxQ}`}</span>
+            </div>
+            ${recommendHtml}
+            <div class="unit-actions">
+              <button class="mode-btn choice" type="button">⚡ 英→日 4択</button>
+              <button class="mode-btn tile" type="button">🧩 日→英 タイル</button>
+            </div>
+          `;
+          card.querySelector(".mode-btn.choice").addEventListener("click", () => {
+            startSession({
+              title: `${padOrder(u.order)} ${u.unit}`,
+              category: u.category,
+              unitOrder: u.order,
+              unit: u.unit,
+              mode: "choice",
+              words: u.words,
+              isWeakBox: false,
+              isRevenge: false
+            });
+          });
+          card.querySelector(".mode-btn.tile").addEventListener("click", () => {
+            startSession({
+              title: `${padOrder(u.order)} ${u.unit}`,
+              category: u.category,
+              unitOrder: u.order,
+              unit: u.unit,
+              mode: "tile",
+              words: u.words,
+              isWeakBox: false,
+              isRevenge: false
+            });
+          });
+        }
+
+        frag.appendChild(card);
+      });
+
+      listEl.appendChild(frag);
+    }
+
+    function startRecommendedUnit(unitObj) {
+      const isSpecial = unitObj.category === "特訓";
+      startSession({
+        title: `${padOrder(unitObj.order)} ${unitObj.unit}`,
+        category: unitObj.category,
+        unitOrder: unitObj.order,
+        unit: unitObj.unit,
+        mode: isSpecial ? "rhythm" : "choice",
+        words: unitObj.words,
+        isWeakBox: false,
+        isRevenge: false
+      });
+    }
+
+    function startWeakBoxSession() {
+      const weakWords = Object.keys(appState.weakBox)
+        .map(id => wordById.get(id))
+        .filter(Boolean);
+      if (weakWords.length === 0) return;
+      startSession({
+        title: "苦手ボックス",
+        category: "苦手ボックス",
+        unitOrder: 0,
+        unit: "復習",
+        mode: "weak",
+        words: weakWords,
+        isWeakBox: true,
+        isRevenge: false
+      });
+    }
+
+    // =========================================================================
+    // セッション管理
+    // =========================================================================
+    function startSession({ title, category, unitOrder, unit, mode, words, isWeakBox, isRevenge }) {
+      unlockSpeechEngine();
+      clearTimers();
+
+      const selected = shuffle(words).slice(0, QUESTIONS_PER_PLAY);
+      session = {
+        title,
+        category,
+        unitOrder,
+        unit,
+        mode,
+        sourceWords: words,
+        questions: selected,
+        index: 0,
+        score: 0,
+        missed: [],
+        graduatedCount: 0,
+        isWeakBox: Boolean(isWeakBox),
+        isRevenge: Boolean(isRevenge),
+        answered: false
+      };
+
+      document.getElementById("weak-coach-bar").classList.toggle("show", session.isWeakBox);
+      showScreen("screen-play");
+      renderQuestion();
+    }
+
+    function getQuestionMode(word) {
+      if (session.mode === "weak") {
+        return isIrregularWord(word) ? "rhythm" : "choice";
+      }
+      return session.mode;
+    }
+
+    function getModeDisplayName(mode) {
+      if (mode === "choice") return "英→日 瞬発4択";
+      if (mode === "tile") return "日→英 タイル";
+      if (mode === "rhythm") return "不規則動詞リズム道場";
+      return "苦手ボックス特訓";
+    }
+
+    // =========================================================================
+    // ② プレイ画面レンダリング
+    // =========================================================================
+    function renderQuestion() {
+      clearTimers();
+      session.answered = false;
+
+      const word = session.questions[session.index];
+      const qMode = getQuestionMode(word);
+      const total = session.questions.length;
+
+      document.getElementById("play-unit-label").textContent = session.title;
+      document.getElementById("play-progress-text").textContent = `${session.index + 1} / ${total}`;
+      document.getElementById("play-progress-bar").style.width = `${((session.index + 1) / total) * 100}%`;
+
+      const card = document.getElementById("question-card");
+      card.className = "question-card";
+      const fb = document.getElementById("feedback-overlay");
+      fb.className = "feedback-overlay";
+      document.getElementById("rhythm-slots").style.display = "none";
+
+      const timerWrap = document.getElementById("timer-wrap");
+      const timerFill = document.getElementById("timer-fill");
+      timerFill.style.width = "100%";
+      const useTimer = qMode === "choice" && appState.settings.timerEnabled;
+      timerWrap.classList.toggle("hidden", !useTimer);
+
+      const modeTag = document.getElementById("q-mode-tag");
+      const qMain = document.getElementById("q-main");
+      const qSub = document.getElementById("q-sub");
+      const speakBtn = document.getElementById("btn-speak");
+      const answerArea = document.getElementById("answer-area");
+      answerArea.innerHTML = "";
+
+      if (qMode === "choice") {
+        modeTag.textContent = session.isWeakBox ? "苦手ボックス：英→日 4択" : "英→日 瞬発4択";
+        qMain.className = "q-main";
+        qMain.textContent = word.en;
+        qSub.innerHTML = `<span class="pos-badge">${escapeHtml(word.pos || "")}</span>`;
+        speakBtn.textContent = "🔊 発音をきく";
+        speakBtn.onclick = () => speakEnglish(word.en);
+
+        renderChoiceMode(word, answerArea);
+        if (appState.settings.autoAudio) speakEnglish(word.en);
+        if (useTimer) startChoiceTimer(word);
+      } else if (qMode === "tile") {
+        const nonSpaceLen = word.en.replace(/\s+/g, "").length;
+        modeTag.textContent = "日→英 タイル並べ替え";
+        qMain.className = "q-main ja-main";
+        qMain.textContent = word.ja;
+        qSub.innerHTML = `<span class="pos-badge">${escapeHtml(word.pos || "")}</span> <span>${nonSpaceLen}文字</span>`;
+        speakBtn.textContent = "🔊 ヒント発音をきく";
+        speakBtn.onclick = () => speakEnglish(word.en);
+
+        renderTileMode(word, answerArea);
+      } else if (qMode === "rhythm") {
+        modeTag.textContent = session.isWeakBox ? "苦手ボックス：リズム道場" : "不規則動詞リズム道場";
+        qMain.className = "q-main";
+        qMain.textContent = word.en;
+        qSub.innerHTML = `<span class="pos-badge">${escapeHtml(word.pos || "動")}</span> <span>${escapeHtml(word.ja)}</span>`;
+        speakBtn.textContent = "🔊 原形をきく";
+        speakBtn.onclick = () => speakEnglish(word.en);
+
+        rhythmStep = 1;
+        renderRhythmMode(word, answerArea);
+        if (appState.settings.autoAudio) speakEnglish(word.en);
+      }
+    }
+
+    // ---------- モード1：英→日 瞬発4択 ----------
+    function renderChoiceMode(word, container) {
+      const catKey = normalizeCategoryKey(word.category);
+      const sameCat = wordsByCategory.get(catKey) || [];
+      const distractors = [];
+      const usedJa = new Set([word.ja]);
+
+      // 同カテゴリーからランダム抽出（1,707語全体ソートを避けて高速化）
+      let attempts = 0;
+      while (distractors.length < 3 && attempts < 80 && sameCat.length > 1) {
+        attempts++;
+        const cand = sameCat[Math.floor(Math.random() * sameCat.length)];
+        if (cand && cand.id !== word.id && cand.ja && !usedJa.has(cand.ja)) {
+          usedJa.add(cand.ja);
+          distractors.push(cand.ja);
+        }
+      }
+      // 足りない場合は全データから補完
+      attempts = 0;
+      while (distractors.length < 3 && attempts < 120 && wordBank.length > 1) {
+        attempts++;
+        const cand = wordBank[Math.floor(Math.random() * wordBank.length)];
+        if (cand && cand.id !== word.id && cand.ja && !usedJa.has(cand.ja)) {
+          usedJa.add(cand.ja);
+          distractors.push(cand.ja);
+        }
+      }
+
+      const choices = shuffle([word.ja, ...distractors]);
+      const grid = document.createElement("div");
+      grid.className = "choices-grid";
+
+      choices.forEach(choiceText => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "choice-btn";
+        btn.textContent = choiceText;
+        btn.addEventListener("click", () => {
+          if (session.answered) return;
+          const isCorrect = choiceText === word.ja;
+          grid.querySelectorAll(".choice-btn").forEach(b => {
+            b.disabled = true;
+            if (b.textContent === word.ja) b.classList.add("correct-pick");
+          });
+          if (!isCorrect) btn.classList.add("wrong-pick");
+          handleAnswer(word, isCorrect, false);
+        });
+        grid.appendChild(btn);
+      });
+
+      container.appendChild(grid);
+    }
+
+    function startChoiceTimer(word) {
+      const start = Date.now();
+      const fill = document.getElementById("timer-fill");
+      timerInterval = setInterval(() => {
+        const elapsed = Date.now() - start;
+        const remainRatio = Math.max(0, 1 - elapsed / CHOICE_TIME_LIMIT_MS);
+        fill.style.width = `${remainRatio * 100}%`;
+        if (elapsed >= CHOICE_TIME_LIMIT_MS) {
+          clearTimers();
+          if (!session.answered) {
+            document.querySelectorAll("#answer-area .choice-btn").forEach(b => {
+              b.disabled = true;
+              if (b.textContent === word.ja) b.classList.add("correct-pick");
+            });
+            handleAnswer(word, false, true);
+          }
+        }
+      }, 50);
+    }
+
+    // ---------- モード2：日→英 タイル並べ替え（大文字保持・スペース自動区切り） ----------
+    function renderTileMode(word, container) {
+      // スペースは回答欄の視覚的な区切りとして自動表示し、それ以外の文字（大文字保持）をタイル化
+      tileTargetChars = word.en.split("").filter(ch => ch !== " ");
+      let shuffled = shuffle(tileTargetChars.map((ch, idx) => ({ ch, idx, used: false })));
+      if (tileTargetChars.length > 1 && shuffled.map(t => t.ch).join("") === tileTargetChars.join("")) {
+        shuffled = shuffled.reverse();
+      }
+      tilePool = shuffled;
+      tileAnswer = [];
+
+      const ansBox = document.createElement("div");
+      ansBox.id = "tile-answer-box";
+      ansBox.className = "tile-answer-box";
+
+      const poolBox = document.createElement("div");
+      poolBox.id = "tile-pool";
+      poolBox.className = "tile-pool";
+
+      const ctrls = document.createElement("div");
+      ctrls.className = "tile-controls";
+      ctrls.innerHTML = `
+        <button id="btn-tile-back" class="ctrl-btn" type="button">⌫ 1文字消す</button>
+        <button id="btn-tile-reset" class="ctrl-btn" type="button">↺ リセット</button>
+        <button id="btn-tile-hint" class="ctrl-btn hint" type="button">💡 ヒント</button>
+      `;
+
+      container.appendChild(ansBox);
+      container.appendChild(poolBox);
+      container.appendChild(ctrls);
+
+      document.getElementById("btn-tile-back").addEventListener("click", () => {
+        if (session.answered || tileAnswer.length === 0) return;
+        const last = tileAnswer.pop();
+        last.used = false;
+        updateTileUI(word);
+      });
+
+      document.getElementById("btn-tile-reset").addEventListener("click", () => {
+        if (session.answered) return;
+        tileAnswer.forEach(t => { t.used = false; });
+        tileAnswer = [];
+        updateTileUI(word);
+      });
+
+      document.getElementById("btn-tile-hint").addEventListener("click", () => {
+        if (session.answered) return;
+        let mismatchIdx = tileAnswer.length;
+        for (let i = 0; i < tileAnswer.length; i++) {
+          if (tileAnswer[i].ch !== tileTargetChars[i]) {
+            mismatchIdx = i;
+            break;
+          }
+        }
+        while (tileAnswer.length > mismatchIdx) {
+          const popped = tileAnswer.pop();
+          popped.used = false;
+        }
+        if (mismatchIdx < tileTargetChars.length) {
+          const nextChar = tileTargetChars[mismatchIdx];
+          const found = tilePool.find(t => !t.used && t.ch === nextChar);
+          if (found) {
+            found.used = true;
+            tileAnswer.push(found);
+          }
+        }
+        updateTileUI(word);
+        checkTileCompletion(word);
+      });
+
+      updateTileUI(word);
+    }
+
+    function updateTileUI(word) {
+      const ansBox = document.getElementById("tile-answer-box");
+      const poolBox = document.getElementById("tile-pool");
+      if (!ansBox || !poolBox) return;
+
+      ansBox.innerHTML = "";
+      let answerIdx = 0;
+      for (const ch of word.en) {
+        if (ch === " ") {
+          const sep = document.createElement("span");
+          sep.className = "tile-space-sep";
+          sep.textContent = "␣";
+          ansBox.appendChild(sep);
+          continue;
+        }
+        const currentIdx = answerIdx;
+        const item = tileAnswer[currentIdx];
+        const slot = document.createElement("button");
+        slot.type = "button";
+        slot.className = "tile-slot" + (item ? " filled" : "");
+        slot.textContent = item ? item.ch : "";
+        if (item) {
+          slot.addEventListener("click", () => {
+            if (session.answered) return;
+            tileAnswer.splice(currentIdx, 1);
+            item.used = false;
+            updateTileUI(word);
+          });
+        }
+        ansBox.appendChild(slot);
+        answerIdx++;
+      }
+
+      poolBox.innerHTML = "";
+      tilePool.forEach(item => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "tile-btn" + (item.used ? " used" : "");
+        btn.textContent = item.ch;
+        btn.addEventListener("click", () => {
+          if (session.answered || item.used) return;
+          item.used = true;
+          tileAnswer.push(item);
+          updateTileUI(word);
+          checkTileCompletion(word);
+        });
+        poolBox.appendChild(btn);
+      });
+    }
+
+    function checkTileCompletion(word) {
+      if (tileAnswer.length === tileTargetChars.length) {
+        const built = tileAnswer.map(t => t.ch).join("");
+        const isCorrect = built === tileTargetChars.join("");
+        if (appState.settings.autoAudio) speakEnglish(word.en);
+        handleAnswer(word, isCorrect, false);
+      }
+    }
+
+    // ---------- モード3：不規則動詞リズム道場 ----------
+    function buildIrregularDummies(word, step) {
+      const target = step === 1 ? word.past : word.pp;
+      const provided = step === 1 ? word.past_dummies : word.pp_dummies;
+      const result = [];
+      const used = new Set([target]);
+
+      // データにダミー配列があれば優先採用
+      if (Array.isArray(provided)) {
+        for (const d of provided) {
+          if (d && !used.has(d)) {
+            used.add(d);
+            result.push(d);
+            if (result.length === 3) return result;
+          }
+        }
+      }
+
+      // 規則変化風の紛らわしいダミーを自動生成して補完
+      const base = word.en;
+      const synthetic = [
+        base.endsWith("e") ? `${base}d` : `${base}ed`,
+        step === 1 ? word.pp : word.past,
+        `${base}en`,
+        `${target}ed`,
+        `${base}ing`
+      ];
+      for (const s of synthetic) {
+        if (s && !used.has(s)) {
+          used.add(s);
+          result.push(s);
+          if (result.length === 3) return result;
+        }
+      }
+
+      // 他の不規則動詞から補完
+      for (const other of shuffle(irregularPool)) {
+        const cand = step === 1 ? other.past : other.pp;
+        if (cand && !used.has(cand)) {
+          used.add(cand);
+          result.push(cand);
+          if (result.length === 3) return result;
+        }
+      }
+
+      return result;
+    }
+
+    function renderRhythmMode(word, container) {
+      const slotsEl = document.getElementById("rhythm-slots");
+      slotsEl.style.display = "grid";
+      slotsEl.innerHTML = `
+        <div class="rhythm-slot done">
+          <div class="rhythm-slot-label">原形</div>
+          <div class="rhythm-slot-val">${escapeHtml(word.en)}</div>
+        </div>
+        <div id="rslot-past" class="rhythm-slot ${rhythmStep === 1 ? "active-step" : "done"}">
+          <div class="rhythm-slot-label">過去形</div>
+          <div class="rhythm-slot-val">${rhythmStep === 1 ? "？" : escapeHtml(word.past)}</div>
+        </div>
+        <div id="rslot-pp" class="rhythm-slot ${rhythmStep === 2 ? "active-step" : ""}">
+          <div class="rhythm-slot-label">過去分詞</div>
+          <div class="rhythm-slot-val">？</div>
+        </div>
+      `;
+
+      container.innerHTML = "";
+      const promptLabel = document.createElement("div");
+      promptLabel.style.cssText = "text-align:center;font-size:13px;font-weight:800;color:var(--primary-dark);margin-bottom:8px;";
+      promptLabel.textContent = rhythmStep === 1 ? "STEP 1：過去形をタップ！" : "STEP 2：過去分詞をタップ！";
+      container.appendChild(promptLabel);
+
+      const targetAnswer = rhythmStep === 1 ? word.past : word.pp;
+      const dummies = buildIrregularDummies(word, rhythmStep);
+      const choices = shuffle([targetAnswer, ...dummies]);
+
+      const grid = document.createElement("div");
+      grid.className = "choices-grid";
+
+      choices.forEach(form => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "choice-btn";
+        btn.textContent = form;
+        btn.addEventListener("click", () => {
+          if (session.answered) return;
+          speakEnglish(form);
+
+          if (form === targetAnswer) {
+            if (rhythmStep === 1) {
+              rhythmStep = 2;
+              renderRhythmMode(word, container);
+            } else {
+              document.getElementById("rslot-pp").classList.remove("active-step");
+              document.getElementById("rslot-pp").classList.add("done");
+              document.getElementById("rslot-pp").querySelector(".rhythm-slot-val").textContent = word.pp;
+              grid.querySelectorAll(".choice-btn").forEach(b => {
+                b.disabled = true;
+                if (b.textContent === targetAnswer) b.classList.add("correct-pick");
+              });
+              handleAnswer(word, true, false);
+            }
+          } else {
+            grid.querySelectorAll(".choice-btn").forEach(b => {
+              b.disabled = true;
+              if (b.textContent === targetAnswer) b.classList.add("correct-pick");
+            });
+            btn.classList.add("wrong-pick");
+            handleAnswer(word, false, false);
+          }
+        });
+        grid.appendChild(btn);
+      });
+
+      container.appendChild(grid);
+    }
+
+    // =========================================================================
+    // 回答判定（正解はテンポよく自動進行／不正解・時間切れは手動進行）
+    // =========================================================================
+    function handleAnswer(word, isCorrect, isTimeout) {
+      if (session.answered) return;
+      session.answered = true;
+      clearTimers();
+
+      const card = document.getElementById("question-card");
+      const fb = document.getElementById("feedback-overlay");
+      const fbTitle = document.getElementById("fb-title");
+      const fbAnswer = document.getElementById("fb-answer");
+      const fbExample = document.getElementById("fb-example");
+      const fbNextBtn = document.getElementById("btn-fb-next");
+
+      if (isCorrect) {
+        session.score++;
+        card.classList.add("correct");
+
+        let graduatedMsg = "";
+        if (session.isWeakBox && appState.weakBox[word.id]) {
+          appState.weakBox[word.id].streak = (appState.weakBox[word.id].streak || 0) + 1;
+          if (appState.weakBox[word.id].streak >= 2) {
+            delete appState.weakBox[word.id];
+            session.graduatedCount++;
+            graduatedMsg = " 🎓 苦手ボックス卒業！";
+          }
+          saveState();
+        }
+
+        fb.className = "feedback-overlay show ok";
+        fbTitle.textContent = "◯ 正解！" + graduatedMsg;
+        fbAnswer.textContent = isIrregularWord(word)
+          ? `${word.en} - ${word.past} - ${word.pp}（${word.ja}）`
+          : `${word.en} ＝ ${word.ja}`;
+        fbExample.style.display = "none";
+        fbNextBtn.style.display = "none";
+
+        fb.onclick = () => goNextQuestion();
+        autoNextTimeout = setTimeout(() => goNextQuestion(), 750);
+      } else {
+        card.classList.add("wrong");
+        session.missed.push(word);
+
+        appState.weakBox[word.id] = { streak: 0 };
+        saveState();
+
+        fb.className = "feedback-overlay show ng";
+        fb.onclick = null;
+        fbTitle.textContent = isTimeout ? "⏱ 時間切れ！" : "✕ おしい！じっくり確認しよう";
+        fbAnswer.textContent = isIrregularWord(word)
+          ? `正解：${word.en} - ${word.past} - ${word.pp}（${word.ja}）`
+          : `正解：${word.en} ＝ ${word.ja}`;
+
+        if (word.ex_en) {
+          fbExample.style.display = "block";
+          document.getElementById("fb-example-en").textContent = word.ex_en;
+          document.getElementById("fb-example-ja").textContent = word.ex_ja || "";
+        } else {
+          fbExample.style.display = "none";
+        }
+
+        fbNextBtn.style.display = "block";
+        fbNextBtn.onclick = () => goNextQuestion();
+      }
+    }
+
+    function goNextQuestion() {
+      clearTimers();
+      if (!session) return;
+      session.index++;
+      if (session.index < session.questions.length) {
+        renderQuestion();
+      } else {
+        finishSession();
+      }
+    }
+
+    // =========================================================================
+    // ③ リザルト画面レンダリング
+    // =========================================================================
+    function finishSession() {
+      clearTimers();
+      syncDailyDate();
+
+      appState.daily.clears += 1;
+
+      const total = session.questions.length;
+      const rate = total > 0 ? session.score / total : 0;
+
+      if (!session.isWeakBox && !session.isRevenge) {
+        const key = getBestKey(session.category, session.unitOrder, session.unit, session.mode);
+        const prev = getBestRecord(session.category, session.unitOrder, session.unit, session.mode);
+        if (!prev || rate > prev.rate || (rate === prev.rate && session.score > prev.score)) {
+          appState.bestScores[key] = { score: session.score, total, rate };
+        }
+      }
+      saveState();
+
+      document.getElementById("res-date").textContent = getTodayStr();
+      const modeLabel = session.isRevenge ? "リベンジ" : getModeDisplayName(session.mode);
+      document.getElementById("res-unit").textContent = `${session.title}（${modeLabel}）`;
+      document.getElementById("res-score").innerHTML = `${session.score}<span> / ${total}</span>`;
+
+      const masteryEl = document.getElementById("res-mastery");
+      if (!session.isWeakBox && !session.isRevenge && rate >= CLEAR_RATE_THRESHOLD) {
+        const mastery = getUnitMastery(session.category, session.unitOrder, session.unit);
+        masteryEl.style.display = "inline-block";
+        masteryEl.textContent = mastery === "gold" ? "👑 単元完全制覇（GOLD）！" : "★1 クリア（SILVER）！";
+      } else {
+        masteryEl.style.display = "none";
+      }
+
+      const gradEl = document.getElementById("res-graduated");
+      if (session.graduatedCount > 0) {
+        gradEl.style.display = "inline-block";
+        gradEl.textContent = `🎓 苦手ボックスから ${session.graduatedCount}語卒業！`;
+      } else {
+        gradEl.style.display = "none";
+      }
+
+      const mascotBox = document.getElementById("result-fenitan-box");
+      const commentEl = document.getElementById("fenitan-comment");
+      mascotBox.classList.remove("anim-bounce", "anim-float");
+      if (rate === 1) {
+        mascotBox.classList.add("anim-bounce");
+        commentEl.textContent = "パーフェクト達成！！めちゃくちゃカッコいいぞ！この調子で次の単元も制覇しよう！";
+      } else if (rate >= CLEAR_RATE_THRESHOLD) {
+        mascotBox.classList.add("anim-bounce");
+        commentEl.textContent = "80%以上クリアおめでとう！かなり身についてきたね。ミス問だけリベンジすれば完璧だ！";
+      } else {
+        mascotBox.classList.add("anim-float");
+        commentEl.textContent = "よく最後までやりきったね！まちがえた単語は苦手ボックスにまとめたから、あとでもう1回挑戦しよう！";
+      }
+
+      const missSection = document.getElementById("miss-section");
+      const missList = document.getElementById("miss-list");
+      const revengeBtn = document.getElementById("btn-revenge");
+      missList.innerHTML = "";
+
+      if (session.missed.length > 0) {
+        missSection.style.display = "block";
+        revengeBtn.style.display = "block";
+        session.missed.forEach(w => {
+          const row = document.createElement("div");
+          row.className = "miss-item";
+          const enDisplay = isIrregularWord(w) ? `${w.en} - ${w.past} - ${w.pp}` : w.en;
+          const speakText = isIrregularWord(w) ? `${w.en}, ${w.past}, ${w.pp}` : w.en;
+          row.innerHTML = `
+            <div>
+              <div class="miss-word-en">${escapeHtml(enDisplay)}</div>
+              <div class="miss-word-ja">${escapeHtml(w.ja)}</div>
+            </div>
+            <button class="mini-speaker" type="button" aria-label="発音を再生">🔊</button>
+          `;
+          row.querySelector(".mini-speaker").addEventListener("click", () => speakEnglish(speakText));
+          missList.appendChild(row);
+        });
+      } else {
+        missSection.style.display = "none";
+        revengeBtn.style.display = "none";
+      }
+
+      showScreen("screen-result");
+    }
+
+    // =========================================================================
+    // 初期化
+    // =========================================================================
+    function initApp() {
+      buildWordIndexes();
+      appState = loadState();
+
+      document.addEventListener("touchstart", unlockSpeechEngine, { once: true, passive: true });
+      document.addEventListener("click", unlockSpeechEngine, { once: true });
+
+      document.getElementById("toggle-audio").addEventListener("click", () => {
+        appState.settings.autoAudio = !appState.settings.autoAudio;
+        saveState();
+        renderHome();
+      });
+
+      document.getElementById("toggle-timer").addEventListener("click", () => {
+        appState.settings.timerEnabled = !appState.settings.timerEnabled;
+        saveState();
+        renderHome();
+      });
+
+      document.getElementById("btn-abort").addEventListener("click", () => {
+        clearTimers();
+        session = null;
+        showScreen("screen-home");
+        renderHome();
+      });
+
+      document.getElementById("btn-revenge").addEventListener("click", () => {
+        if (!session || session.missed.length === 0) return;
+        startSession({
+          title: session.title,
+          category: session.category,
+          unitOrder: session.unitOrder,
+          unit: session.unit,
+          mode: session.mode,
+          words: session.missed.slice(),
+          isWeakBox: session.isWeakBox,
+          isRevenge: true
+        });
+      });
+
+      document.getElementById("btn-replay").addEventListener("click", () => {
+        if (!session) return;
+        startSession({
+          title: session.title,
+          category: session.category,
+          unitOrder: session.unitOrder,
+          unit: session.unit,
+          mode: session.mode,
+          words: session.sourceWords,
+          isWeakBox: session.isWeakBox,
+          isRevenge: false
+        });
+      });
+
+      document.getElementById("btn-to-home").addEventListener("click", () => {
+        showScreen("screen-home");
+        renderHome();
+      });
+
+      document.getElementById("btn-parent-app").addEventListener("click", () => {
+        window.location.href = getParentReturnUrl();
+      });
+
+      renderHome();
+    }
+
+    window.addEventListener("DOMContentLoaded", initApp);
+  </script>
+</body>
+</html>

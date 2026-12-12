@@ -1,0 +1,2373 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#F97316" />
+  <title>フェニックス漢字道場｜学びの塾フェニックス</title>
+  <style>
+    :root {
+      --bg-base: #F8F9FA;
+      --bg-card: #FFFFFF;
+      --text-main: #1F2937;
+      --text-sub: #6B7280;
+      --text-muted: #9CA3AF;
+      --border: #E5E7EB;
+      --accent-start: #F97316;
+      --accent-end: #EF4444;
+      --accent-soft: #FFF7ED;
+      --accent-border: #FDBA74;
+      --success: #16A34A;
+      --success-soft: #F0FDF4;
+      --danger: #DC2626;
+      --danger-soft: #FEF2F2;
+      --silver: #64748B;
+      --silver-bg: #F1F5F9;
+      --gold: #D97706;
+      --gold-bg: #FEF3C7;
+      --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 6px 18px rgba(15, 23, 42, 0.08);
+      --radius-lg: 18px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
+      --font-kanji: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "MS PMincho", Georgia, serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #EEF0F3;
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      min-height: 100dvh;
+    }
+
+    .app-shell {
+      max-width: 480px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      background: var(--bg-base);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      box-shadow: 0 0 30px rgba(0, 0, 0, 0.06);
+    }
+
+    /* Header */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, var(--accent-start), var(--accent-end));
+      color: #fff;
+      font-weight: 800;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 2px 6px rgba(249, 115, 22, 0.3);
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sound-btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text-main);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+      flex-shrink: 0;
+    }
+
+    .sound-btn:active { transform: scale(0.95); }
+    .sound-btn.off {
+      color: var(--text-muted);
+      background: #F3F4F6;
+    }
+
+    /* Screens */
+    .screen {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      padding: 14px 16px 28px;
+    }
+    .screen.active {
+      display: flex;
+    }
+
+    /* Mascot & Animations */
+    .fenitan-wrap {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: var(--accent-soft);
+      border: 2px solid var(--accent-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .fenitan-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .fenitan-fallback {
+      font-size: 30px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+    }
+
+    @keyframes floatIdle {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+
+    @keyframes jumpJoy {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      35% { transform: translateY(-10px) scale(1.05); }
+      65% { transform: translateY(0px) scale(0.97); }
+    }
+
+    .anim-float { animation: floatIdle 2.8s ease-in-out infinite; }
+    .anim-jump { animation: jumpJoy 1.1s ease-in-out infinite; }
+
+    /* Daily Bar */
+    .daily-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 14px;
+    }
+
+    .daily-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .daily-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .daily-label {
+      font-size: 12px;
+      color: var(--text-sub);
+      font-weight: 600;
+    }
+
+    .daily-count {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-top: 2px;
+    }
+
+    .daily-count span {
+      color: var(--accent-start);
+      font-size: 24px;
+    }
+
+    .daily-speech {
+      font-size: 12px;
+      color: var(--text-sub);
+      margin-top: 2px;
+    }
+
+    .priority-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .cta-btn {
+      width: 100%;
+      border: none;
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+
+    .cta-btn:active { transform: scale(0.98); }
+
+    .cta-weak {
+      background: linear-gradient(135deg, #EF4444, #DC2626);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(239, 68, 68, 0.28);
+    }
+
+    .cta-next {
+      background: linear-gradient(135deg, var(--accent-start), var(--accent-end));
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(249, 115, 22, 0.28);
+    }
+
+    .cta-subtext {
+      font-size: 11px;
+      font-weight: 600;
+      opacity: 0.92;
+      display: block;
+      text-align: left;
+      margin-top: 1px;
+    }
+
+    .cta-left {
+      text-align: left;
+      min-width: 0;
+    }
+
+    .cta-arrow {
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    /* Category Tabs */
+    .cat-tabs {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .cat-tab {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text-sub);
+      border-radius: 12px;
+      padding: 9px 4px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s ease;
+    }
+
+    .cat-tab.active {
+      background: linear-gradient(135deg, var(--accent-start), var(--accent-end));
+      color: #fff;
+      border-color: transparent;
+      box-shadow: 0 3px 10px rgba(249, 115, 22, 0.25);
+    }
+
+    .cat-progress-box {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+
+    .cat-progress-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .cat-desc {
+      color: var(--text-sub);
+      font-weight: 600;
+    }
+
+    .progress-track {
+      height: 8px;
+      background: #E5E7EB;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent-start), var(--accent-end));
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    /* Unit Cards */
+    .unit-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .unit-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      box-shadow: var(--shadow-sm);
+      position: relative;
+    }
+
+    .unit-card.is-next {
+      border: 2px solid var(--accent-start);
+      box-shadow: 0 4px 14px rgba(249, 115, 22, 0.12);
+    }
+
+    .unit-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .unit-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+
+    .unit-num {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--accent-start);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    .level-badge {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-sub);
+      background: #F3F4F6;
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    .next-badge {
+      font-size: 10px;
+      font-weight: 800;
+      color: #fff;
+      background: linear-gradient(135deg, var(--accent-start), var(--accent-end));
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .unit-name {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .master-badge {
+      flex-shrink: 0;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 5px 9px;
+      border-radius: 10px;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .master-none {
+      background: #F3F4F6;
+      color: var(--text-muted);
+    }
+
+    .master-silver {
+      background: var(--silver-bg);
+      color: var(--silver);
+      border: 1px solid #CBD5E1;
+    }
+
+    .master-gold {
+      background: var(--gold-bg);
+      color: var(--gold);
+      border: 1px solid #FCD34D;
+    }
+
+    .unit-scores {
+      display: flex;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--text-sub);
+      margin-bottom: 10px;
+    }
+
+    .unit-scores strong {
+      color: var(--text-main);
+    }
+
+    .unit-btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .mode-btn {
+      position: relative;
+      border-radius: var(--radius-sm);
+      padding: 11px 10px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: transform 0.12s ease;
+    }
+
+    .mode-btn:active { transform: scale(0.97); }
+
+    .mode-card-btn {
+      background: var(--accent-soft);
+      color: #C2410C;
+      border: 1.5px solid var(--accent-border);
+    }
+
+    .mode-card-btn.recommend {
+      background: linear-gradient(135deg, var(--accent-start), var(--accent-end));
+      color: #fff;
+      border-color: transparent;
+    }
+
+    .mode-quiz-btn {
+      background: #fff;
+      color: var(--text-main);
+      border: 1.5px solid #D1D5DB;
+    }
+
+    .mode-quiz-btn.highlight {
+      background: #FEF3C7;
+      color: #B45309;
+      border-color: #F59E0B;
+    }
+
+    .rec-tag {
+      position: absolute;
+      top: -9px;
+      right: 8px;
+      background: #1F2937;
+      color: #fff;
+      font-size: 9px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 999px;
+      letter-spacing: 0.03em;
+    }
+
+    /* Sub-link Banner (Dojo) */
+    .dojo-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      text-decoration: none;
+      background: linear-gradient(135deg, #1E293B, #334155);
+      color: #fff;
+      border-radius: var(--radius-lg);
+      padding: 15px 16px;
+      box-shadow: var(--shadow-md);
+      margin-top: auto;
+    }
+
+    .dojo-badge {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 800;
+      background: rgba(249, 115, 22, 0.9);
+      color: #fff;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-bottom: 5px;
+    }
+
+    .dojo-title {
+      font-size: 15px;
+      font-weight: 800;
+      margin-bottom: 2px;
+    }
+
+    .dojo-sub {
+      font-size: 12px;
+      color: #CBD5E1;
+    }
+
+    .dojo-icon {
+      font-size: 28px;
+      flex-shrink: 0;
+    }
+
+    /* Play Screen */
+    .play-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .quit-btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text-sub);
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .play-meta {
+      flex: 1;
+      text-align: center;
+      min-width: 0;
+    }
+
+    .play-unit-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-sub);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .play-counter {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--accent-start);
+      flex-shrink: 0;
+    }
+
+    .play-progress {
+      margin-bottom: 16px;
+    }
+
+    /* Flashcard Area */
+    .card-stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      perspective: 1200px;
+      margin-bottom: 16px;
+    }
+
+    .flashcard {
+      width: 100%;
+      min-height: 330px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      box-shadow: var(--shadow-md);
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.22s ease, opacity 0.2s ease;
+    }
+
+    .flashcard.flipping {
+      transform: rotateY(14deg) scale(0.97);
+      opacity: 0.7;
+    }
+
+    .card-badges {
+      position: absolute;
+      top: 14px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .card-side-label {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--accent-start);
+      background: var(--accent-soft);
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .kanji-display {
+      font-family: var(--font-kanji);
+      font-size: clamp(44px, 13vw, 60px);
+      font-weight: 700;
+      color: var(--text-main);
+      letter-spacing: 0.08em;
+      line-height: 1.25;
+      margin: 16px 0 8px;
+      word-break: keep-all;
+    }
+
+    .kanji-highlight {
+      color: var(--accent-end);
+      text-decoration: underline;
+      text-underline-offset: 6px;
+      text-decoration-thickness: 3px;
+    }
+
+    .tap-hint {
+      font-size: 13px;
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-top: 14px;
+    }
+
+    .reading-display {
+      font-size: clamp(28px, 8vw, 36px);
+      font-weight: 800;
+      color: var(--accent-end);
+      margin-top: 22px;
+      margin-bottom: 4px;
+    }
+
+    .kanji-sub {
+      font-family: var(--font-kanji);
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-sub);
+      margin-bottom: 16px;
+    }
+
+    .meaning-box {
+      width: 100%;
+      background: #F8F9FA;
+      border-radius: var(--radius-md);
+      padding: 13px 14px;
+      text-align: left;
+      border: 1px solid var(--border);
+    }
+
+    .meaning-label {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--text-sub);
+      margin-bottom: 3px;
+    }
+
+    .meaning-text {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 10px;
+    }
+
+    .example-text {
+      font-size: 13.5px;
+      color: #374151;
+      line-height: 1.6;
+    }
+
+    .example-text strong {
+      color: var(--accent-end);
+      font-weight: 800;
+      background: #FFF7ED;
+      padding: 0 3px;
+      border-radius: 4px;
+    }
+
+    /* Flashcard Controls */
+    .card-actions {
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .reveal-btn {
+      width: 100%;
+      border: none;
+      border-radius: var(--radius-md);
+      padding: 16px;
+      font-size: 16px;
+      font-weight: 800;
+      color: #fff;
+      background: linear-gradient(135deg, var(--accent-start), var(--accent-end));
+      box-shadow: 0 4px 14px rgba(249, 115, 22, 0.3);
+      cursor: pointer;
+    }
+
+    .judge-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .judge-btn {
+      border: none;
+      border-radius: var(--radius-md);
+      padding: 16px 10px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      transition: transform 0.12s ease;
+    }
+
+    .judge-btn:active { transform: scale(0.97); }
+
+    .judge-ng {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border: 2px solid #FCA5A5;
+    }
+
+    .judge-ok {
+      background: var(--success-soft);
+      color: var(--success);
+      border: 2px solid #86EFAC;
+    }
+
+    .judge-sub {
+      font-size: 11px;
+      font-weight: 700;
+      opacity: 0.85;
+    }
+
+    /* Quiz Mode */
+    .quiz-question-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 22px 18px;
+      text-align: center;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 14px;
+      position: relative;
+    }
+
+    .quiz-prompt {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-sub);
+      margin-bottom: 4px;
+    }
+
+    .choices-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .choice-btn {
+      background: #fff;
+      border: 2px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px 10px;
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--text-main);
+      cursor: pointer;
+      transition: all 0.14s ease;
+      word-break: break-word;
+    }
+
+    .choice-btn:active:not(:disabled) { transform: scale(0.97); }
+    .choice-btn:disabled { cursor: default; }
+
+    .choice-btn.correct {
+      background: var(--success-soft);
+      border-color: var(--success);
+      color: var(--success);
+    }
+
+    .choice-btn.wrong {
+      background: var(--danger-soft);
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    .choice-btn.dim {
+      opacity: 0.5;
+    }
+
+    .feedback-panel {
+      background: #fff;
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      border: 2px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      margin-top: auto;
+      padding-bottom: calc(14px + env(safe-area-inset-bottom));
+    }
+
+    .feedback-panel.ok {
+      border-color: #86EFAC;
+      background: #F0FDF4;
+    }
+
+    .feedback-panel.ng {
+      border-color: #FCA5A5;
+      background: #FEF2F2;
+    }
+
+    .feedback-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .feedback-status {
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .feedback-panel.ok .feedback-status { color: var(--success); }
+    .feedback-panel.ng .feedback-status { color: var(--danger); }
+
+    .feedback-reading {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .next-q-btn {
+      width: 100%;
+      margin-top: 12px;
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 13px;
+      font-size: 15px;
+      font-weight: 800;
+      color: #fff;
+      background: linear-gradient(135deg, var(--accent-start), var(--accent-end));
+      cursor: pointer;
+    }
+
+    /* Result Screen */
+    .result-screen-inner {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding-bottom: 84px;
+    }
+
+    .stamp-card {
+      background: #fff;
+      border: 2px solid var(--accent-border);
+      border-radius: 22px;
+      padding: 18px 16px;
+      text-align: center;
+      box-shadow: var(--shadow-md);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stamp-date {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--accent-start);
+      background: var(--accent-soft);
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+
+    .stamp-unit {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .stamp-mode {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-sub);
+      margin-bottom: 10px;
+    }
+
+    .stamp-score {
+      font-size: 42px;
+      font-weight: 900;
+      line-height: 1.1;
+      background: linear-gradient(135deg, var(--accent-start), var(--accent-end));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 6px;
+    }
+
+    .stamp-pct {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text-sub);
+    }
+
+    .earned-badges {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .earned-pill {
+      font-size: 12px;
+      font-weight: 800;
+      padding: 5px 11px;
+      border-radius: 999px;
+    }
+
+    .pill-silver { background: var(--silver-bg); color: var(--silver); border: 1px solid #CBD5E1; }
+    .pill-gold { background: var(--gold-bg); color: var(--gold); border: 1px solid #FCD34D; }
+    .pill-grad { background: var(--success-soft); color: var(--success); border: 1px solid #86EFAC; }
+
+    .cheer-box {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .cheer-msg {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.5;
+    }
+
+    .miss-section {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .miss-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--danger);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .miss-item {
+      border-top: 1px solid var(--border);
+      padding: 10px 0;
+    }
+
+    .miss-item:first-of-type {
+      border-top: none;
+      padding-top: 0;
+    }
+
+    .miss-head {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      margin-bottom: 4px;
+    }
+
+    .miss-kanji {
+      font-family: var(--font-kanji);
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .miss-reading {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--accent-end);
+    }
+
+    .miss-meaning {
+      font-size: 12.5px;
+      color: var(--text-main);
+      margin-bottom: 3px;
+    }
+
+    .miss-example {
+      font-size: 12px;
+      color: var(--text-sub);
+    }
+
+    .miss-example strong {
+      color: var(--accent-end);
+    }
+
+    .result-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .action-btn {
+      width: 100%;
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      border: none;
+      transition: transform 0.12s ease;
+    }
+
+    .action-btn:active { transform: scale(0.98); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent-start), var(--accent-end));
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(249, 115, 22, 0.25);
+    }
+
+    .btn-revenge {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .btn-secondary {
+      background: #fff;
+      color: var(--text-main);
+      border: 1.5px solid #D1D5DB;
+    }
+
+    .fixed-bottom-bar {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 480px;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-top: 1px solid var(--border);
+      padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+      z-index: 40;
+      display: none;
+    }
+
+    .fixed-bottom-bar.active {
+      display: block;
+    }
+
+    .parent-return-btn {
+      display: block;
+      width: 100%;
+      text-align: center;
+      text-decoration: none;
+      background: #1F2937;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 800;
+      padding: 13px;
+      border-radius: var(--radius-md);
+    }
+
+    /* Weak Box Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 60;
+      padding: 12px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 456px;
+      background: #fff;
+      border-radius: 22px;
+      padding: 20px 18px calc(20px + env(safe-area-inset-bottom));
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .modal-title {
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .modal-desc {
+      font-size: 12.5px;
+      color: var(--text-sub);
+      margin-top: 2px;
+    }
+
+    .modal-btns {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Fallback Error Card */
+    .error-card {
+      background: #fff;
+      border: 2px solid #FCA5A5;
+      border-radius: var(--radius-lg);
+      padding: 24px 18px;
+      text-align: center;
+      margin: 24px 0;
+    }
+
+    .error-card h2 {
+      font-size: 17px;
+      color: var(--danger);
+      margin: 0 0 8px;
+    }
+
+    .error-card p {
+      font-size: 13px;
+      color: var(--text-sub);
+      margin: 0;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-mark">漢</div>
+        <div class="brand-title">フェニックス漢字道場</div>
+      </div>
+      <button id="soundToggleBtn" class="sound-btn" type="button" aria-label="効果音の切り替え">
+        <span id="soundIcon">🔊</span>
+        <span id="soundLabel">音 ON</span>
+      </button>
+    </header>
+
+    <!-- ① Home Screen -->
+    <main id="screenHome" class="screen active">
+      <div id="dataErrorContainer" class="hidden"></div>
+
+      <div id="homeContent">
+        <!-- Daily Bar -->
+        <section class="daily-card">
+          <div class="daily-top">
+            <div class="fenitan-wrap anim-float">
+              <img src="./fenitan02.png" alt="フェニタン" onerror="handleMascotError(this, '🐦')" />
+            </div>
+            <div class="daily-info">
+              <div class="daily-label" id="todayDateLabel">今日のトレーニング</div>
+              <div class="daily-count">今日のクリア数：<span id="dailyClearCount">0</span> 回</div>
+              <div class="daily-speech" id="dailySpeech">1回10問！サクッと漢字を鍛えよう！</div>
+            </div>
+          </div>
+
+          <div class="priority-actions">
+            <button id="weakBoxBtn" class="cta-btn cta-weak hidden" type="button">
+              <div class="cta-left">
+                <div>🔥 まずは苦手を復習（残り <span id="weakCountNum">0</span> 語）</div>
+                <span class="cta-subtext">2回連続正解で苦手ボックスから卒業！</span>
+              </div>
+              <span class="cta-arrow">▶</span>
+            </button>
+
+            <button id="nextUnitBtn" class="cta-btn cta-next hidden" type="button">
+              <div class="cta-left">
+                <div>⚡ つぎはコレ！</div>
+                <span class="cta-subtext" id="nextUnitBtnSub"></span>
+              </div>
+              <span class="cta-arrow">▶</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Category Tabs -->
+        <nav class="cat-tabs" id="catTabs" aria-label="カテゴリー選択"></nav>
+
+        <!-- Category Progress -->
+        <section class="cat-progress-box">
+          <div class="cat-progress-row">
+            <span class="cat-desc" id="catDescText"></span>
+            <span id="catProgressText">クリア 0 / 0 単元（王冠 0）</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="catProgressFill" style="width: 0%;"></div>
+          </div>
+        </section>
+
+        <!-- Unit List -->
+        <section class="unit-list" id="unitList"></section>
+
+        <!-- Sub-link Banner -->
+        <a id="dojoLinkCard" class="dojo-card" href="#" target="_self" rel="noopener">
+          <div>
+            <span class="dojo-badge">息抜き・語彙力アップ</span>
+            <div class="dojo-title">熟語パズル道場（60秒タイムアタック）</div>
+            <div class="dojo-sub">漢字を組み合わせて熟語を作ろう！</div>
+          </div>
+          <div class="dojo-icon">🧩</div>
+        </a>
+      </div>
+    </main>
+
+    <!-- ② Play Screen -->
+    <main id="screenPlay" class="screen">
+      <div class="play-top">
+        <button id="quitPlayBtn" class="quit-btn" type="button">← やめる</button>
+        <div class="play-meta">
+          <div class="play-unit-title" id="playUnitTitle"></div>
+        </div>
+        <div class="play-counter" id="playCounter">1 / 10</div>
+      </div>
+
+      <div class="progress-track play-progress">
+        <div class="progress-fill" id="playProgressFill" style="width: 0%;"></div>
+      </div>
+
+      <!-- Flashcard Mode -->
+      <div id="flashcardView" class="hidden" style="display:flex; flex-direction:column; flex:1;">
+        <div class="card-stage">
+          <div id="flashcardBox" class="flashcard" role="button" tabindex="0" aria-label="カードをめくる">
+            <div class="card-badges">
+              <span class="level-badge" id="cardLevelBadge"></span>
+              <span class="card-side-label" id="cardSideLabel">問題</span>
+            </div>
+
+            <!-- Front -->
+            <div id="cardFront">
+              <div class="kanji-display" id="cardKanjiFront"></div>
+              <div class="tap-hint">タップして読みと意味を確認</div>
+            </div>
+
+            <!-- Back -->
+            <div id="cardBack" class="hidden" style="width:100%;">
+              <div class="reading-display" id="cardReadingBack"></div>
+              <div class="kanji-sub" id="cardKanjiBack"></div>
+              <div class="meaning-box">
+                <div class="meaning-label">意味</div>
+                <div class="meaning-text" id="cardMeaningBack"></div>
+                <div class="meaning-label">例文</div>
+                <div class="example-text" id="cardExampleBack"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-actions">
+          <button id="revealCardBtn" class="reveal-btn" type="button">読みと意味を見る</button>
+          <div id="judgeBtns" class="judge-grid hidden">
+            <button id="judgeNgBtn" class="judge-btn judge-ng" type="button">
+              <span>あやしい（×）</span>
+              <span class="judge-sub">苦手ボックスへ</span>
+            </button>
+            <button id="judgeOkBtn" class="judge-btn judge-ok" type="button">
+              <span>わかった！（◯）</span>
+              <span class="judge-sub">次へ進む</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4-Choice Quiz Mode -->
+      <div id="quizView" class="hidden" style="display:flex; flex-direction:column; flex:1;">
+        <div class="quiz-question-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <span class="level-badge" id="quizLevelBadge"></span>
+            <span class="card-side-label">読み4択</span>
+          </div>
+          <div class="quiz-prompt">正しい読みをタップしよう</div>
+          <div class="kanji-display" id="quizKanji"></div>
+        </div>
+
+        <div class="choices-grid" id="choicesGrid"></div>
+
+        <div id="quizFeedback" class="feedback-panel hidden">
+          <div class="feedback-head">
+            <div class="feedback-status" id="feedbackStatus"></div>
+            <div class="feedback-reading" id="feedbackReading"></div>
+          </div>
+          <div class="meaning-box">
+            <div class="meaning-label">意味</div>
+            <div class="meaning-text" id="feedbackMeaning"></div>
+            <div class="meaning-label">例文</div>
+            <div class="example-text" id="feedbackExample"></div>
+          </div>
+          <button id="nextQuestionBtn" class="next-q-btn" type="button">次へ進む ▶</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- ③ Result Screen -->
+    <main id="screenResult" class="screen">
+      <div class="result-screen-inner">
+        <section class="stamp-card">
+          <div class="stamp-date" id="resultDate"></div>
+          <div class="stamp-unit" id="resultUnit"></div>
+          <div class="stamp-mode" id="resultMode"></div>
+          <div class="stamp-score" id="resultScore"></div>
+          <div class="stamp-pct" id="resultPct"></div>
+          <div class="earned-badges" id="earnedBadges"></div>
+        </section>
+
+        <section class="cheer-box">
+          <div class="fenitan-wrap" id="resultMascotWrap">
+            <img src="./fenitan01.png" alt="フェニタン" onerror="handleMascotError(this, '🔥')" />
+          </div>
+          <div class="cheer-msg" id="resultCheerMsg"></div>
+        </section>
+
+        <section id="missSection" class="miss-section hidden">
+          <div class="miss-title">📝 今回のふりかえり（<span id="missCountText">0</span>問）</div>
+          <div id="missList"></div>
+        </section>
+
+        <section class="result-actions">
+          <button id="revengeBtn" class="action-btn btn-revenge hidden" type="button">🔥 ミス問だけリベンジ</button>
+          <button id="tryQuizBtn" class="action-btn btn-primary hidden" type="button">🎯 4択テストに挑戦する</button>
+          <button id="goNextUnitBtn" class="action-btn btn-primary hidden" type="button">次の単元へ進む ▶</button>
+          <button id="backHomeBtn" class="action-btn btn-secondary" type="button">単元一覧へ戻る</button>
+        </section>
+      </div>
+    </main>
+
+    <!-- Result Bottom Fixed Button -->
+    <div id="parentReturnBar" class="fixed-bottom-bar">
+      <a id="parentReturnLink" class="parent-return-btn" href="#">🏠 フェニックス（親アプリ）に戻る</a>
+    </div>
+  </div>
+
+  <!-- Weak Box Mode Selector Modal -->
+  <div id="weakModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="weakModalTitle">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <div class="fenitan-wrap">
+          <img src="./fenitan01.png" alt="フェニタン" onerror="handleMascotError(this, '🔥')" />
+        </div>
+        <div>
+          <div class="modal-title" id="weakModalTitle">苦手ボックス復習</div>
+          <div class="modal-desc" id="weakModalDesc">登録された漢字から最大10問出題します。2回連続正解で卒業！</div>
+        </div>
+      </div>
+      <div class="modal-btns">
+        <button id="startWeakCardBtn" class="action-btn btn-primary" type="button">🃏 フラッシュカードで復習</button>
+        <button id="startWeakQuizBtn" class="action-btn btn-secondary" type="button">🎯 読み4択テストで復習</button>
+        <button id="closeWeakModalBtn" class="quit-btn" type="button" style="width:100%; padding:11px;">キャンセル</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Kanji Data -->
+  <script src="./kanji_data.js"></script>
+
+  <script>
+    // ==========================================
+    // 外部連携定数
+    // ==========================================
+    const PARENT_APP_URL = "https://example.com";
+    const DOJO_APP_URL = "https://example.com/kanji-dojo";
+
+    // ==========================================
+    // カテゴリー定義・定数
+    // ==========================================
+    const CATEGORIES = [
+      { key: "小学", desc: "小4〜6 / 漢検7〜5級" },
+      { key: "中1", desc: "漢検4級 前半" },
+      { key: "中2", desc: "漢検4級 後半" },
+      { key: "中3", desc: "漢検3級・入試" },
+      { key: "特訓", desc: "同音異義語・四字熟語・難読" }
+    ];
+
+    const STORAGE_KEY = "phoenix_kanji_app_v1";
+
+    // ==========================================
+    // 画像フォールバック
+    // ==========================================
+    function handleMascotError(imgEl, fallbackEmoji) {
+      const parent = imgEl.parentElement;
+      if (!parent) return;
+      imgEl.remove();
+      const span = document.createElement("span");
+      span.className = "fenitan-fallback";
+      span.textContent = fallbackEmoji;
+      parent.appendChild(span);
+    }
+
+    // ==========================================
+    // ユーティリティ
+    // ==========================================
+    function getTodayKey() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function getTodaySlash() {
+      return getTodayKey().replace(/-/g, "/");
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function formatHighlightedText(str, tagClass) {
+      const escaped = escapeHtml(str);
+      if (tagClass) {
+        return escaped.replace(/\*\*(.+?)\*\*/g, `<span class="${tagClass}">$1</span>`);
+      }
+      return escaped.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function getReturnUrl() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const paramUrl = params.get("returnUrl");
+        if (paramUrl && /^https?:\/\//i.test(paramUrl)) {
+          return paramUrl;
+        }
+      } catch (e) {}
+      return PARENT_APP_URL;
+    }
+
+    function getUnitKey(category, unitOrder, unitName) {
+      return `${category}__${unitOrder}__${unitName}`;
+    }
+
+    // ==========================================
+    // Web Audio API 効果音エンジン
+    // ==========================================
+    const SoundFX = (() => {
+      let ctx = null;
+
+      function ensureCtx() {
+        if (!state.soundEnabled) return null;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return null;
+        if (!ctx) ctx = new AudioCtx();
+        if (ctx.state === "suspended") {
+          ctx.resume().catch(() => {});
+        }
+        return ctx;
+      }
+
+      function playTone(freq, duration, type = "sine", startOffset = 0, gainVal = 0.14) {
+        const c = ensureCtx();
+        if (!c) return;
+        const now = c.currentTime + startOffset;
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(c.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      }
+
+      return {
+        flip() {
+          playTone(420, 0.07, "triangle", 0, 0.1);
+          playTone(620, 0.06, "triangle", 0.04, 0.08);
+        },
+        correct() {
+          playTone(659.25, 0.11, "sine", 0, 0.14);
+          playTone(880, 0.18, "sine", 0.08, 0.16);
+        },
+        wrong() {
+          playTone(240, 0.15, "sawtooth", 0, 0.09);
+          playTone(190, 0.22, "sawtooth", 0.12, 0.09);
+        },
+        fanfare() {
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((n, idx) => {
+            playTone(n, idx === 3 ? 0.35 : 0.13, "triangle", idx * 0.09, 0.14);
+          });
+        }
+      };
+    })();
+
+    // ==========================================
+    // 状態管理 & localStorage
+    // ==========================================
+    function loadSavedData() {
+      const today = getTodayKey();
+      const defaults = {
+        dailyDate: today,
+        dailyClears: 0,
+        progress: {},      // { [unitKey]: { cardBest: number, quizBest: number } }
+        weakBox: {},       // { [id]: { streak: number } }
+        soundEnabled: true
+      };
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaults;
+        const parsed = JSON.parse(raw);
+        const merged = { ...defaults, ...parsed };
+        if (merged.dailyDate !== today) {
+          merged.dailyDate = today;
+          merged.dailyClears = 0;
+        }
+        if (!merged.progress || typeof merged.progress !== "object") merged.progress = {};
+        if (!merged.weakBox || typeof merged.weakBox !== "object") merged.weakBox = {};
+        return merged;
+      } catch (e) {
+        return defaults;
+      }
+    }
+
+    const state = {
+      ...loadSavedData(),
+      selectedCategory: "小学",
+      unitsByCategory: {},
+      itemMap: {},
+      session: null
+    };
+
+    function saveData() {
+      try {
+        const payload = {
+          dailyDate: state.dailyDate,
+          dailyClears: state.dailyClears,
+          progress: state.progress,
+          weakBox: state.weakBox,
+          soundEnabled: state.soundEnabled
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      } catch (e) {}
+    }
+
+    // ==========================================
+    // データ構築
+    // ==========================================
+    function buildDataIndex() {
+      if (typeof KANJI_DATA === "undefined" || !Array.isArray(KANJI_DATA) || KANJI_DATA.length === 0) {
+        return false;
+      }
+
+      state.itemMap = {};
+      const grouped = {};
+      CATEGORIES.forEach(c => { grouped[c.key] = {}; });
+
+      KANJI_DATA.forEach(item => {
+        if (!item || !item.id) return;
+        state.itemMap[item.id] = item;
+        const cat = item.category || "特訓";
+        if (!grouped[cat]) grouped[cat] = {};
+        const uKey = getUnitKey(cat, item.unitOrder || 1, item.unit || "単元");
+        if (!grouped[cat][uKey]) {
+          grouped[cat][uKey] = {
+            key: uKey,
+            category: cat,
+            unitOrder: Number(item.unitOrder) || 1,
+            unit: item.unit || "単元",
+            level: item.level || "",
+            items: []
+          };
+        }
+        grouped[cat][uKey].items.push(item);
+      });
+
+      state.unitsByCategory = {};
+      Object.keys(grouped).forEach(cat => {
+        state.unitsByCategory[cat] = Object.values(grouped[cat]).sort((a, b) => a.unitOrder - b.unitOrder);
+      });
+
+      // 存在しないIDが苦手ボックスに残っていたら掃除
+      let cleaned = false;
+      Object.keys(state.weakBox).forEach(id => {
+        if (!state.itemMap[id]) {
+          delete state.weakBox[id];
+          cleaned = true;
+        }
+      });
+      if (cleaned) saveData();
+
+      return true;
+    }
+
+    function getUnitStatus(unitKey) {
+      const p = state.progress[unitKey] || { cardBest: 0, quizBest: 0 };
+      const cardClear = p.cardBest >= 80;
+      const quizClear = p.quizBest >= 80;
+      const isGold = cardClear && quizClear;
+      const isSilver = cardClear && !quizClear;
+      return {
+        cardBest: p.cardBest || 0,
+        quizBest: p.quizBest || 0,
+        cardClear,
+        quizClear,
+        isSilver,
+        isGold
+      };
+    }
+
+    // ==========================================
+    // 画面遷移
+    // ==========================================
+    const screens = {
+      home: document.getElementById("screenHome"),
+      play: document.getElementById("screenPlay"),
+      result: document.getElementById("screenResult")
+    };
+
+    function showScreen(name) {
+      Object.keys(screens).forEach(k => {
+        screens[k].classList.toggle("active", k === name);
+      });
+      document.getElementById("parentReturnBar").classList.toggle("active", name === "result");
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+
+    // ==========================================
+    // ① ホーム画面レンダリング
+    // ==========================================
+    function renderSoundToggle() {
+      const btn = document.getElementById("soundToggleBtn");
+      const icon = document.getElementById("soundIcon");
+      const label = document.getElementById("soundLabel");
+      btn.classList.toggle("off", !state.soundEnabled);
+      icon.textContent = state.soundEnabled ? "🔊" : "🔇";
+      label.textContent = state.soundEnabled ? "音 ON" : "音 OFF";
+    }
+
+    function renderHome() {
+      // 日付チェック
+      const today = getTodayKey();
+      if (state.dailyDate !== today) {
+        state.dailyDate = today;
+        state.dailyClears = 0;
+        saveData();
+      }
+
+      document.getElementById("todayDateLabel").textContent = `${getTodaySlash()} のトレーニング`;
+      document.getElementById("dailyClearCount").textContent = state.dailyClears;
+
+      const speechEl = document.getElementById("dailySpeech");
+      if (state.dailyClears === 0) {
+        speechEl.textContent = "1回10問！まずはカードで暗記してみよう！";
+      } else if (state.dailyClears < 3) {
+        speechEl.textContent = "いいペース！その調子でどんどん進めよう！";
+      } else {
+        speechEl.textContent = "すごい集中力！今日もバッチリ鍛えられてるね！";
+      }
+
+      // 優先導線①：苦手ボックス
+      const weakIds = Object.keys(state.weakBox);
+      const weakBtn = document.getElementById("weakBoxBtn");
+      if (weakIds.length > 0) {
+        weakBtn.classList.remove("hidden");
+        document.getElementById("weakCountNum").textContent = weakIds.length;
+      } else {
+        weakBtn.classList.add("hidden");
+      }
+
+      // カテゴリータブ
+      const catTabsEl = document.getElementById("catTabs");
+      catTabsEl.innerHTML = "";
+      CATEGORIES.forEach(cat => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "cat-tab" + (state.selectedCategory === cat.key ? " active" : "");
+        btn.textContent = cat.key;
+        btn.addEventListener("click", () => {
+          state.selectedCategory = cat.key;
+          renderHome();
+        });
+        catTabsEl.appendChild(btn);
+      });
+
+      const currentCatObj = CATEGORIES.find(c => c.key === state.selectedCategory) || CATEGORIES[0];
+      const units = state.unitsByCategory[state.selectedCategory] || [];
+
+      // カテゴリー進捗計算
+      let clearedCount = 0;
+      let goldCount = 0;
+      let nextUnit = null;
+
+      units.forEach(u => {
+        const st = getUnitStatus(u.key);
+        if (st.cardClear) clearedCount++;
+        if (st.isGold) goldCount++;
+        if (!st.cardClear && !nextUnit) {
+          nextUnit = u;
+        }
+      });
+
+      document.getElementById("catDescText").textContent = currentCatObj.desc;
+      document.getElementById("catProgressText").textContent = `クリア ${clearedCount} / ${units.length} 単元（王冠 ${goldCount}）`;
+      const pct = units.length > 0 ? Math.round((clearedCount / units.length) * 100) : 0;
+      document.getElementById("catProgressFill").style.width = `${pct}%`;
+
+      // 優先導線②：NEXTボタン
+      const nextBtn = document.getElementById("nextUnitBtn");
+      if (nextUnit) {
+        nextBtn.classList.remove("hidden");
+        document.getElementById("nextUnitBtnSub").textContent =
+          `${String(nextUnit.unitOrder).padStart(2, "0")} ${nextUnit.unit}（カード暗記）`;
+        nextBtn.onclick = () => startUnitSession(nextUnit, "card");
+      } else if (units.length > 0) {
+        // すべて★クリア済みなら未王冠の先頭、それもなければ先頭
+        const nextGoldTarget = units.find(u => !getUnitStatus(u.key).isGold);
+        if (nextGoldTarget) {
+          nextBtn.classList.remove("hidden");
+          document.getElementById("nextUnitBtnSub").textContent =
+            `${String(nextGoldTarget.unitOrder).padStart(2, "0")} ${nextGoldTarget.unit}（4択で完全制覇！）`;
+          nextBtn.onclick = () => startUnitSession(nextGoldTarget, "quiz");
+        } else {
+          nextBtn.classList.add("hidden");
+        }
+      } else {
+        nextBtn.classList.add("hidden");
+      }
+
+      // 単元カード一覧
+      const unitListEl = document.getElementById("unitList");
+      unitListEl.innerHTML = "";
+
+      if (units.length === 0) {
+        unitListEl.innerHTML = `<div class="unit-card" style="text-align:center; color:var(--text-sub); font-size:13px;">このカテゴリーの単元はまだ登録されていません。</div>`;
+      } else {
+        units.forEach(u => {
+          const st = getUnitStatus(u.key);
+          const isNext = nextUnit && nextUnit.key === u.key;
+          const numStr = String(u.unitOrder).padStart(2, "0");
+
+          let badgeHtml = `<span class="master-badge master-none">未クリア</span>`;
+          if (st.isGold) {
+            badgeHtml = `<span class="master-badge master-gold">👑 完全制覇</span>`;
+          } else if (st.isSilver) {
+            badgeHtml = `<span class="master-badge master-silver">★ SILVER</span>`;
+          }
+
+          const cardEl = document.createElement("article");
+          cardEl.className = "unit-card" + (isNext ? " is-next" : "");
+          cardEl.innerHTML = `
+            <div class="unit-top">
+              <div>
+                <div class="unit-meta">
+                  <span class="unit-num">${numStr}</span>
+                  ${u.level ? `<span class="level-badge">${escapeHtml(u.level)}</span>` : ""}
+                  ${isNext ? `<span class="next-badge">NEXT / つぎはコレ！</span>` : ""}
+                </div>
+                <div class="unit-name">${escapeHtml(u.unit)}</div>
+              </div>
+              ${badgeHtml}
+            </div>
+            <div class="unit-scores">
+              <span>🃏 カード最高：<strong>${st.cardBest}%</strong></span>
+              <span>🎯 4択最高：<strong>${st.quizBest}%</strong></span>
+            </div>
+            <div class="unit-btns">
+              <button type="button" class="mode-btn mode-card-btn ${!st.cardClear ? "recommend" : ""}">
+                ${!st.cardClear ? `<span class="rec-tag">おすすめ</span>` : ""}
+                🃏 カード（暗記）
+              </button>
+              <button type="button" class="mode-btn mode-quiz-btn ${st.isSilver ? "highlight" : ""}">
+                🎯 4択（テスト）
+              </button>
+            </div>
+          `;
+
+          const btns = cardEl.querySelectorAll(".mode-btn");
+          btns[0].addEventListener("click", () => startUnitSession(u, "card"));
+          btns[1].addEventListener("click", () => startUnitSession(u, "quiz"));
+          unitListEl.appendChild(cardEl);
+        });
+      }
+
+      document.getElementById("dojoLinkCard").href = DOJO_APP_URL;
+    }
+
+    // ==========================================
+    // ② プレイセッション開始・制御
+    // ==========================================
+    function startUnitSession(unitObj, mode) {
+      const pool = shuffleArray(unitObj.items).slice(0, 10);
+      state.session = {
+        type: "unit",
+        mode, // "card" | "quiz"
+        unitObj,
+        title: `${unitObj.unit}`,
+        questions: pool,
+        index: 0,
+        correctCount: 0,
+        missedItems: [],
+        graduatedCount: 0,
+        cardRevealed: false,
+        answered: false
+      };
+      showScreen("play");
+      renderCurrentQuestion();
+    }
+
+    function startWeakBoxSession(mode) {
+      const weakIds = Object.keys(state.weakBox).filter(id => state.itemMap[id]);
+      if (weakIds.length === 0) return;
+      const selected = shuffleArray(weakIds).slice(0, 10).map(id => state.itemMap[id]);
+      state.session = {
+        type: "weak",
+        mode,
+        unitObj: null,
+        title: "苦手ボックス復習",
+        questions: selected,
+        index: 0,
+        correctCount: 0,
+        missedItems: [],
+        graduatedCount: 0,
+        cardRevealed: false,
+        answered: false
+      };
+      closeWeakModal();
+      showScreen("play");
+      renderCurrentQuestion();
+    }
+
+    function startRevengeSession(prevSession) {
+      const missed = shuffleArray(prevSession.missedItems);
+      if (missed.length === 0) return;
+      state.session = {
+        type: "revenge",
+        mode: prevSession.mode,
+        unitObj: prevSession.unitObj,
+        title: `${prevSession.title}（リベンジ）`,
+        questions: missed,
+        index: 0,
+        correctCount: 0,
+        missedItems: [],
+        graduatedCount: 0,
+        cardRevealed: false,
+        answered: false
+      };
+      showScreen("play");
+      renderCurrentQuestion();
+    }
+
+    function registerWeak(itemId) {
+      state.weakBox[itemId] = { streak: 0 };
+      saveData();
+    }
+
+    function handleCorrectInWeakBox(itemId) {
+      if (!state.weakBox[itemId]) return false;
+      state.weakBox[itemId].streak = (state.weakBox[itemId].streak || 0) + 1;
+      if (state.weakBox[itemId].streak >= 2) {
+        delete state.weakBox[itemId];
+        saveData();
+        return true; // 卒業！
+      }
+      saveData();
+      return false;
+    }
+
+    function renderCurrentQuestion() {
+      const s = state.session;
+      const total = s.questions.length;
+      const q = s.questions[s.index];
+
+      document.getElementById("playUnitTitle").textContent = s.title;
+      document.getElementById("playCounter").textContent = `${s.index + 1} / ${total}`;
+      document.getElementById("playProgressFill").style.width = `${Math.round((s.index / total) * 100)}%`;
+
+      const flashView = document.getElementById("flashcardView");
+      const quizView = document.getElementById("quizView");
+
+      if (s.mode === "card") {
+        flashView.classList.remove("hidden");
+        quizView.classList.add("hidden");
+        renderFlashcardQuestion(q);
+      } else {
+        flashView.classList.add("hidden");
+        quizView.classList.remove("hidden");
+        renderQuizQuestion(q);
+      }
+    }
+
+    // --- モード1：フラッシュカード ---
+    function renderFlashcardQuestion(q) {
+      state.session.cardRevealed = false;
+      document.getElementById("cardLevelBadge").textContent = q.level || q.category;
+      document.getElementById("cardSideLabel").textContent = "問題";
+      document.getElementById("cardKanjiFront").innerHTML = formatHighlightedText(q.kanji, "kanji-highlight");
+      document.getElementById("cardReadingBack").textContent = q.reading;
+      document.getElementById("cardKanjiBack").innerHTML = formatHighlightedText(q.kanji, "kanji-highlight");
+      document.getElementById("cardMeaningBack").textContent = q.meaning;
+      document.getElementById("cardExampleBack").innerHTML = formatHighlightedText(q.example);
+
+      document.getElementById("cardFront").classList.remove("hidden");
+      document.getElementById("cardBack").classList.add("hidden");
+      document.getElementById("revealCardBtn").classList.remove("hidden");
+      document.getElementById("judgeBtns").classList.add("hidden");
+    }
+
+    function revealFlashcard() {
+      const s = state.session;
+      if (!s || s.mode !== "card" || s.cardRevealed) return;
+      s.cardRevealed = true;
+      SoundFX.flip();
+
+      const cardBox = document.getElementById("flashcardBox");
+      cardBox.classList.add("flipping");
+      setTimeout(() => {
+        document.getElementById("cardSideLabel").textContent = "答え";
+        document.getElementById("cardFront").classList.add("hidden");
+        document.getElementById("cardBack").classList.remove("hidden");
+        document.getElementById("revealCardBtn").classList.add("hidden");
+        document.getElementById("judgeBtns").classList.remove("hidden");
+        cardBox.classList.remove("flipping");
+      }, 120);
+    }
+
+    function submitFlashcardJudge(isKnown) {
+      const s = state.session;
+      if (!s || !s.cardRevealed) return;
+      const q = s.questions[s.index];
+
+      if (isKnown) {
+        SoundFX.correct();
+        s.correctCount++;
+        if (s.type === "weak") {
+          if (handleCorrectInWeakBox(q.id)) {
+            s.graduatedCount++;
+          }
+        }
+      } else {
+        SoundFX.wrong();
+        s.missedItems.push(q);
+        registerWeak(q.id);
+      }
+      advanceQuestion();
+    }
+
+    // --- モード2：読み4択テスト ---
+    function buildChoices(q) {
+      const readings = [q.reading];
+      const candidates = [];
+
+      if (Array.isArray(q.distractors)) {
+        q.distractors.forEach(d => {
+          if (d && d !== q.reading && !candidates.includes(d)) {
+            candidates.push(d);
+          }
+        });
+      }
+
+      // 不足分は同カテゴリーの別データから補完
+      if (candidates.length < 3) {
+        const sameCat = shuffleArray(KANJI_DATA.filter(item => item.category === q.category && item.reading !== q.reading));
+        for (const item of sameCat) {
+          if (candidates.length >= 3) break;
+          if (!candidates.includes(item.reading)) candidates.push(item.reading);
+        }
+      }
+
+      // それでも不足する場合は全データから補完
+      if (candidates.length < 3) {
+        const allOthers = shuffleArray(KANJI_DATA.filter(item => item.reading !== q.reading));
+        for (const item of allOthers) {
+          if (candidates.length >= 3) break;
+          if (!candidates.includes(item.reading)) candidates.push(item.reading);
+        }
+      }
+
+      return shuffleArray([...readings, ...candidates.slice(0, 3)]);
+    }
+
+    function renderQuizQuestion(q) {
+      state.session.answered = false;
+      document.getElementById("quizLevelBadge").textContent = q.level || q.category;
+      document.getElementById("quizKanji").innerHTML = formatHighlightedText(q.kanji, "kanji-highlight");
+
+      const feedbackEl = document.getElementById("quizFeedback");
+      feedbackEl.classList.add("hidden");
+      feedbackEl.classList.remove("ok", "ng");
+
+      const choices = buildChoices(q);
+      const grid = document.getElementById("choicesGrid");
+      grid.innerHTML = "";
+
+      choices.forEach(choiceText => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "choice-btn";
+        btn.textContent = choiceText;
+        btn.addEventListener("click", () => handleQuizChoice(choiceText, btn, q));
+        grid.appendChild(btn);
+      });
+    }
+
+    function handleQuizChoice(selectedText, clickedBtn, q) {
+      const s = state.session;
+      if (!s || s.answered) return;
+      s.answered = true;
+
+      const isCorrect = selectedText === q.reading;
+      const allBtns = document.querySelectorAll("#choicesGrid .choice-btn");
+      allBtns.forEach(btn => {
+        btn.disabled = true;
+        if (btn.textContent === q.reading) {
+          btn.classList.add("correct");
+        } else if (btn === clickedBtn && !isCorrect) {
+          btn.classList.add("wrong");
+        } else {
+          btn.classList.add("dim");
+        }
+      });
+
+      const feedbackEl = document.getElementById("quizFeedback");
+      const statusEl = document.getElementById("feedbackStatus");
+
+      if (isCorrect) {
+        SoundFX.correct();
+        s.correctCount++;
+        let gradLabel = "";
+        if (s.type === "weak" && handleCorrectInWeakBox(q.id)) {
+          s.graduatedCount++;
+          gradLabel = " 🎉 苦手卒業！";
+        }
+        feedbackEl.classList.add("ok");
+        statusEl.textContent = `◯ 正解！${gradLabel}`;
+      } else {
+        SoundFX.wrong();
+        s.missedItems.push(q);
+        registerWeak(q.id);
+        feedbackEl.classList.add("ng");
+        statusEl.textContent = "× おしい！（苦手ボックスへ登録）";
+      }
+
+      document.getElementById("feedbackReading").textContent = `読み：${q.reading}`;
+      document.getElementById("feedbackMeaning").textContent = q.meaning;
+      document.getElementById("feedbackExample").innerHTML = formatHighlightedText(q.example);
+      document.getElementById("nextQuestionBtn").textContent =
+        s.index + 1 >= s.questions.length ? "結果を見る ▶" : "次へ進む ▶";
+
+      feedbackEl.classList.remove("hidden");
+    }
+
+    function advanceQuestion() {
+      const s = state.session;
+      s.index++;
+      if (s.index >= s.questions.length) {
+        finishSession();
+      } else {
+        renderCurrentQuestion();
+      }
+    }
+
+     // ==========================================
+    // ③ リザルト画面
+    // ==========================================
+    function finishSession() {
+      const s = state.session;
+      const total = s.questions.length;
+      const pct = Math.round((s.correctCount / total) * 100);
+
+      // デイリークリア加算
+      const today = getTodayKey();
+      if (state.dailyDate !== today) {
+        state.dailyDate = today;
+        state.dailyClears = 0;
+      }
+      state.dailyClears += 1;
+
+      // 単元進捗の更新（通常単元プレイ時）
+      let earnedSilver = false;
+      let earnedGold = false;
+
+      if (s.type === "unit" && s.unitObj) {
+        const key = s.unitObj.key;
+        const prev = getUnitStatus(key);
+        const record = state.progress[key] || { cardBest: 0, quizBest: 0 };
+
+        if (s.mode === "card") {
+          record.cardBest = Math.max(record.cardBest || 0, pct);
+        } else {
+          record.quizBest = Math.max(record.quizBest || 0, pct);
+        }
+        state.progress[key] = record;
+
+        const after = getUnitStatus(key);
+        if (!prev.cardClear && after.cardClear) earnedSilver = true;
+        if (!prev.isGold && after.isGold) earnedGold = true;
+      }
+
+      saveData();
+
+      if (pct >= 80) {
+        SoundFX.fanfare();
+      }
+
+      // リザルト描画
+      document.getElementById("resultDate").textContent = getTodaySlash();
+      document.getElementById("resultUnit").textContent = s.title;
+      document.getElementById("resultMode").textContent =
+        s.mode === "card" ? "🃏 フラッシュカード（暗記）" : "🎯 読み4択テスト";
+      document.getElementById("resultScore").textContent = `${s.correctCount} / ${total}`;
+      document.getElementById("resultPct").textContent = `正答率 ${pct}%`;
+
+      // 獲得バッジ
+      const badgesEl = document.getElementById("earnedBadges");
+      badgesEl.innerHTML = "";
+      if (earnedGold) {
+        badgesEl.innerHTML += `<span class="earned-pill pill-gold">👑 完全制覇（GOLD）達成！</span>`;
+      } else if (earnedSilver) {
+        badgesEl.innerHTML += `<span class="earned-pill pill-silver">★ SILVER 獲得！</span>`;
+      }
+      if (s.type === "weak" && s.graduatedCount > 0) {
+        badgesEl.innerHTML += `<span class="earned-pill pill-grad">🎓 ${s.graduatedCount}語卒業！</span>`;
+      }
+
+      // フェニタン応援
+      const mascotWrap = document.getElementById("resultMascotWrap");
+      mascotWrap.classList.toggle("anim-jump", pct >= 80);
+
+      const cheerEl = document.getElementById("resultCheerMsg");
+      if (pct === 100) {
+        cheerEl.textContent = "パーフェクト！すごい集中力だね！漢字マスターへの道をまっしぐら！";
+      } else if (pct >= 80) {
+        cheerEl.textContent = "ナイススコア！しっかり定着してきているよ。この調子で次もいこう！";
+      } else if (pct >= 50) {
+        cheerEl.textContent = "いい感じ！あやしかった漢字を下のリストでサッと復習しておこう！";
+      } else {
+        cheerEl.textContent = "ナイスチャレンジ！苦手ボックスに入った漢字をくり返せば必ず覚えられるよ！";
+      }
+
+      // ミス問ふりかえりリスト
+      const missSection = document.getElementById("missSection");
+      const missList = document.getElementById("missList");
+      if (s.missedItems.length > 0) {
+        missSection.classList.remove("hidden");
+        document.getElementById("missCountText").textContent = s.missedItems.length;
+        missList.innerHTML = s.missedItems.map(item => `
+          <div class="miss-item">
+            <div class="miss-head">
+              <span class="miss-kanji">${formatHighlightedText(item.kanji, "kanji-highlight")}</span>
+              <span class="miss-reading">${escapeHtml(item.reading)}</span>
+            </div>
+            <div class="miss-meaning">${escapeHtml(item.meaning)}</div>
+            <div class="miss-example">${formatHighlightedText(item.example)}</div>
+          </div>
+        `).join("");
+      } else {
+        missSection.classList.add("hidden");
+        missList.innerHTML = "";
+      }
+
+      // アクションボタン制御
+      const revengeBtn = document.getElementById("revengeBtn");
+      const tryQuizBtn = document.getElementById("tryQuizBtn");
+      const goNextUnitBtn = document.getElementById("goNextUnitBtn");
+
+      if (s.missedItems.length > 0) {
+        revengeBtn.classList.remove("hidden");
+        revengeBtn.onclick = () => startRevengeSession(s);
+      } else {
+        revengeBtn.classList.add("hidden");
+      }
+
+      if (s.type === "unit" && s.mode === "card" && s.unitObj) {
+        tryQuizBtn.classList.remove("hidden");
+        tryQuizBtn.onclick = () => startUnitSession(s.unitObj, "quiz");
+      } else {
+        tryQuizBtn.classList.add("hidden");
+      }
+
+      // 次の単元を探す
+      let nextUnitObj = null;
+      if (s.unitObj) {
+        const list = state.unitsByCategory[s.unitObj.category] || [];
+        const idx = list.findIndex(u => u.key === s.unitObj.key);
+        if (idx >= 0 && idx + 1 < list.length) {
+          nextUnitObj = list[idx + 1];
+        }
+      }
+
+      if (nextUnitObj) {
+        goNextUnitBtn.classList.remove("hidden");
+        goNextUnitBtn.textContent = `次の単元へ進む（${nextUnitObj.unit}） ▶`;
+        goNextUnitBtn.onclick = () => startUnitSession(nextUnitObj, "card");
+      } else {
+        goNextUnitBtn.classList.add("hidden");
+      }
+
+      document.getElementById("parentReturnLink").href = getReturnUrl();
+      showScreen("result");
+    }
+
+    // ==========================================
+    // 苦手ボックスモーダル
+    // ==========================================
+    function openWeakModal() {
+      const count = Object.keys(state.weakBox).length;
+      if (count === 0) return;
+      document.getElementById("weakModalDesc").textContent =
+        `現在 ${count} 語登録されています（最大10問出題）。2回連続正解で卒業！`;
+      document.getElementById("weakModal").classList.add("open");
+    }
+
+    function closeWeakModal() {
+      document.getElementById("weakModal").classList.remove("open");
+    }
+
+    // ==========================================
+    // イベント登録・初期化
+    // ==========================================
+    function initEvents() {
+      document.getElementById("soundToggleBtn").addEventListener("click", () => {
+        state.soundEnabled = !state.soundEnabled;
+        saveData();
+        renderSoundToggle();
+        if (state.soundEnabled) SoundFX.flip();
+      });
+
+      document.getElementById("weakBoxBtn").addEventListener("click", openWeakModal);
+      document.getElementById("closeWeakModalBtn").addEventListener("click", closeWeakModal);
+      document.getElementById("weakModal").addEventListener("click", (e) => {
+        if (e.target.id === "weakModal") closeWeakModal();
+      });
+      document.getElementById("startWeakCardBtn").addEventListener("click", () => startWeakBoxSession("card"));
+      document.getElementById("startWeakQuizBtn").addEventListener("click", () => startWeakBoxSession("quiz"));
+
+      document.getElementById("quitPlayBtn").addEventListener("click", () => {
+        renderHome();
+        showScreen("home");
+      });
+
+      document.getElementById("flashcardBox").addEventListener("click", revealFlashcard);
+      document.getElementById("flashcardBox").addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          revealFlashcard();
+        }
+      });
+      document.getElementById("revealCardBtn").addEventListener("click", revealFlashcard);
+      document.getElementById("judgeNgBtn").addEventListener("click", () => submitFlashcardJudge(false));
+      document.getElementById("judgeOkBtn").addEventListener("click", () => submitFlashcardJudge(true));
+
+      document.getElementById("nextQuestionBtn").addEventListener("click", advanceQuestion);
+
+      document.getElementById("backHomeBtn").addEventListener("click", () => {
+        renderHome();
+        showScreen("home");
+      });
+    }
+
+    function initApp() {
+      renderSoundToggle();
+      initEvents();
+
+      const ok = buildDataIndex();
+      if (!ok) {
+        document.getElementById("homeContent").classList.add("hidden");
+        const errBox = document.getElementById("dataErrorContainer");
+        errBox.classList.remove("hidden");
+        errBox.innerHTML = `
+          <div class="error-card">
+            <h2>漢字データを読み込めませんでした</h2>
+            <p>同じフォルダに <strong>kanji_data.js</strong> が正しく配置されているか確認してください。</p>
+          </div>
+        `;
+        return;
+      }
+
+      renderHome();
+      showScreen("home");
+    }
+
+    initApp();
+  </script>
+</body>
+</html>

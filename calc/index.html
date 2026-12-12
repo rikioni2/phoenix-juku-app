@@ -1,0 +1,2545 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>学びの塾フェニックス｜計算トレーニング</title>
+  <style>
+    :root {
+      --bg: #F8F9FA;
+      --surface: #FFFFFF;
+      --text: #1F2937;
+      --muted: #6B7280;
+      --border: #E5E7EB;
+      --primary: #F97316;
+      --primary-dark: #EA580C;
+      --accent: #EF4444;
+      --gradient: linear-gradient(135deg, #F97316 0%, #EF4444 100%);
+      --success: #16A34A;
+      --success-bg: #DCFCE7;
+      --danger: #DC2626;
+      --danger-bg: #FEE2E2;
+      --silver: #94A3B8;
+      --gold: #F59E0B;
+      --radius: 16px;
+      --shadow: 0 4px 14px rgba(17, 24, 39, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #EEF0F3;
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+      min-height: 100dvh;
+    }
+
+    .app-shell {
+      max-width: 480px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      background: var(--bg);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 0 28px rgba(0, 0, 0, 0.08);
+    }
+
+    .screen {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+    }
+    .screen.active {
+      display: flex;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      outline: none;
+      user-select: none;
+    }
+
+    /* =========================================
+       数式レンダリング用CSS
+       ========================================= */
+    .math-frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 0.14em;
+      line-height: 1.05;
+      font-size: 0.86em;
+    }
+    .math-frac .frac-num {
+      padding: 0 0.28em 0.1em;
+      border-bottom: 2px solid currentColor;
+    }
+    .math-frac .frac-den {
+      padding: 0.1em 0.28em 0;
+    }
+
+    .math-sqrt {
+      display: inline-flex;
+      align-items: baseline;
+      white-space: nowrap;
+    }
+    .math-sqrt .sqrt-sym {
+      font-size: 1.05em;
+      margin-right: 0.04em;
+    }
+    .math-sqrt .sqrt-rad {
+      border-top: 2px solid currentColor;
+      padding: 0.04em 0.16em 0 0.1em;
+      line-height: 1.05;
+    }
+
+    sup {
+      font-size: 0.62em;
+      vertical-align: super;
+      line-height: 0;
+    }
+
+    .prompt-sub {
+      font-size: 0.56em;
+      font-weight: 700;
+      color: #374151;
+      line-height: 1.45;
+      display: inline-block;
+    }
+
+    .sys-eq {
+      display: inline-block;
+      text-align: left;
+      font-size: 0.72em;
+      line-height: 1.5;
+      margin-top: 6px;
+      padding: 8px 14px;
+      background: #FFF7ED;
+      border-left: 4px solid var(--primary);
+      border-radius: 8px;
+    }
+
+    /* =========================================
+       フェニタン画像＆アニメーション
+       ========================================= */
+    .fenitan-img {
+      object-fit: contain;
+      display: block;
+    }
+    .fenitan-idle {
+      animation: fenitanFloat 2.8s ease-in-out infinite;
+    }
+    .fenitan-jump {
+      animation: fenitanBounce 0.9s ease-in-out infinite;
+    }
+    .fenitan-fallback {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #FFF7ED;
+      border: 2px solid #FDBA74;
+      border-radius: 50%;
+      font-size: 28px;
+    }
+    @keyframes fenitanFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-5px); }
+    }
+    @keyframes fenitanBounce {
+      0%, 100% { transform: translateY(0) scale(1); }
+      45% { transform: translateY(-10px) scale(1.04); }
+    }
+
+    /* =========================================
+       ① ホーム画面
+       ========================================= */
+    .home-header {
+      background: var(--gradient);
+      color: #FFF;
+      padding: 16px 16px 18px;
+      border-bottom-left-radius: 22px;
+      border-bottom-right-radius: 22px;
+      box-shadow: 0 6px 18px rgba(249, 115, 22, 0.25);
+    }
+    .brand-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .brand-title {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      opacity: 0.95;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .sound-mini-btn {
+      background: rgba(255, 255, 255, 0.22);
+      color: #FFF;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 5px 9px;
+      border-radius: 999px;
+    }
+    .parent-mini-btn {
+      background: rgba(255, 255, 255, 0.2);
+      color: #FFF;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+    }
+    .daily-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(4px);
+      padding: 10px 12px;
+      border-radius: 14px;
+    }
+    .daily-avatar {
+      width: 56px;
+      height: 56px;
+      flex-shrink: 0;
+    }
+    .daily-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .daily-count {
+      font-size: 18px;
+      font-weight: 900;
+      line-height: 1.2;
+    }
+    .daily-msg {
+      font-size: 12px;
+      opacity: 0.95;
+      margin-top: 3px;
+    }
+
+    .home-body {
+      padding: 14px 14px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* 優先導線カード */
+    .quick-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .quick-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      text-align: left;
+      box-shadow: var(--shadow);
+      transition: transform 0.1s;
+    }
+    .quick-btn:active {
+      transform: scale(0.985);
+    }
+    .quick-btn.weakbox {
+      background: #F5F3FF;
+      border: 1.5px solid #C4B5FD;
+      color: #4C1D95;
+    }
+    .quick-btn.weak {
+      background: #FEF2F2;
+      border: 1.5px solid #FCA5A5;
+      color: #991B1B;
+    }
+    .quick-btn.next {
+      background: #FFF7ED;
+      border: 1.5px solid #FDBA74;
+      color: #9A3412;
+    }
+    .quick-badge {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      margin-bottom: 3px;
+    }
+    .quick-btn.weakbox .quick-badge {
+      background: #7C3AED;
+      color: #FFF;
+    }
+    .quick-btn.weak .quick-badge {
+      background: #EF4444;
+      color: #FFF;
+    }
+    .quick-btn.next .quick-badge {
+      background: #F97316;
+      color: #FFF;
+    }
+    .quick-title {
+      font-size: 14px;
+      font-weight: 800;
+    }
+    .quick-sub {
+      font-size: 11px;
+      opacity: 0.85;
+      margin-top: 2px;
+    }
+    .quick-go {
+      font-size: 12px;
+      font-weight: 800;
+      padding: 7px 12px;
+      border-radius: 999px;
+      flex-shrink: 0;
+      color: #FFF;
+    }
+    .quick-btn.weakbox .quick-go { background: linear-gradient(135deg, #7C3AED 0%, #6D28D9 100%); }
+    .quick-btn.weak .quick-go { background: #EF4444; }
+    .quick-btn.next .quick-go { background: var(--gradient); }
+
+    /* カテゴリータブ */
+    .cat-tabs {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      background: #E5E7EB;
+      padding: 4px;
+      border-radius: 14px;
+    }
+    .cat-tab {
+      background: transparent;
+      color: #4B5563;
+      font-size: 13px;
+      font-weight: 800;
+      padding: 9px 2px;
+      border-radius: 10px;
+      transition: all 0.15s;
+    }
+    .cat-tab.active {
+      background: #FFF;
+      color: var(--primary-dark);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    }
+
+    /* カテゴリー進捗バー */
+    .cat-progress-card {
+      background: var(--surface);
+      border-radius: 14px;
+      padding: 11px 14px;
+      border: 1px solid var(--border);
+    }
+    .cat-progress-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 12px;
+      margin-bottom: 6px;
+      gap: 8px;
+    }
+    .cat-progress-title {
+      font-weight: 800;
+      color: var(--text);
+    }
+    .cat-progress-stat {
+      font-weight: 700;
+      color: var(--primary-dark);
+      white-space: nowrap;
+    }
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: #F3F4F6;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--gradient);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    /* ステージ一覧 */
+    .stage-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .stage-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.1s, border-color 0.15s;
+    }
+    .stage-card:active {
+      transform: scale(0.985);
+    }
+    .stage-card.is-next {
+      border-color: var(--primary);
+      background: linear-gradient(180deg, #FFFFFF 0%, #FFFBF7 100%);
+    }
+    .stage-num {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: #F3F4F6;
+      color: #4B5563;
+      font-size: 15px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .stage-card.is-next .stage-num {
+      background: var(--gradient);
+      color: #FFF;
+    }
+    .stage-card.is-gold .stage-num {
+      background: #FEF3C7;
+      color: #B45309;
+    }
+    .stage-main {
+      flex: 1;
+      min-width: 0;
+    }
+    .stage-title-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .stage-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .next-pill {
+      font-size: 10px;
+      font-weight: 900;
+      color: #FFF;
+      background: var(--gradient);
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .review-pill {
+      font-size: 10px;
+      font-weight: 800;
+      color: #B91C1C;
+      background: #FEE2E2;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .stage-desc {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 3px;
+      line-height: 1.35;
+    }
+    .stage-meta {
+      font-size: 11px;
+      color: #9CA3AF;
+      margin-top: 4px;
+    }
+    .stage-badges {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .badge-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      background: #F3F4F6;
+      color: #D1D5DB;
+    }
+    .badge-icon.silver-on {
+      background: #E2E8F0;
+      color: #475569;
+    }
+    .badge-icon.gold-on {
+      background: #FEF3C7;
+      color: #D97706;
+    }
+
+    /* =========================================
+       モード選択モーダル
+       ========================================= */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 24, 39, 0.55);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 100;
+    }
+    .modal-overlay.open {
+      display: flex;
+    }
+    .modal-sheet {
+      width: 100%;
+      max-width: 480px;
+      background: #FFF;
+      border-top-left-radius: 24px;
+      border-top-right-radius: 24px;
+      padding: 20px 18px 26px;
+      animation: slideUp 0.18s ease-out;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(40px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .modal-stage-tag {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--primary-dark);
+      background: #FFF7ED;
+      padding: 3px 8px;
+      border-radius: 999px;
+      display: inline-block;
+      margin-bottom: 4px;
+    }
+    .modal-title {
+      font-size: 18px;
+      font-weight: 900;
+    }
+    .modal-desc {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+    .modal-close {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #F3F4F6;
+      color: #4B5563;
+      font-size: 18px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .mode-cards {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .mode-btn {
+      width: 100%;
+      text-align: left;
+      padding: 14px 15px;
+      border-radius: 16px;
+      border: 2px solid var(--border);
+      background: #FFF;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .mode-btn:active {
+      transform: scale(0.985);
+    }
+    .mode-btn.ta {
+      border-color: #FDBA74;
+      background: #FFFBF7;
+    }
+    .mode-step {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--muted);
+    }
+    .mode-btn.ta .mode-step {
+      color: var(--primary-dark);
+    }
+    .mode-name {
+      font-size: 16px;
+      font-weight: 900;
+      margin: 2px 0;
+    }
+    .mode-cond {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .mode-record {
+      font-size: 11px;
+      font-weight: 700;
+      color: #374151;
+      margin-top: 4px;
+    }
+    .mode-go {
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 800;
+      color: #FFF;
+      background: #64748B;
+      flex-shrink: 0;
+    }
+    .mode-btn.ta .mode-go {
+      background: var(--gradient);
+    }
+
+    /* =========================================
+       ② プレイ画面
+       ========================================= */
+    .play-top {
+      background: #FFF;
+      padding: 10px 14px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .play-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .quit-btn {
+      background: #F3F4F6;
+      color: #4B5563;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 7px 10px;
+      border-radius: 10px;
+      flex-shrink: 0;
+    }
+    .play-stage-name {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text);
+      text-align: center;
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .play-right-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .play-sound-btn {
+      background: #F3F4F6;
+      color: #374151;
+      font-size: 13px;
+      padding: 6px 8px;
+      border-radius: 10px;
+    }
+    .play-counter {
+      font-size: 13px;
+      font-weight: 900;
+      color: var(--primary-dark);
+      background: #FFF7ED;
+      padding: 5px 10px;
+      border-radius: 999px;
+    }
+    .play-status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .timer-badge {
+      font-variant-numeric: tabular-nums;
+      font-weight: 900;
+      color: var(--text);
+    }
+    .timer-badge.over {
+      color: var(--danger);
+    }
+    .time-bar-track {
+      width: 100%;
+      height: 5px;
+      background: #F3F4F6;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+    .time-bar-fill {
+      height: 100%;
+      background: var(--gradient);
+      transition: width 0.2s linear;
+    }
+    .time-bar-fill.over {
+      background: var(--danger);
+    }
+
+    .play-stage-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 12px 14px 14px;
+      gap: 10px;
+    }
+
+    .question-card {
+      background: #FFF;
+      border: 1.5px solid var(--border);
+      border-radius: 20px;
+      padding: 16px 14px;
+      min-height: 142px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+    .review-tag {
+      display: none;
+      font-size: 11px;
+      font-weight: 900;
+      color: #B91C1C;
+      background: #FEE2E2;
+      border: 1px solid #FCA5A5;
+      padding: 2px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+    .review-tag.show {
+      display: inline-block;
+    }
+    .review-tag.weakbox-tag {
+      color: #5B21B6;
+      background: #EDE9FE;
+      border-color: #C4B5FD;
+    }
+    .question-prompt {
+      font-size: 30px;
+      font-weight: 900;
+      line-height: 1.35;
+      color: var(--text);
+      word-break: keep-all;
+    }
+
+    .answer-box {
+      margin-top: 12px;
+      width: 100%;
+      max-width: 260px;
+      min-height: 48px;
+      background: #F8FAFC;
+      border: 2.5px solid #CBD5E1;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      font-weight: 900;
+      color: var(--primary-dark);
+      padding: 4px 12px;
+      letter-spacing: 0.02em;
+    }
+    .answer-box.placeholder {
+      color: #CBD5E1;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .answer-box.correct {
+      border-color: var(--success);
+      background: var(--success-bg);
+      color: var(--success);
+    }
+    .answer-box.wrong {
+      border-color: var(--danger);
+      background: var(--danger-bg);
+      color: var(--danger);
+    }
+
+    /* じっくり練習モード用：解き方ガイド */
+    .practice-guide {
+      display: none;
+      background: #FFFBEB;
+      border: 1.5px solid #FDE68A;
+      border-radius: 14px;
+      padding: 9px 12px;
+    }
+    .practice-guide.show {
+      display: block;
+    }
+    .guide-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .guide-title {
+      font-size: 12px;
+      font-weight: 900;
+      color: #B45309;
+    }
+    .guide-toggle {
+      background: #FEF3C7;
+      color: #92400E;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+    .guide-body {
+      font-size: 13px;
+      line-height: 1.5;
+      color: #78350F;
+      font-weight: 700;
+      margin-top: 6px;
+    }
+    .guide-body.collapsed {
+      display: none;
+    }
+
+    /* 正解◯オーバーレイ */
+    .maru-flash {
+      position: absolute;
+      inset: 0;
+      background: rgba(220, 252, 231, 0.88);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: var(--success);
+      font-weight: 900;
+      z-index: 5;
+      animation: popIn 0.18s ease-out;
+    }
+    .maru-flash.show {
+      display: flex;
+    }
+    .maru-circle {
+      font-size: 74px;
+      line-height: 1;
+    }
+    .maru-text {
+      font-size: 16px;
+      margin-top: 2px;
+    }
+    @keyframes popIn {
+      from { transform: scale(0.8); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    /* 不正解・解説パネル */
+    .feedback-panel {
+      display: none;
+      background: #FFF;
+      border: 2px solid #FCA5A5;
+      border-radius: 16px;
+      padding: 13px 14px;
+      box-shadow: var(--shadow);
+    }
+    .feedback-panel.show {
+      display: block;
+      animation: popIn 0.16s ease-out;
+    }
+    .fb-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+    .fb-label {
+      font-size: 14px;
+      font-weight: 900;
+      color: var(--danger);
+    }
+    .fb-correct-ans {
+      font-size: 18px;
+      font-weight: 900;
+      color: var(--text);
+      background: #FEF2F2;
+      padding: 3px 10px;
+      border-radius: 8px;
+    }
+    .fb-tip {
+      font-size: 13px;
+      line-height: 1.5;
+      color: #374151;
+      background: #FFF7ED;
+      border-left: 4px solid var(--primary);
+      padding: 8px 10px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+    }
+    .fb-next-btn {
+      width: 100%;
+      padding: 13px;
+      border-radius: 12px;
+      background: var(--gradient);
+      color: #FFF;
+      font-size: 16px;
+      font-weight: 900;
+    }
+
+    /* 回答エリア（4択 / 独自テンキー） */
+    .input-area {
+      margin-top: auto;
+    }
+
+    .choice-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .choice-btn {
+      width: 100%;
+      min-height: 52px;
+      padding: 10px 14px;
+      background: #FFF;
+      border: 2px solid #E2E8F0;
+      border-radius: 14px;
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--text);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+      transition: transform 0.08s, border-color 0.12s;
+    }
+    .choice-btn:active {
+      transform: scale(0.985);
+      border-color: var(--primary);
+    }
+    .choice-btn.is-correct {
+      background: var(--success-bg);
+      border-color: var(--success);
+      color: var(--success);
+    }
+    .choice-btn.is-wrong {
+      background: var(--danger-bg);
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    /* 独自大型テンキー */
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .key-btn {
+      height: 54px;
+      border-radius: 14px;
+      background: #FFF;
+      border: 1.5px solid #E2E8F0;
+      box-shadow: 0 2px 0 #CBD5E1;
+      font-size: 24px;
+      font-weight: 900;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .key-btn:active {
+      transform: translateY(2px);
+      box-shadow: none;
+      background: #F1F5F9;
+    }
+    .key-btn.fn {
+      background: #F1F5F9;
+      color: #334155;
+      font-size: 20px;
+    }
+    .key-btn.special {
+      background: #FFF7ED;
+      border-color: #FDBA74;
+      color: var(--primary-dark);
+      font-size: 22px;
+    }
+    .key-btn.del {
+      background: #FEF2F2;
+      border-color: #FECACA;
+      color: #B91C1C;
+      font-size: 16px;
+    }
+    .key-btn.submit {
+      grid-column: span 3;
+      height: 52px;
+      background: var(--gradient);
+      color: #FFF;
+      border: none;
+      box-shadow: 0 3px 0 #C2410C;
+      font-size: 18px;
+      letter-spacing: 0.05em;
+    }
+    .key-btn.submit:active {
+      transform: translateY(2px);
+      box-shadow: none;
+    }
+    .keypad-hint {
+      text-align: center;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 700;
+    }
+
+    /* =========================================
+       ③ リザルト画面
+       ========================================= */
+    .result-body {
+      flex: 1;
+      padding: 16px 14px 96px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .stamp-card {
+      background: #FFF;
+      border: 2px solid #FDBA74;
+      border-radius: 20px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+    .stamp-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .stamp-mode {
+      background: #FFF7ED;
+      color: var(--primary-dark);
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+    .stamp-stage {
+      font-size: 18px;
+      font-weight: 900;
+      color: var(--text);
+      margin-bottom: 12px;
+    }
+    .stamp-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .stat-box {
+      background: #F8F9FA;
+      border-radius: 14px;
+      padding: 10px;
+      text-align: center;
+    }
+    .stat-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .stat-value {
+      font-size: 26px;
+      font-weight: 900;
+      color: var(--text);
+      margin-top: 2px;
+    }
+    .stat-value.accent {
+      color: var(--primary-dark);
+    }
+    .stamp-award {
+      margin-top: 12px;
+      text-align: center;
+      padding: 9px 12px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 900;
+    }
+    .stamp-award.gold {
+      background: #FEF3C7;
+      color: #B45309;
+    }
+    .stamp-award.silver {
+      background: #E2E8F0;
+      color: #334155;
+    }
+    .stamp-award.try {
+      background: #F3F4F6;
+      color: #4B5563;
+    }
+
+    /* フェニタン応援カード */
+    .cheer-card {
+      background: #FFF7ED;
+      border: 1.5px solid #FED7AA;
+      border-radius: 18px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .cheer-avatar {
+      width: 68px;
+      height: 68px;
+      flex-shrink: 0;
+    }
+    .cheer-bubble {
+      font-size: 13px;
+      font-weight: 800;
+      line-height: 1.5;
+      color: #9A3412;
+    }
+
+    /* ミス問ふりかえり */
+    .miss-section {
+      background: #FFF;
+      border: 1.5px solid var(--border);
+      border-radius: 18px;
+      padding: 14px;
+    }
+    .miss-title {
+      font-size: 14px;
+      font-weight: 900;
+      color: var(--danger);
+      margin-bottom: 10px;
+    }
+    .miss-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .miss-item {
+      background: #F8F9FA;
+      border-radius: 12px;
+      padding: 10px 12px;
+      border-left: 4px solid var(--danger);
+    }
+    .miss-q {
+      font-size: 17px;
+      font-weight: 900;
+      margin-bottom: 4px;
+    }
+    .miss-ans-row {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--success);
+      margin-bottom: 4px;
+    }
+    .miss-exp {
+      font-size: 12px;
+      color: #4B5563;
+      line-height: 1.45;
+    }
+
+    /* リザルトアクション */
+    .result-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .act-btn {
+      width: 100%;
+      padding: 14px;
+      border-radius: 14px;
+      font-size: 15px;
+      font-weight: 900;
+      text-align: center;
+    }
+    .act-btn.revenge {
+      background: #EF4444;
+      color: #FFF;
+      box-shadow: 0 3px 10px rgba(239, 68, 68, 0.25);
+    }
+    .act-btn.weakbox-next {
+      background: linear-gradient(135deg, #7C3AED 0%, #6D28D9 100%);
+      color: #FFF;
+      box-shadow: 0 3px 10px rgba(124, 58, 237, 0.25);
+    }
+    .act-btn.primary {
+      background: var(--gradient);
+      color: #FFF;
+      box-shadow: 0 3px 10px rgba(249, 115, 22, 0.25);
+    }
+    .act-btn.secondary {
+      background: #FFF;
+      color: var(--text);
+      border: 1.5px solid #D1D5DB;
+    }
+
+    /* 最下部固定：親アプリに戻る */
+    .fixed-footer {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 480px;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(6px);
+      border-top: 1px solid var(--border);
+      padding: 10px 14px 14px;
+      z-index: 40;
+    }
+    .parent-return-btn {
+      width: 100%;
+      padding: 13px;
+      border-radius: 14px;
+      background: #1F2937;
+      color: #FFF;
+      font-size: 14px;
+      font-weight: 800;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ==================== ① ホーム画面 ==================== -->
+    <section id="screen-home" class="screen active">
+      <header class="home-header">
+        <div class="brand-row">
+          <div class="brand-title">🔥 学びの塾フェニックス 計算アプリ</div>
+          <div class="header-actions">
+            <button type="button" class="sound-mini-btn" id="home-sound-btn" aria-label="効果音の切り替え">🔊</button>
+            <button type="button" class="parent-mini-btn" id="home-parent-btn">親アプリへ</button>
+          </div>
+        </div>
+        <div class="daily-bar">
+          <div id="home-fenitan-wrap" class="daily-avatar"></div>
+          <div class="daily-info">
+            <div class="daily-count">今日のクリア数：<span id="today-clear-count">0</span>回</div>
+            <div class="daily-msg" id="daily-cheer-msg">1日5問サクッと挑戦！毎日つづけて計算力を無双しよう！</div>
+          </div>
+        </div>
+      </header>
+
+      <main class="home-body">
+        <div class="quick-actions" id="quick-actions"></div>
+
+        <nav class="cat-tabs" id="cat-tabs" aria-label="カテゴリー"></nav>
+
+        <div class="cat-progress-card">
+          <div class="cat-progress-top">
+            <span class="cat-progress-title" id="cat-progress-title">小学</span>
+            <span class="cat-progress-stat" id="cat-progress-stat">クリア 0 / 8 ステージ（王冠 0）</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="cat-progress-fill" style="width: 0%;"></div>
+          </div>
+        </div>
+
+        <div class="stage-list" id="stage-list"></div>
+      </main>
+    </section>
+
+    <!-- ==================== ② プレイ画面 ==================== -->
+    <section id="screen-play" class="screen">
+      <header class="play-top">
+        <div class="play-top-row">
+          <button type="button" class="quit-btn" id="play-quit-btn">✕ やめる</button>
+          <div class="play-stage-name" id="play-stage-name">ステージ名</div>
+          <div class="play-right-group">
+            <button type="button" class="play-sound-btn" id="play-sound-btn" aria-label="効果音の切り替え">🔊</button>
+            <div class="play-counter" id="play-counter">1 / 5</div>
+          </div>
+        </div>
+        <div class="play-status-row">
+          <span id="play-mode-label">じっくり練習</span>
+          <span class="timer-badge" id="play-timer">0.0秒</span>
+        </div>
+        <div class="time-bar-track" id="time-bar-track">
+          <div class="time-bar-fill" id="time-bar-fill" style="width: 100%;"></div>
+        </div>
+      </header>
+
+      <div class="play-stage-area">
+        <div class="question-card">
+          <span class="review-tag" id="review-tag">🔁 まえの間違い復習！</span>
+          <div class="question-prompt" id="question-prompt"></div>
+          <div class="answer-box placeholder" id="answer-box">答えを入力</div>
+
+          <div class="maru-flash" id="maru-flash">
+            <div class="maru-circle">◯</div>
+            <div class="maru-text">ナイス！</div>
+          </div>
+        </div>
+
+        <!-- じっくり練習・弱点ボックス用：解き方ガイド -->
+        <div class="practice-guide" id="practice-guide">
+          <div class="guide-header">
+            <span class="guide-title">💡 解き方ガイド（はじめてでも安心）</span>
+            <button type="button" class="guide-toggle" id="guide-toggle-btn">かくす</button>
+          </div>
+          <div class="guide-body" id="guide-body"></div>
+        </div>
+
+        <!-- 不正解・解説パネル -->
+        <div class="feedback-panel" id="feedback-panel">
+          <div class="fb-head">
+            <span class="fb-label" id="fb-label">おしい！正解は</span>
+            <span class="fb-correct-ans" id="fb-correct-ans"></span>
+          </div>
+          <div class="fb-tip" id="fb-tip"></div>
+          <button type="button" class="fb-next-btn" id="fb-next-btn">つぎの問題へ ▶</button>
+        </div>
+
+        <div class="input-area" id="input-area"></div>
+      </div>
+    </section>
+
+    <!-- ==================== ③ リザルト画面 ==================== -->
+    <section id="screen-result" class="screen">
+      <div class="result-body">
+        <div class="stamp-card">
+          <div class="stamp-top">
+            <span id="res-date">2026/01/01</span>
+            <span class="stamp-mode" id="res-mode">じっくり練習</span>
+          </div>
+          <div class="stamp-stage" id="res-stage-name">ステージ名</div>
+          <div class="stamp-stats">
+            <div class="stat-box">
+              <div class="stat-label">スコア</div>
+              <div class="stat-value accent" id="res-score">5 / 5</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">クリアタイム</div>
+              <div class="stat-value" id="res-time">24.5秒</div>
+            </div>
+          </div>
+          <div class="stamp-award try" id="res-award">クリア達成！</div>
+        </div>
+
+        <div class="cheer-card">
+          <div id="res-fenitan-wrap" class="cheer-avatar"></div>
+          <div class="cheer-bubble" id="res-cheer-msg">よくがんばったね！</div>
+        </div>
+
+        <div class="miss-section" id="miss-section" style="display: none;">
+          <div class="miss-title">📝 ミス問ふりかえり（記憶して次回も復習できるよ！）</div>
+          <div class="miss-list" id="miss-list"></div>
+        </div>
+
+        <div class="result-actions">
+          <button type="button" class="act-btn revenge" id="btn-revenge" style="display: none;">🔥 ミス問だけリベンジ</button>
+          <button type="button" class="act-btn weakbox-next" id="btn-weakbox-more" style="display: none;">📦 弱点ボックスを続ける</button>
+          <button type="button" class="act-btn primary" id="btn-next-stage" style="display: none;">次のステージへ進む ▶</button>
+          <button type="button" class="act-btn secondary" id="btn-replay">もう一度あそぶ</button>
+          <button type="button" class="act-btn secondary" id="btn-to-home">ステージ一覧へ</button>
+        </div>
+      </div>
+
+      <div class="fixed-footer">
+        <button type="button" class="parent-return-btn" id="res-parent-btn">フェニックス（親アプリ）に戻る</button>
+      </div>
+    </section>
+
+    <!-- ==================== モード選択モーダル ==================== -->
+    <div class="modal-overlay" id="mode-modal" role="dialog" aria-modal="true">
+      <div class="modal-sheet">
+        <div class="modal-head">
+          <div>
+            <span class="modal-stage-tag" id="modal-stage-tag">小学 01</span>
+            <div class="modal-title" id="modal-stage-title">ステージ名</div>
+            <div class="modal-desc" id="modal-stage-desc">説明文</div>
+          </div>
+          <button type="button" class="modal-close" id="modal-close-btn">✕</button>
+        </div>
+        <div class="mode-cards">
+          <button type="button" class="mode-btn" id="modal-start-practice">
+            <div>
+              <div class="mode-step">STEP 1：時間制限なし・解き方ガイド付き</div>
+              <div class="mode-name">★ じっくり練習（5問）</div>
+              <div class="mode-cond">5問中 4問以上で ★SILVER 獲得</div>
+              <div class="mode-record" id="modal-practice-rec">ベスト：未プレイ</div>
+            </div>
+            <span class="mode-go">開始</span>
+          </button>
+          <button type="button" class="mode-btn ta" id="modal-start-ta">
+            <div>
+              <div class="mode-step">STEP 2：ガイドなし・スピード勝負</div>
+              <div class="mode-name">👑 タイムアタック（5問）</div>
+              <div class="mode-cond" id="modal-ta-cond">35秒以内 ＆ 4問以上で 👑GOLD 獲得</div>
+              <div class="mode-record" id="modal-ta-rec">ベスト：未プレイ</div>
+            </div>
+            <span class="mode-go">挑戦</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 全32ステージ問題自動生成エンジン -->
+  <script src="./math_engine.js"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      // =========================================================
+      // 親PWA連携設定・基本定数
+      // =========================================================
+      const PARENT_APP_URL = "https://example.com";
+      const STORAGE_KEY = "phoenix_math_app_v2";
+      const SOUND_KEY = "phoenix_math_sound_on";
+      const QUESTIONS_PER_PLAY = 5;
+      const MAX_SAVED_MISTAKES_PER_STAGE = 15;
+      const WEAKBOX_STAGE_ID = "__weakbox__";
+
+      function getReturnUrl() {
+        const params = new URLSearchParams(window.location.search);
+        const paramUrl = params.get("returnUrl");
+        if (paramUrl && /^https?:\/\//i.test(paramUrl)) {
+          return paramUrl;
+        }
+        return PARENT_APP_URL;
+      }
+
+      function returnToParentApp() {
+        window.location.href = getReturnUrl();
+      }
+
+      function shuffleArray(arr) {
+        const a = arr.slice();
+        for (let i = a.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+      }
+
+      // =========================================================
+      // Web Audio API サウンドエンジン（外部ファイル不要）
+      // =========================================================
+      const SoundFX = (function () {
+        let ctx = null;
+        let enabled = true;
+        try {
+          const saved = localStorage.getItem(SOUND_KEY);
+          if (saved !== null) enabled = saved === "1";
+        } catch (e) {}
+
+        function ensureContext() {
+          if (!enabled) return null;
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return null;
+          if (!ctx) ctx = new AudioCtx();
+          if (ctx.state === "suspended") {
+            ctx.resume().catch(() => {});
+          }
+          return ctx;
+        }
+
+        function playTone(freq, startOffset, duration, type, volume, endFreq) {
+          const audio = ensureContext();
+          if (!audio) return;
+          const now = audio.currentTime + startOffset;
+          const osc = audio.createOscillator();
+          const gain = audio.createGain();
+          osc.type = type || "sine";
+          osc.frequency.setValueAtTime(freq, now);
+          if (endFreq) {
+            osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
+          }
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(volume, now + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+          osc.connect(gain);
+          gain.connect(audio.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        }
+
+        return {
+          isEnabled() {
+            return enabled;
+          },
+          toggle() {
+            enabled = !enabled;
+            try {
+              localStorage.setItem(SOUND_KEY, enabled ? "1" : "0");
+            } catch (e) {}
+            if (enabled) {
+              ensureContext();
+              playTone(880, 0, 0.1, "sine", 0.14);
+            }
+            return enabled;
+          },
+          unlock() {
+            ensureContext();
+          },
+          playCorrect() {
+            playTone(987.77, 0.0, 0.13, "sine", 0.18);
+            playTone(1318.51, 0.09, 0.24, "sine", 0.2);
+          },
+          playWrong() {
+            playTone(185, 0.0, 0.13, "triangle", 0.2, 165);
+            playTone(155, 0.14, 0.2, "triangle", 0.2, 138);
+          },
+          playFanfare(level) {
+            if (level === "try") {
+              playTone(523.25, 0.0, 0.14, "triangle", 0.15);
+              playTone(659.25, 0.13, 0.14, "triangle", 0.15);
+              playTone(783.99, 0.26, 0.28, "triangle", 0.16);
+              return;
+            }
+            const notes = [
+              { f: 523.25, t: 0.0, d: 0.13 },
+              { f: 659.25, t: 0.11, d: 0.13 },
+              { f: 783.99, t: 0.22, d: 0.13 },
+              { f: 1046.5, t: 0.34, d: 0.45 }
+            ];
+            notes.forEach((n) => playTone(n.f, n.t, n.d, "triangle", 0.18));
+
+            if (level === "gold") {
+              playTone(1318.51, 0.34, 0.48, "sine", 0.14);
+              playTone(1567.98, 0.4, 0.5, "sine", 0.12);
+            }
+          }
+        };
+      })();
+
+      function updateSoundButtons() {
+        const icon = SoundFX.isEnabled() ? "🔊" : "🔇";
+        const homeBtn = document.getElementById("home-sound-btn");
+        const playBtn = document.getElementById("play-sound-btn");
+        if (homeBtn) homeBtn.textContent = icon;
+        if (playBtn) playBtn.textContent = icon;
+      }
+
+      document.getElementById("home-sound-btn").addEventListener("click", () => {
+        SoundFX.toggle();
+        updateSoundButtons();
+      });
+      document.getElementById("play-sound-btn").addEventListener("click", () => {
+        SoundFX.toggle();
+        updateSoundButtons();
+      });
+
+      // =========================================================
+      // 日付・localStorage管理（全ステージ弱点ボックス対応）
+      // =========================================================
+      function getTodayKey() {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, "0");
+        const day = String(d.getDate()).padStart(2, "0");
+        return `${y}-${m}-${day}`;
+      }
+
+      function getTodayDisplay() {
+        return getTodayKey().replace(/-/g, "/");
+      }
+
+      function loadStore() {
+        const today = getTodayKey();
+        const initial = { dailyDate: today, dailyClears: 0, stages: {} };
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return initial;
+          const parsed = JSON.parse(raw);
+          if (parsed.dailyDate !== today) {
+            parsed.dailyDate = today;
+            parsed.dailyClears = 0;
+          }
+          parsed.stages = parsed.stages || {};
+          return parsed;
+        } catch (e) {
+          return initial;
+        }
+      }
+
+      function saveStore(data) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        } catch (e) {
+          // ストレージ制限時は無視
+        }
+      }
+
+      function getStageRecord(storeObj, stageId) {
+        const base = storeObj.stages[stageId] || {};
+        return {
+          silver: Boolean(base.silver),
+          gold: Boolean(base.gold),
+          practiceBest: base.practiceBest !== undefined ? base.practiceBest : null,
+          taBestScore: base.taBestScore !== undefined ? base.taBestScore : null,
+          taBestTime: base.taBestTime !== undefined ? base.taBestTime : null,
+          totalAnswered: base.totalAnswered || 0,
+          totalCorrect: base.totalCorrect || 0,
+          savedMistakes: Array.isArray(base.savedMistakes) ? base.savedMistakes : []
+        };
+      }
+
+      function rememberMistake(stageId, question) {
+        if (!stageId || stageId === WEAKBOX_STAGE_ID || !question || !question.key) return;
+        store = loadStore();
+        const rec = getStageRecord(store, stageId);
+        const filtered = rec.savedMistakes.filter((m) => m.key !== question.key);
+        const toSave = {
+          key: question.key,
+          stageId,
+          promptHtml: question.promptHtml,
+          inputType: question.inputType,
+          answer: question.answer,
+          answerDisplayHtml: question.answerDisplayHtml,
+          choices: question.choices || undefined,
+          hint: question.hint,
+          explanation: question.explanation
+        };
+        filtered.push(toSave);
+        rec.savedMistakes = filtered.slice(-MAX_SAVED_MISTAKES_PER_STAGE);
+        store.stages[stageId] = rec;
+        saveStore(store);
+      }
+
+      function graduateMistake(stageId, questionKey) {
+        if (!stageId || stageId === WEAKBOX_STAGE_ID || !questionKey) return;
+        store = loadStore();
+        const rec = getStageRecord(store, stageId);
+        const nextList = rec.savedMistakes.filter((m) => m.key !== questionKey);
+        if (nextList.length !== rec.savedMistakes.length) {
+          rec.savedMistakes = nextList;
+          store.stages[stageId] = rec;
+          saveStore(store);
+        }
+      }
+
+      // 全ステージから記憶されたミス問をすべて収集
+      function collectAllSavedMistakes(storeObj) {
+        const all = [];
+        const stageCountSet = new Set();
+        for (const st of MathEngine.STAGES) {
+          const rec = getStageRecord(storeObj, st.id);
+          if (rec.savedMistakes.length > 0) {
+            stageCountSet.add(st.id);
+            for (const m of rec.savedMistakes) {
+              const copy = JSON.parse(JSON.stringify(m));
+              copy.stageId = st.id;
+              copy.isReview = true;
+              if (copy.choices && Array.isArray(copy.choices)) {
+                copy.choices = shuffleArray(copy.choices);
+              }
+              all.push(copy);
+            }
+          }
+        }
+        return { items: all, stageCount: stageCountSet.size };
+      }
+
+      // =========================================================
+      // フェニタン画像生成（未配置時は絵文字へ自動フォールバック）
+      // =========================================================
+      function renderFenitan(containerEl, imgPath, animClass, sizePx, fallbackEmoji) {
+        containerEl.innerHTML = "";
+        const img = document.createElement("img");
+        img.src = imgPath;
+        img.alt = "フェニタン";
+        img.className = `fenitan-img ${animClass}`;
+        img.style.width = `${sizePx}px`;
+        img.style.height = `${sizePx}px`;
+        img.onerror = function () {
+          const fb = document.createElement("div");
+          fb.className = `fenitan-fallback ${animClass}`;
+          fb.style.width = `${sizePx}px`;
+          fb.style.height = `${sizePx}px`;
+          fb.textContent = fallbackEmoji;
+          containerEl.innerHTML = "";
+          containerEl.appendChild(fb);
+        };
+        containerEl.appendChild(img);
+      }
+
+      // =========================================================
+      // アプリ状態
+      // =========================================================
+      let store = loadStore();
+      let currentCategory = "shogaku";
+      let selectedStageForModal = null;
+      let guideVisible = true;
+
+      let session = null;
+      let timerInterval = null;
+      let autoAdvanceTimer = null;
+
+      const screens = {
+        home: document.getElementById("screen-home"),
+        play: document.getElementById("screen-play"),
+        result: document.getElementById("screen-result")
+      };
+
+      function showScreen(name) {
+        Object.keys(screens).forEach((k) => {
+          screens[k].classList.toggle("active", k === name);
+        });
+        window.scrollTo(0, 0);
+      }
+
+      // =========================================================
+      // ① ホーム画面レンダリング
+      // =========================================================
+      function findWeakestStage() {
+        let worst = null;
+        let worstAcc = 0.85;
+        for (const st of MathEngine.STAGES) {
+          const rec = store.stages[st.id];
+          if (rec && rec.totalAnswered >= 5) {
+            const acc = rec.totalCorrect / rec.totalAnswered;
+            if (acc < worstAcc) {
+              worstAcc = acc;
+              worst = { stage: st, acc: Math.round(acc * 100), mistakeCount: (rec.savedMistakes || []).length };
+            }
+          }
+        }
+        return worst;
+      }
+
+      function findNextStageInCategory(catId) {
+        const stages = MathEngine.getStagesByCategory(catId);
+        return stages.find((st) => !getStageRecord(store, st.id).silver) || null;
+      }
+
+      function renderHome() {
+        store = loadStore();
+        updateSoundButtons();
+        document.getElementById("today-clear-count").textContent = String(store.dailyClears);
+
+        const cheerEl = document.getElementById("daily-cheer-msg");
+        if (store.dailyClears === 0) {
+          cheerEl.textContent = "まずは5問だけ！ガイドを見ながら気軽にスタートしよう！";
+        } else if (store.dailyClears < 3) {
+          cheerEl.textContent = `いい調子！今日 ${store.dailyClears}回クリア。もう5問チャレンジしてみよう！`;
+        } else {
+          cheerEl.textContent = `絶好調の ${store.dailyClears}回クリア！フェニックス級の計算力だ！`;
+        }
+
+        renderFenitan(
+          document.getElementById("home-fenitan-wrap"),
+          "./fenitan02.png",
+          "fenitan-idle",
+          56,
+          "🔥"
+        );
+
+        const quickWrap = document.getElementById("quick-actions");
+        quickWrap.innerHTML = "";
+
+        // 優先導線⓪：全ステージまとめ「弱点ボックス」
+        const weakBoxData = collectAllSavedMistakes(store);
+        if (weakBoxData.items.length > 0) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "quick-btn weakbox";
+          const pickNum = Math.min(QUESTIONS_PER_PLAY, weakBoxData.items.length);
+          btn.innerHTML = `
+            <div>
+              <span class="quick-badge">📦 弱点ボックス（全ステージまとめ）</span>
+              <div class="quick-title">記憶ミス問 ${weakBoxData.items.length}問をまとめて復習</div>
+              <div class="quick-sub">${weakBoxData.stageCount}ステージから${pickNum}問を出題・正解すると自動で卒業！</div>
+            </div>
+            <span class="quick-go">復習開始</span>
+          `;
+          btn.addEventListener("click", () => startWeakBoxSession());
+          quickWrap.appendChild(btn);
+        }
+
+        // 優先導線①：今日の弱点ステージ
+        const weak = findWeakestStage();
+        if (weak) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "quick-btn weak";
+          const revText = weak.mistakeCount > 0 ? `（復習待ち ${weak.mistakeCount}問）` : "";
+          btn.innerHTML = `
+            <div>
+              <span class="quick-badge">今日の弱点ステージ</span>
+              <div class="quick-title">${weak.stage.num}. ${weak.stage.title}</div>
+              <div class="quick-sub">通算正答率 ${weak.acc}%${revText} — ガイド付きで克服しよう！</div>
+            </div>
+            <span class="quick-go">克服へ</span>
+          `;
+          btn.addEventListener("click", () => startSession(weak.stage.id, "practice"));
+          quickWrap.appendChild(btn);
+        }
+
+        // 優先導線②：つぎはコレ！
+        const nextStage = findNextStageInCategory(currentCategory);
+        if (nextStage) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "quick-btn next";
+          btn.innerHTML = `
+            <div>
+              <span class="quick-badge">つぎはコレ！</span>
+              <div class="quick-title">${nextStage.num}. ${nextStage.title}</div>
+              <div class="quick-sub">${nextStage.desc}</div>
+            </div>
+            <span class="quick-go">すぐ開始</span>
+          `;
+          btn.addEventListener("click", () => startSession(nextStage.id, "practice"));
+          quickWrap.appendChild(btn);
+        }
+
+        const tabsWrap = document.getElementById("cat-tabs");
+        tabsWrap.innerHTML = "";
+        MathEngine.CATEGORIES.forEach((cat) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = `cat-tab ${cat.id === currentCategory ? "active" : ""}`;
+          b.textContent = cat.label;
+          b.addEventListener("click", () => {
+            currentCategory = cat.id;
+            renderHome();
+          });
+          tabsWrap.appendChild(b);
+        });
+
+        const catObj = MathEngine.CATEGORIES.find((c) => c.id === currentCategory);
+        const catStages = MathEngine.getStagesByCategory(currentCategory);
+        let clearedCount = 0;
+        let crownCount = 0;
+        catStages.forEach((st) => {
+          const rec = getStageRecord(store, st.id);
+          if (rec.silver) clearedCount++;
+          if (rec.gold) crownCount++;
+        });
+        document.getElementById("cat-progress-title").textContent = `${catObj.label}｜${catObj.subtitle}`;
+        document.getElementById("cat-progress-stat").textContent = `クリア ${clearedCount} / ${catStages.length} ステージ（王冠 ${crownCount}）`;
+        document.getElementById("cat-progress-fill").style.width = `${Math.round((clearedCount / catStages.length) * 100)}%`;
+
+        const listWrap = document.getElementById("stage-list");
+        listWrap.innerHTML = "";
+        catStages.forEach((st) => {
+          const rec = getStageRecord(store, st.id);
+          const isNext = nextStage && nextStage.id === st.id;
+          const card = document.createElement("div");
+          card.className = `stage-card ${isNext ? "is-next" : ""} ${rec.gold ? "is-gold" : ""}`;
+
+          const accText = rec.totalAnswered > 0
+            ? `正答率 ${Math.round((rec.totalCorrect / rec.totalAnswered) * 100)}%`
+            : `目標タイム ${st.targetTime}秒`;
+          const bestTimeText = rec.taBestTime !== null ? ` / 最速 ${rec.taBestTime.toFixed(1)}秒` : "";
+          const mistakeBadge = rec.savedMistakes.length > 0
+            ? `<span class="review-pill">復習 ${rec.savedMistakes.length}問</span>`
+            : "";
+
+          card.innerHTML = `
+            <div class="stage-num">${st.num}</div>
+            <div class="stage-main">
+              <div class="stage-title-row">
+                <span class="stage-title">${st.title}</span>
+                ${isNext ? `<span class="next-pill">NEXT / つぎはコレ！</span>` : ""}
+                ${mistakeBadge}
+              </div>
+              <div class="stage-desc">${st.desc}</div>
+              <div class="stage-meta">${accText}${bestTimeText}</div>
+            </div>
+            <div class="stage-badges">
+              <div class="badge-icon ${rec.silver ? "silver-on" : ""}" title="じっくり練習クリア">★</div>
+              <div class="badge-icon ${rec.gold ? "gold-on" : ""}" title="タイムアタック完全制覇">👑</div>
+            </div>
+          `;
+          card.addEventListener("click", () => openModeModal(st));
+          listWrap.appendChild(card);
+        });
+      }
+
+      // =========================================================
+      // モード選択モーダル
+      // =========================================================
+      const modeModal = document.getElementById("mode-modal");
+
+      function openModeModal(stage) {
+        SoundFX.unlock();
+        selectedStageForModal = stage;
+        const catObj = MathEngine.CATEGORIES.find((c) => c.id === stage.category);
+        const rec = getStageRecord(store, stage.id);
+
+        document.getElementById("modal-stage-tag").textContent = `${catObj.label} ${stage.num}`;
+        document.getElementById("modal-stage-title").textContent = stage.title;
+        document.getElementById("modal-stage-desc").textContent = stage.desc;
+        document.getElementById("modal-ta-cond").textContent = `${stage.targetTime}秒以内 ＆ 4問以上で 👑GOLD 獲得`;
+
+        document.getElementById("modal-practice-rec").textContent =
+          rec.practiceBest !== null
+            ? `ベスト：${rec.practiceBest} / ${QUESTIONS_PER_PLAY}問`
+            : "ベスト：未プレイ";
+        document.getElementById("modal-ta-rec").textContent =
+          rec.taBestScore !== null
+            ? `ベスト：${rec.taBestScore} / ${QUESTIONS_PER_PLAY}問${rec.taBestTime !== null ? `（最速 ${rec.taBestTime.toFixed(1)}秒）` : ""}`
+            : "ベスト：未プレイ";
+
+        modeModal.classList.add("open");
+      }
+
+      function closeModeModal() {
+        modeModal.classList.remove("open");
+      }
+
+      document.getElementById("modal-close-btn").addEventListener("click", closeModeModal);
+      modeModal.addEventListener("click", (e) => {
+        if (e.target === modeModal) closeModeModal();
+      });
+      document.getElementById("modal-start-practice").addEventListener("click", () => {
+        if (!selectedStageForModal) return;
+        closeModeModal();
+        startSession(selectedStageForModal.id, "practice");
+      });
+      document.getElementById("modal-start-ta").addEventListener("click", () => {
+        if (!selectedStageForModal) return;
+        closeModeModal();
+        startSession(selectedStageForModal.id, "ta");
+      });
+
+      // =========================================================
+      // ② プレイ画面ロジック
+      // =========================================================
+      function clearTimers() {
+        if (timerInterval) {
+          clearInterval(timerInterval);
+          timerInterval = null;
+        }
+        if (autoAdvanceTimer) {
+          clearTimeout(autoAdvanceTimer);
+          autoAdvanceTimer = null;
+        }
+      }
+
+      function startWeakBoxSession() {
+        store = loadStore();
+        const { items } = collectAllSavedMistakes(store);
+        if (items.length === 0) {
+          renderHome();
+          return;
+        }
+        const picked = shuffleArray(items).slice(0, QUESTIONS_PER_PLAY);
+        startSession(WEAKBOX_STAGE_ID, "weakbox", picked);
+      }
+
+      function startSession(stageId, mode, customQuestions = null) {
+        SoundFX.unlock();
+        clearTimers();
+
+        const isWeakBox = stageId === WEAKBOX_STAGE_ID || mode === "weakbox";
+        const stage = isWeakBox
+          ? { id: WEAKBOX_STAGE_ID, num: "📦", title: "弱点ボックス（全ステージ）", targetTime: 45 }
+          : MathEngine.getStageById(stageId);
+        if (!stage) return;
+
+        store = loadStore();
+        let questions = [];
+        if (customQuestions && customQuestions.length > 0) {
+          questions = customQuestions.map((q) => {
+            const copy = JSON.parse(JSON.stringify(q));
+            if (copy.choices && Array.isArray(copy.choices)) {
+              copy.choices = shuffleArray(copy.choices);
+            }
+            return copy;
+          });
+        } else {
+          const rec = getStageRecord(store, stageId);
+          questions = MathEngine.generatePlaySet(stageId, QUESTIONS_PER_PLAY, rec.savedMistakes);
+        }
+
+        guideVisible = true;
+        session = {
+          stage,
+          mode, // "practice" | "ta" | "revenge" | "weakbox"
+          questions,
+          index: 0,
+          correctCount: 0,
+          mistakes: [],
+          currentInput: "",
+          locked: false,
+          startTime: Date.now(),
+          elapsedSec: 0
+        };
+
+        document.getElementById("play-stage-name").textContent = isWeakBox
+          ? "📦 弱点ボックス"
+          : `${stage.num}. ${stage.title}`;
+
+        const modeText =
+          mode === "ta"
+            ? `👑 タイムアタック（目標 ${stage.targetTime}秒）`
+            : mode === "weakbox"
+            ? "📦 全ステージ弱点まとめ（ガイド付き）"
+            : mode === "revenge"
+            ? "🔥 ミス問リベンジ（ガイド付き）"
+            : "★ じっくり練習（時間制限なし）";
+        document.getElementById("play-mode-label").textContent = modeText;
+
+        const timeBarTrack = document.getElementById("time-bar-track");
+        timeBarTrack.style.display = mode === "ta" ? "block" : "none";
+
+        updateSoundButtons();
+        showScreen("play");
+        startTimer();
+        renderQuestion();
+      }
+
+      function startTimer() {
+        const timerEl = document.getElementById("play-timer");
+        const barFill = document.getElementById("time-bar-fill");
+        timerEl.classList.remove("over");
+        barFill.classList.remove("over");
+
+        timerInterval = setInterval(() => {
+          if (!session) return;
+          session.elapsedSec = (Date.now() - session.startTime) / 1000;
+
+          if (session.mode === "ta") {
+            const remain = session.stage.targetTime - session.elapsedSec;
+            if (remain >= 0) {
+              timerEl.textContent = `残り ${remain.toFixed(1)}秒`;
+              timerEl.classList.remove("over");
+              const pct = Math.max(0, (remain / session.stage.targetTime) * 100);
+              barFill.style.width = `${pct}%`;
+              barFill.classList.remove("over");
+            } else {
+              timerEl.textContent = `超過 +${Math.abs(remain).toFixed(1)}秒`;
+              timerEl.classList.add("over");
+              barFill.style.width = "100%";
+              barFill.classList.add("over");
+            }
+          } else {
+            timerEl.textContent = `${session.elapsedSec.toFixed(1)}秒`;
+          }
+        }, 100);
+      }
+
+      const guideToggleBtn = document.getElementById("guide-toggle-btn");
+      const guideBodyEl = document.getElementById("guide-body");
+      guideToggleBtn.addEventListener("click", () => {
+        guideVisible = !guideVisible;
+        guideBodyEl.classList.toggle("collapsed", !guideVisible);
+        guideToggleBtn.textContent = guideVisible ? "かくす" : "みる";
+      });
+
+      function renderQuestion() {
+        const q = session.questions[session.index];
+        session.currentInput = "";
+        session.locked = false;
+
+        document.getElementById("play-counter").textContent = `${session.index + 1} / ${session.questions.length}`;
+        document.getElementById("question-prompt").innerHTML = q.promptHtml;
+
+        // 復習バッジ（弱点ボックス時は元のステージ名を表示）
+        const reviewTag = document.getElementById("review-tag");
+        reviewTag.classList.remove("weakbox-tag");
+        if (session.mode === "weakbox" || session.stage.id === WEAKBOX_STAGE_ID) {
+          const origStage = q.stageId ? MathEngine.getStageById(q.stageId) : null;
+          const origCat = origStage ? MathEngine.CATEGORIES.find((c) => c.id === origStage.category) : null;
+          reviewTag.textContent = origStage
+            ? `📦 ${origCat ? origCat.label + " " : ""}${origStage.title}`
+            : "📦 弱点ボックス復習";
+          reviewTag.classList.add("show", "weakbox-tag");
+        } else {
+          reviewTag.textContent = "🔁 まえの間違い復習！";
+          reviewTag.classList.toggle("show", Boolean(q.isReview));
+        }
+
+        // じっくり練習・弱点ボックス・リベンジ時は「解き方ガイド」を表示
+        const guideBox = document.getElementById("practice-guide");
+        if (session.mode === "practice" || session.mode === "revenge" || session.mode === "weakbox") {
+          guideBox.classList.add("show");
+          guideBodyEl.textContent = q.hint || q.explanation;
+          guideBodyEl.classList.toggle("collapsed", !guideVisible);
+          guideToggleBtn.textContent = guideVisible ? "かくす" : "みる";
+        } else {
+          guideBox.classList.remove("show");
+        }
+
+        document.getElementById("maru-flash").classList.remove("show");
+        document.getElementById("feedback-panel").classList.remove("show");
+
+        const ansBox = document.getElementById("answer-box");
+        ansBox.classList.remove("correct", "wrong");
+
+        if (q.inputType === "choice") {
+          ansBox.style.display = "none";
+          renderChoices(q);
+        } else {
+          ansBox.style.display = "flex";
+          updateAnswerBox();
+          renderKeypad(q.inputType);
+        }
+      }
+
+      function updateAnswerBox() {
+        const ansBox = document.getElementById("answer-box");
+        const val = session.currentInput;
+        if (!val) {
+          ansBox.classList.add("placeholder");
+          ansBox.textContent = "答えを入力";
+          return;
+        }
+        ansBox.classList.remove("placeholder");
+
+        if (val.includes("/")) {
+          const parts = val.split("/");
+          const num = parts[0] || "□";
+          const den = parts[1] || "□";
+          ansBox.innerHTML = `<span class="math-frac"><span class="frac-num">${num}</span><span class="frac-den">${den}</span></span>`;
+          return;
+        }
+        ansBox.textContent = val;
+      }
+
+      function renderChoices(q) {
+        const area = document.getElementById("input-area");
+        area.innerHTML = "";
+        const grid = document.createElement("div");
+        grid.className = "choice-grid";
+
+        q.choices.forEach((ch) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "choice-btn";
+          btn.innerHTML = ch.html;
+          btn.addEventListener("click", () => {
+            if (session.locked) return;
+            handleSubmission(ch.html, btn, grid);
+          });
+          grid.appendChild(btn);
+        });
+        area.appendChild(grid);
+      }
+
+      function renderKeypad(inputType) {
+        const area = document.getElementById("input-area");
+        area.innerHTML = "";
+
+        if (inputType === "fraction") {
+          const hint = document.createElement("div");
+          hint.className = "keypad-hint";
+          hint.textContent = "分子 →「 / 」→ 分母 の順で入力（約分して答えよう）";
+          area.appendChild(hint);
+        } else if (inputType === "sqrt") {
+          const hint = document.createElement("div");
+          hint.className = "keypad-hint";
+          hint.textContent = "例：4 → √ → 3 で「4√3」を入力";
+          area.appendChild(hint);
+        }
+
+        const pad = document.createElement("div");
+        pad.className = "keypad";
+
+        let keys = [];
+        if (inputType === "number") {
+          keys = [
+            { t: "7" }, { t: "8" }, { t: "9" },
+            { t: "4" }, { t: "5" }, { t: "6" },
+            { t: "1" }, { t: "2" }, { t: "3" },
+            { t: "-", cls: "fn" }, { t: "0" }, { t: ".", cls: "fn" },
+            { t: "消す", act: "del", cls: "del" }, { t: "決定する", act: "submit", cls: "submit", span: 2 }
+          ];
+        } else if (inputType === "fraction") {
+          keys = [
+            { t: "7" }, { t: "8" }, { t: "9" },
+            { t: "4" }, { t: "5" }, { t: "6" },
+            { t: "1" }, { t: "2" }, { t: "3" },
+            { t: "/", cls: "special" }, { t: "0" }, { t: "消す", act: "del", cls: "del" },
+            { t: "決定する", act: "submit", cls: "submit" }
+          ];
+        } else if (inputType === "sqrt") {
+          keys = [
+            { t: "7" }, { t: "8" }, { t: "9" },
+            { t: "4" }, { t: "5" }, { t: "6" },
+            { t: "1" }, { t: "2" }, { t: "3" },
+            { t: "√", cls: "special" }, { t: "0" }, { t: "消す", act: "del", cls: "del" },
+            { t: "決定する", act: "submit", cls: "submit" }
+          ];
+        }
+
+        keys.forEach((k) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = `key-btn ${k.cls || ""}`;
+          if (k.span === 2) b.style.gridColumn = "span 2";
+          b.textContent = k.t;
+          b.addEventListener("click", () => {
+            if (session.locked) return;
+            if (k.act === "del") {
+              session.currentInput = session.currentInput.slice(0, -1);
+              updateAnswerBox();
+            } else if (k.act === "submit") {
+              if (!session.currentInput) return;
+              handleSubmission(session.currentInput);
+            } else {
+              appendKey(k.t);
+            }
+          });
+          pad.appendChild(b);
+        });
+
+        area.appendChild(pad);
+      }
+
+      function appendKey(ch) {
+        const cur = session.currentInput;
+        if (cur.length >= 12) return;
+
+        if (ch === "-") {
+          if (cur.startsWith("-")) {
+            session.currentInput = cur.slice(1);
+          } else {
+            session.currentInput = "-" + cur;
+          }
+          updateAnswerBox();
+          return;
+        }
+        if (ch === ".") {
+          if (cur.includes(".")) return;
+          session.currentInput = cur === "" || cur === "-" ? cur + "0." : cur + ".";
+          updateAnswerBox();
+          return;
+        }
+        if (ch === "/") {
+          if (cur === "" || cur.includes("/")) return;
+          session.currentInput = cur + "/";
+          updateAnswerBox();
+          return;
+        }
+        if (ch === "√") {
+          if (cur.includes("√")) return;
+          session.currentInput = cur + "√";
+          updateAnswerBox();
+          return;
+        }
+        session.currentInput = cur + ch;
+        updateAnswerBox();
+      }
+
+      function handleSubmission(userValue, clickedChoiceBtn = null, choiceGrid = null) {
+        session.locked = true;
+        const q = session.questions[session.index];
+        const res = MathEngine.checkAnswer(q, userValue);
+        const ansBox = document.getElementById("answer-box");
+        const targetStageId = q.stageId || session.stage.id;
+
+        if (res.isCorrect) {
+          SoundFX.playCorrect();
+          session.correctCount++;
+          graduateMistake(targetStageId, q.key);
+
+          if (clickedChoiceBtn) clickedChoiceBtn.classList.add("is-correct");
+          if (q.inputType !== "choice") ansBox.classList.add("correct");
+
+          document.getElementById("maru-flash").classList.add("show");
+
+          autoAdvanceTimer = setTimeout(() => {
+            nextQuestion();
+          }, 600);
+        } else {
+          SoundFX.playWrong();
+          rememberMistake(targetStageId, q);
+
+          session.mistakes.push({
+            question: q,
+            userValue
+          });
+
+          if (clickedChoiceBtn) {
+            clickedChoiceBtn.classList.add("is-wrong");
+            if (choiceGrid) {
+              Array.from(choiceGrid.children).forEach((btn, idx) => {
+                if (q.choices[idx] && q.choices[idx].isCorrect) {
+                  btn.classList.add("is-correct");
+                }
+              });
+            }
+          }
+          if (q.inputType !== "choice") ansBox.classList.add("wrong");
+
+          document.getElementById("practice-guide").classList.remove("show");
+          document.getElementById("fb-label").textContent = res.message || "おしい！正解は";
+          document.getElementById("fb-correct-ans").innerHTML = q.answerDisplayHtml || q.answer;
+          document.getElementById("fb-tip").innerHTML = `💡 <b>速く解くコツ：</b>${q.explanation}`;
+          document.getElementById("feedback-panel").classList.add("show");
+
+          const isLast = session.index + 1 >= session.questions.length;
+          document.getElementById("fb-next-btn").textContent = isLast ? "結果を見る ▶" : "つぎの問題へ ▶";
+        }
+      }
+
+      function nextQuestion() {
+        session.index++;
+        if (session.index >= session.questions.length) {
+          finishSession();
+        } else {
+          renderQuestion();
+        }
+      }
+
+      document.getElementById("fb-next-btn").addEventListener("click", () => {
+        if (!session) return;
+        nextQuestion();
+      });
+
+      document.getElementById("play-quit-btn").addEventListener("click", () => {
+        clearTimers();
+        session = null;
+        renderHome();
+        showScreen("home");
+      });
+
+      // =========================================================
+      // ③ リザルト画面
+      // =========================================================
+      function finishSession() {
+        clearTimers();
+        const total = session.questions.length;
+        const score = session.correctCount;
+        const timeSec = Math.round(((Date.now() - session.startTime) / 1000) * 10) / 10;
+        const rate = score / total;
+        const stage = session.stage;
+        const mode = session.mode;
+        const isWeakBox = mode === "weakbox" || stage.id === WEAKBOX_STAGE_ID;
+
+        const passedScore = rate >= 0.8;
+        const passedTime = timeSec <= stage.targetTime;
+
+        store = loadStore();
+
+        if (mode === "weakbox") {
+          if (passedScore) {
+            store.dailyClears += 1;
+            saveStore(store);
+          }
+        } else if (mode !== "revenge" && stage.id !== WEAKBOX_STAGE_ID) {
+          const rec = getStageRecord(store, stage.id);
+          rec.totalAnswered += total;
+          rec.totalCorrect += score;
+
+          if (mode === "practice") {
+            if (rec.practiceBest === null || score > rec.practiceBest) {
+              rec.practiceBest = score;
+            }
+            if (passedScore) {
+              rec.silver = true;
+              store.dailyClears += 1;
+            }
+          } else if (mode === "ta") {
+            if (rec.taBestScore === null || score > rec.taBestScore) {
+              rec.taBestScore = score;
+            }
+            if (passedScore) {
+              rec.silver = true;
+              store.dailyClears += 1;
+              if (passedTime) {
+                rec.gold = true;
+                if (rec.taBestTime === null || timeSec < rec.taBestTime) {
+                  rec.taBestTime = timeSec;
+                }
+              }
+            }
+          }
+          store.stages[stage.id] = rec;
+          saveStore(store);
+        }
+
+        const remainingWeakCount = collectAllSavedMistakes(store).items.length;
+
+        // ファンファーレ再生
+        let fanfareLevel = "try";
+        if ((mode === "ta" && passedScore && passedTime) || score === total) {
+          fanfareLevel = "gold";
+        } else if (passedScore) {
+          fanfareLevel = "silver";
+        }
+        SoundFX.playFanfare(fanfareLevel);
+
+        // クリアスタンプ描画
+        document.getElementById("res-date").textContent = getTodayDisplay();
+        document.getElementById("res-mode").textContent =
+          mode === "ta"
+            ? "👑 タイムアタック"
+            : mode === "weakbox"
+            ? "📦 弱点ボックス"
+            : mode === "revenge"
+            ? "🔥 ミス問リベンジ"
+            : "★ じっくり練習";
+        document.getElementById("res-stage-name").textContent = isWeakBox
+          ? "全ステージ弱点まとめ復習"
+          : `${stage.num}. ${stage.title}`;
+        document.getElementById("res-score").textContent = `${score} / ${total}`;
+        document.getElementById("res-time").textContent = `${timeSec.toFixed(1)}秒`;
+
+        const awardEl = document.getElementById("res-award");
+        awardEl.className = "stamp-award";
+        if (mode === "weakbox") {
+          if (remainingWeakCount === 0) {
+            awardEl.classList.add("gold");
+            awardEl.textContent = "🎉 弱点ボックス完全制覇！苦手ゼロ達成！";
+          } else if (score === total) {
+            awardEl.classList.add("gold");
+            awardEl.textContent = `🔥 ${score}問すべて卒業！（残り弱点：${remainingWeakCount}問）`;
+          } else {
+            awardEl.classList.add("silver");
+            awardEl.textContent = `復習完了（${score}問卒業・残り弱点：${remainingWeakCount}問）`;
+          }
+        } else if (mode === "revenge") {
+          if (score === total) {
+            awardEl.classList.add("gold");
+            awardEl.textContent = "🔥 リベンジ完全制覇！弱点撃破！";
+          } else {
+            awardEl.classList.add("silver");
+            awardEl.textContent = `リベンジ完了（${score}/${total}問正解）`;
+          }
+        } else if (mode === "ta" && passedScore && passedTime) {
+          awardEl.classList.add("gold");
+          awardEl.textContent = "👑 GOLD 完全制覇！（目標タイム＆80%クリア）";
+        } else if (passedScore) {
+          awardEl.classList.add("silver");
+          awardEl.textContent =
+            mode === "ta"
+              ? `★ SILVER クリア！（あと ${(timeSec - stage.targetTime).toFixed(1)}秒縮めると👑GOLD！）`
+              : "★ SILVER クリア！次はタイムアタックに挑戦しよう！";
+        } else {
+          awardEl.classList.add("try");
+          awardEl.textContent = "あと少し！ミス問を確認してもう1回チャレンジ！";
+        }
+
+        // フェニタン応援
+        const isHigh = rate >= 0.8;
+        renderFenitan(
+          document.getElementById("res-fenitan-wrap"),
+          "./fenitan01.png",
+          isHigh ? "fenitan-jump" : "fenitan-idle",
+          68,
+          isHigh ? "🎉" : "🔥"
+        );
+
+        const cheerMsg = document.getElementById("res-cheer-msg");
+        if (mode === "weakbox" && remainingWeakCount === 0) {
+          cheerMsg.textContent = "すごい！！弱点ボックスが空っぽになったよ！苦手な問題をぜんぶ乗り越えた証拠だ！";
+        } else if (score === total) {
+          cheerMsg.textContent = "パーフェクト満点！！5問すべて一発クリア、フェニックス級の計算力だ！";
+        } else if (rate >= 0.8) {
+          cheerMsg.textContent = "ナイスクリア！この調子で毎日5問つづければ、計算は絶対に得意になるよ！";
+        } else if (rate >= 0.5) {
+          cheerMsg.textContent = "おしい、あと少し！間違えた問題は弱点ボックスに記憶したから、リベンジで撃破しよう！";
+        } else {
+          cheerMsg.textContent = "ナイスチャレンジ！じっくり練習の「解き方ガイド」を見ながら1問ずつ進めば大丈夫だよ！";
+        }
+
+        // ミス問ふりかえり
+        const missSec = document.getElementById("miss-section");
+        const missList = document.getElementById("miss-list");
+        const btnRevenge = document.getElementById("btn-revenge");
+
+        if (session.mistakes.length > 0) {
+          missSec.style.display = "block";
+          btnRevenge.style.display = "block";
+          missList.innerHTML = "";
+          session.mistakes.forEach((m) => {
+            const item = document.createElement("div");
+            item.className = "miss-item";
+            item.innerHTML = `
+              <div class="miss-q">${m.question.promptHtml}</div>
+              <div class="miss-ans-row">正解：${m.question.answerDisplayHtml || m.question.answer}</div>
+              <div class="miss-exp">💡 ${m.question.explanation}</div>
+            `;
+            missList.appendChild(item);
+          });
+        } else {
+          missSec.style.display = "none";
+          btnRevenge.style.display = "none";
+        }
+
+        // アクションボタン制御
+        const btnWeakMore = document.getElementById("btn-weakbox-more");
+        const btnNext = document.getElementById("btn-next-stage");
+        const btnReplay = document.getElementById("btn-replay");
+
+        if (isWeakBox) {
+          btnNext.style.display = "none";
+          btnReplay.style.display = "none";
+          if (remainingWeakCount > 0) {
+            btnWeakMore.style.display = "block";
+            btnWeakMore.textContent = `📦 次の弱点に挑む（残り ${remainingWeakCount}問）`;
+            btnWeakMore.onclick = () => startWeakBoxSession();
+          } else {
+            btnWeakMore.style.display = "none";
+          }
+        } else {
+          btnWeakMore.style.display = "none";
+          btnReplay.style.display = "block";
+          const idx = MathEngine.STAGES.findIndex((s) => s.id === stage.id);
+          const nextStage = idx >= 0 && idx + 1 < MathEngine.STAGES.length ? MathEngine.STAGES[idx + 1] : null;
+          if (nextStage) {
+            btnNext.style.display = "block";
+            btnNext.textContent = `次のステージへ：${nextStage.num}. ${nextStage.title} ▶`;
+            btnNext.onclick = () => {
+              currentCategory = nextStage.category;
+              startSession(nextStage.id, "practice");
+            };
+          } else {
+            btnNext.style.display = "none";
+          }
+        }
+
+        btnRevenge.onclick = () => {
+          const revengeQs = session.mistakes.map((m) => {
+            const copy = JSON.parse(JSON.stringify(m.question));
+            copy.isReview = true;
+            return copy;
+          });
+          startSession(stage.id, "revenge", revengeQs);
+        };
+        btnReplay.onclick = () => {
+          startSession(stage.id, mode === "revenge" ? "practice" : mode);
+        };
+        document.getElementById("btn-to-home").onclick = () => {
+          renderHome();
+          showScreen("home");
+        };
+
+        showScreen("result");
+      }
+
+      // 親アプリへ戻るボタン
+      document.getElementById("home-parent-btn").addEventListener("click", returnToParentApp);
+      document.getElementById("res-parent-btn").addEventListener("click", returnToParentApp);
+
+      // 初期描画
+      renderHome();
+    })();
+  </script>
+</body>
+</html>
