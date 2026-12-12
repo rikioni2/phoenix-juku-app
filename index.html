@@ -164,16 +164,20 @@
       };
     }
 
-    function loadDatabase() {
+   function loadDatabase() {
+      const initial = createInitialDatabase();
       try {
         const raw = localStorage.getItem(SHARED_DB_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
           if (!parsed.absences) parsed.absences = [];
+          if (!parsed.settings) parsed.settings = {};
+          // ▼ HTML側の最新外部アプリURLを常に自動反映
+          parsed.settings.externalApps = initial.settings.externalApps;
+          saveDatabase(parsed);
           return parsed;
         }
       } catch (e) {}
-      const initial = createInitialDatabase();
       saveDatabase(initial);
       return initial;
     }
