@@ -3,11 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>学びの塾フェニックス｜学習習慣・ミス図鑑・塾レポート v2</title>
+  <title>学びの塾フェニックス｜学習習慣・ミス図鑑・塾レポート</title>
   <meta name="theme-color" content="#FF6B35">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="フェニックス学習">
+  <link rel="icon" href="fenitan01.png" type="image/png">
+  <link rel="apple-touch-icon" href="fenitan01.png">
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -49,6 +51,112 @@
   <div id="app-shell" class="w-full max-w-lg min-h-screen bg-phoenix-cream shadow-xl flex flex-col relative"></div>
 
   <script>
+    /**
+     * =========================================================================
+     * 1. PWA Manifest 登録 ＆ インストール（ホーム画面/デスクトップ追加）制御
+     * =========================================================================
+     */
+    const PWA_MANIFEST = {
+      name: "学びの塾フェニックス｜学習習慣＆塾レポート",
+      short_name: "フェニックス学習",
+      description: "家庭学習習慣・ミス図鑑・小テスト結果・宿題管理が1つでわかる生徒・保護者用アプリ",
+      start_url: location.origin + location.pathname,
+      display: "standalone",
+      background_color: "#FFFDF9",
+      theme_color: "#FF6B35",
+      orientation: "portrait",
+      icons: [
+        { src: new URL("fenitan01.png", location.href).href, sizes: "192x192", type: "image/png" },
+        { src: new URL("fenitan01.png", location.href).href, sizes: "512x512", type: "image/png" }
+      ]
+    };
+
+    (function registerDynamicManifest() {
+      try {
+        const blob = new Blob([JSON.stringify(PWA_MANIFEST)], { type: 'application/json' });
+        const link = document.createElement('link');
+        link.rel = 'manifest';
+        link.href = URL.createObjectURL(blob);
+        document.head.appendChild(link);
+      } catch (e) {}
+    })();
+
+    let deferredInstallPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      render();
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      showToast("ホーム画面／デスクトップに追加しました！", "bonus");
+      render();
+    });
+
+    function detectDeviceType() {
+      const ua = navigator.userAgent || "";
+      if (/iPhone|iPad|iPod/i.test(ua)) return "ios";
+      if (/Android/i.test(ua)) return "android";
+      return "pc";
+    }
+
+    function getInstallButtonLabel() {
+      const dev = detectDeviceType();
+      return dev === "pc" ? "PCデスクトップにショートカットを追加" : "スマホのホーム画面にアイコンを追加";
+    }
+
+    async function handleInstallApp() {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const { outcome } = await deferredInstallPrompt.userChoice;
+        if (outcome === 'accepted') {
+          deferredInstallPrompt = null;
+          render();
+        }
+        return;
+      }
+      openInstallGuideModal();
+    }
+
+    function openInstallGuideModal() {
+      const dev = detectDeviceType();
+      openModal(`
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-base font-black text-phoenix-navy flex items-center gap-2">
+              <i class="fa-solid ${dev === 'pc' ? 'fa-desktop' : 'fa-mobile-screen-button'} text-phoenix-orange"></i>
+              ${dev === 'pc' ? 'PCデスクトップに追加する方法' : 'スマホのホーム画面に追加する方法'}
+            </h3>
+            <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+          </div>
+          <p class="text-xs text-slate-500 mb-3 leading-relaxed">
+            ホーム画面やデスクトップにアイコンを置くと、次からワンタップでアプリのように開けます。
+          </p>
+          <div class="space-y-2.5 text-xs text-slate-700 mb-4 leading-relaxed">
+            <div class="p-3 rounded-2xl border ${dev === 'android' ? 'bg-orange-50 border-phoenix-orange ring-1 ring-phoenix-orange/30' : 'bg-slate-50 border-slate-200'}">
+              <div class="font-black text-phoenix-navy mb-1"><i class="fa-brands fa-android text-emerald-600 mr-1"></i>Android（Chrome）</div>
+              右上の <strong>「︙」メニュー</strong> → <strong>「ホーム画面に追加」</strong>（または「アプリをインストール」）をタップ → <strong>「追加」</strong>
+            </div>
+            <div class="p-3 rounded-2xl border ${dev === 'ios' ? 'bg-orange-50 border-phoenix-orange ring-1 ring-phoenix-orange/30' : 'bg-slate-50 border-slate-200'}">
+              <div class="font-black text-phoenix-navy mb-1"><i class="fa-brands fa-apple text-slate-800 mr-1"></i>iPhone / iPad（Safari）</div>
+              画面下の <strong>「共有ボタン（□に↑）」</strong> をタップ → 下にスクロールして <strong>「ホーム画面に追加」</strong> → 右上の <strong>「追加」</strong>
+            </div>
+            <div class="p-3 rounded-2xl border ${dev === 'pc' ? 'bg-orange-50 border-phoenix-orange ring-1 ring-phoenix-orange/30' : 'bg-slate-50 border-slate-200'}">
+              <div class="font-black text-phoenix-navy mb-1"><i class="fa-solid fa-desktop text-sky-600 mr-1"></i>パソコン（Chrome / Edge）</div>
+              右上の <strong>「︙」メニュー</strong> → <strong>「キャスト、保存、共有」</strong> → <strong>「ショートカットを作成」</strong>（または「ページをアプリとしてインストール」）をクリック
+            </div>
+          </div>
+          <button onclick="closeModal()" class="w-full btn-press py-3 rounded-2xl bg-phoenix-navy text-white font-black text-xs">閉じる</button>
+        </div>
+      `);
+    }
+
+    /**
+     * =========================================================================
+     * 2. 共通DB（講師アプリと同一キー・同一スキーマ）
+     * =========================================================================
+     */
     const SHARED_DB_KEY = 'phoenix_juku_shared_db_v2';
 
     function getTodayStr(offsetDays = 0) {
@@ -164,7 +272,7 @@
       };
     }
 
-   function loadDatabase() {
+    function loadDatabase() {
       const initial = createInitialDatabase();
       try {
         const raw = localStorage.getItem(SHARED_DB_KEY);
@@ -172,7 +280,7 @@
           const parsed = JSON.parse(raw);
           if (!parsed.absences) parsed.absences = [];
           if (!parsed.settings) parsed.settings = {};
-          // ▼ HTML側の最新外部アプリURLを常に自動反映
+          // HTML側の最新外部アプリURLを常に自動反映
           parsed.settings.externalApps = initial.settings.externalApps;
           saveDatabase(parsed);
           return parsed;
@@ -275,12 +383,9 @@
             </h3>
             <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
           </div>
-
           <div class="bg-orange-50/70 rounded-2xl p-3 mb-4 border border-orange-100 text-xs font-bold text-phoenix-navy">
             対象生徒：${escapeHtml(student.name)}（${escapeHtml(student.grade)}・${escapeHtml(student.seatNumber)}番）
           </div>
-
-          <!-- 入力フォーム -->
           <div class="space-y-3 mb-5">
             <div class="grid grid-cols-2 gap-2">
               <div>
@@ -290,46 +395,32 @@
               <div>
                 <label class="block text-[11px] font-black text-slate-500 mb-1">種別</label>
                 <select id="abs-type" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-black">
-                  <option value="欠席">欠席</option>
-                  <option value="遅刻">遅刻</option>
-                  <option value="早退">早退</option>
+                  <option value="欠席">欠席</option><option value="遅刻">遅刻</option><option value="早退">早退</option>
                 </select>
               </div>
             </div>
-
             <div class="grid grid-cols-2 gap-2">
               <div>
                 <label class="block text-[11px] font-black text-slate-500 mb-1">理由</label>
                 <select id="abs-reason" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold">
-                  <option value="体調不良">体調不良</option>
-                  <option value="学校行事・部活">学校行事・部活</option>
-                  <option value="家庭の都合">家庭の都合</option>
-                  <option value="その他">その他</option>
+                  <option value="体調不良">体調不良</option><option value="学校行事・部活">学校行事・部活</option><option value="家庭の都合">家庭の都合</option><option value="その他">その他</option>
                 </select>
               </div>
               <div>
                 <label class="block text-[11px] font-black text-slate-500 mb-1">振替授業の希望</label>
                 <select id="abs-makeup" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold">
-                  <option value="希望する">希望する</option>
-                  <option value="希望しない">希望しない</option>
-                  <option value="相談したい">相談したい</option>
+                  <option value="希望する">希望する</option><option value="希望しない">希望しない</option><option value="相談したい">相談したい</option>
                 </select>
               </div>
             </div>
-
             <div>
               <label class="block text-[11px] font-black text-slate-500 mb-1">メモ（任意・遅刻の到着予定時刻など）</label>
-              <textarea id="abs-memo" rows="2" placeholder="例：18:20頃に到着予定です / 熱が下がり次第次回参加します"
-                        class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-bold"></textarea>
+              <textarea id="abs-memo" rows="2" placeholder="例：18:20頃に到着予定です" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-bold"></textarea>
             </div>
-
-            <button onclick="submitAbsenceReport()"
-                    class="w-full btn-press bg-gradient-to-r from-phoenix-orange to-phoenix-amber text-white font-black py-3 rounded-2xl shadow-md text-xs flex items-center justify-center gap-2">
+            <button onclick="submitAbsenceReport()" class="w-full btn-press bg-gradient-to-r from-phoenix-orange to-phoenix-amber text-white font-black py-3 rounded-2xl shadow-md text-xs flex items-center justify-center gap-2">
               <i class="fa-solid fa-paper-plane"></i> <span>先生へ連絡を送信する</span>
             </button>
           </div>
-
-          <!-- 過去の連絡履歴 -->
           <div class="border-t border-slate-100 pt-3">
             <h4 class="text-xs font-black text-slate-500 mb-2">送信履歴（先生の確認状況）</h4>
             ${myAbsences.length > 0 ? `
@@ -341,17 +432,10 @@
                         <span class="font-num text-xs font-black text-phoenix-navy">${escapeHtml(a.date)}</span>
                         <span class="bg-phoenix-navy text-white text-[10px] font-black px-2 py-0.5 rounded-full">${escapeHtml(a.type)}</span>
                       </div>
-                      ${a.confirmed
-                        ? `<span class="bg-emerald-600 text-white text-[10px] font-black px-2 py-0.5 rounded-full"><i class="fa-solid fa-check mr-0.5"></i>先生確認済</span>`
-                        : `<span class="bg-amber-100 text-amber-800 text-[10px] font-black px-2 py-0.5 rounded-full">確認待ち</span>`
-                      }
+                      ${a.confirmed ? `<span class="bg-emerald-600 text-white text-[10px] font-black px-2 py-0.5 rounded-full">✓ 先生確認済</span>` : `<span class="bg-amber-100 text-amber-800 text-[10px] font-black px-2 py-0.5 rounded-full">確認待ち</span>`}
                     </div>
                     <div class="text-[11px] text-slate-600">理由：${escapeHtml(a.reason)} / 振替：${escapeHtml(a.makeupRequest)}</div>
-                    ${a.teacherReply ? `
-                      <div class="mt-1.5 bg-white rounded-xl p-2 text-[11px] font-bold text-emerald-700 border border-emerald-200">
-                        <i class="fa-solid fa-comment-dots mr-1"></i>先生より：${escapeHtml(a.teacherReply)}
-                      </div>
-                    ` : ''}
+                    ${a.teacherReply ? `<div class="mt-1.5 bg-white rounded-xl p-2 text-[11px] font-bold text-emerald-700 border border-emerald-200">先生より：${escapeHtml(a.teacherReply)}</div>` : ''}
                   </div>
                 `).join('')}
               </div>
@@ -365,43 +449,21 @@
       const student = db.students[appState.currentStudentId];
       if (!student) return;
       const record = {
-        id: "abs_" + Date.now(),
-        studentId: student.id,
-        studentName: student.name,
-        grade: student.grade,
-        seatNumber: student.seatNumber,
-        date: document.getElementById('abs-date').value || getTodayStr(0),
-        type: document.getElementById('abs-type').value,
-        reason: document.getElementById('abs-reason').value,
-        makeupRequest: document.getElementById('abs-makeup').value,
-        memo: document.getElementById('abs-memo').value.trim(),
-        createdAt: getNowTimeStr(),
-        confirmed: false,
-        teacherReply: "",
-        notified: false
+        id: "abs_" + Date.now(), studentId: student.id, studentName: student.name, grade: student.grade, seatNumber: student.seatNumber,
+        date: document.getElementById('abs-date').value || getTodayStr(0), type: document.getElementById('abs-type').value,
+        reason: document.getElementById('abs-reason').value, makeupRequest: document.getElementById('abs-makeup').value,
+        memo: document.getElementById('abs-memo').value.trim(), createdAt: getNowTimeStr(), confirmed: false, teacherReply: "", notified: false
       };
-
       if (!db.absences) db.absences = [];
       db.absences.unshift(record);
       saveDatabase();
-
-      // GAS Webhook URLが設定されていれば、即座に先生のLINE/メールへ通知送信！
       const webhookUrl = db.settings?.notifyWebhookUrl;
       if (webhookUrl) {
         try {
-          await fetch(webhookUrl, {
-            method: "POST",
-            mode: "no-cors",
-            headers: { "Content-Type": "text/plain" },
-            body: JSON.stringify(record)
-          });
-          record.notified = true;
-          saveDatabase();
-        } catch (err) {
-          console.warn("Webhook notify failed:", err);
-        }
+          await fetch(webhookUrl, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(record) });
+          record.notified = true; saveDatabase();
+        } catch (err) {}
       }
-
       closeModal();
       showToast(`${record.type}連絡を先生へ送信しました！`, "bonus");
       render();
@@ -478,40 +540,69 @@
       document.getElementById('app-shell').innerHTML = appState.currentStudentId ? renderStudentShell() : renderLoginView();
     }
 
+    function renderInstallCardButton() {
+      const dev = detectDeviceType();
+      const label = getInstallButtonLabel();
+      return `
+        <button onclick="handleInstallApp()"
+                class="w-full btn-press bg-white hover:bg-orange-50 border-2 border-orange-200 text-phoenix-navy rounded-2xl p-3 shadow-2xs flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 text-left">
+            <div class="w-9 h-9 rounded-xl bg-orange-100 text-phoenix-orange flex items-center justify-center shrink-0">
+              <i class="fa-solid ${dev === 'pc' ? 'fa-desktop' : 'fa-mobile-screen-button'} text-base"></i>
+            </div>
+            <div>
+              <div class="text-xs font-black text-phoenix-navy">${escapeHtml(label)}</div>
+              <div class="text-[10px] font-bold text-slate-400">
+                ${deferredInstallPrompt ? 'ワンタップでアプリをインストールできます' : 'アイコンを置いて次回からすぐ開けます'}
+              </div>
+            </div>
+          </div>
+          <i class="fa-solid fa-plus-circle text-phoenix-orange text-lg shrink-0"></i>
+        </button>
+      `;
+    }
+
     function renderLoginView() {
       const studentsList = Object.values(db.students).sort((a,b) => (a.grade + a.seatNumber).localeCompare(b.grade + b.seatNumber));
       return `
         <div class="flex-1 flex flex-col justify-between p-5 bg-gradient-to-b from-orange-50 via-phoenix-cream to-amber-50/40">
-          <div class="pt-5 text-center">
+          <div class="pt-4 text-center">
             <div class="inline-flex items-center gap-1.5 bg-orange-100 text-phoenix-orange px-3 py-1 rounded-full text-xs font-bold mb-3"><i class="fa-solid fa-fire"></i> 生徒・保護者専用ポータル</div>
             <div class="flex justify-center mb-2">${renderFenitanAvatar("w-24 h-24", true)}</div>
             <h1 class="text-2xl font-black text-phoenix-navy">学びの塾<span class="text-phoenix-orange">フェニックス</span></h1>
             <p class="text-xs text-slate-500 mt-1 font-medium">家庭学習・ミス図鑑・小テスト・宿題・欠席連絡</p>
           </div>
-          <div class="bg-white rounded-3xl p-5 shadow-md border border-orange-100 my-5">
-            <div class="grid grid-cols-2 gap-2 mb-3">
-              <div>
-                <label class="block text-[11px] font-bold text-slate-500 mb-1">生徒選択</label>
-                <select id="login-student-id" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-bold">${studentsList.map(s => `<option value="${s.id}">${escapeHtml(s.name)}（${escapeHtml(s.grade)}・${escapeHtml(s.seatNumber)}番）</option>`).join('')}</select>
+
+          <div class="space-y-3 my-4">
+            <div class="bg-white rounded-3xl p-5 shadow-md border border-orange-100">
+              <div class="grid grid-cols-2 gap-2 mb-3">
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-500 mb-1">生徒選択</label>
+                  <select id="login-student-id" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-bold">${studentsList.map(s => `<option value="${s.id}">${escapeHtml(s.name)}（${escapeHtml(s.grade)}・${escapeHtml(s.seatNumber)}番）</option>`).join('')}</select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-500 mb-1">4桁PINコード</label>
+                  <input id="login-student-pin" type="password" inputmode="numeric" maxlength="4" placeholder="1234" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-num font-bold tracking-widest">
+                </div>
               </div>
-              <div>
-                <label class="block text-[11px] font-bold text-slate-500 mb-1">4桁PINコード</label>
-                <input id="login-student-pin" type="password" inputmode="numeric" maxlength="4" placeholder="1234" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-num font-bold tracking-widest">
+              <button onclick="loginAsStudent(document.getElementById('login-student-id').value, document.getElementById('login-student-pin').value.trim())" class="w-full btn-press bg-gradient-to-r from-phoenix-orange to-phoenix-amber text-white font-bold py-3 rounded-2xl shadow-md text-sm">ログインする →</button>
+              <div class="mt-4 pt-3 border-t border-dashed border-slate-200">
+                <p class="text-[11px] font-bold text-slate-400 text-center mb-2">▼ 体験用ワンタップログイン</p>
+                <div class="grid grid-cols-2 gap-2">
+                  ${studentsList.slice(0, 4).map(s => `
+                    <button onclick="loginAsStudent('${s.id}')" class="btn-press bg-orange-50 border border-orange-200 rounded-xl p-2.5 text-left flex justify-between items-center">
+                      <div><div class="text-xs font-black text-phoenix-navy">${escapeHtml(s.name)} <span class="text-[10px] text-phoenix-orange">${escapeHtml(s.grade)}</span></div><div class="text-[10px] text-slate-500 font-num">${s.seatNumber}番 / ${s.points}pt</div></div>
+                      <i class="fa-solid fa-chevron-right text-phoenix-orange text-xs"></i>
+                    </button>
+                  `).join('')}
+                </div>
               </div>
             </div>
-            <button onclick="loginAsStudent(document.getElementById('login-student-id').value, document.getElementById('login-student-pin').value.trim())" class="w-full btn-press bg-gradient-to-r from-phoenix-orange to-phoenix-amber text-white font-bold py-3 rounded-2xl shadow-md text-sm">ログインする →</button>
-            <div class="mt-4 pt-3 border-t border-dashed border-slate-200">
-              <p class="text-[11px] font-bold text-slate-400 text-center mb-2">▼ 体験用ワンタップログイン</p>
-              <div class="grid grid-cols-2 gap-2">
-                ${studentsList.slice(0, 4).map(s => `
-                  <button onclick="loginAsStudent('${s.id}')" class="btn-press bg-orange-50 border border-orange-200 rounded-xl p-2.5 text-left flex justify-between items-center">
-                    <div><div class="text-xs font-black text-phoenix-navy">${escapeHtml(s.name)} <span class="text-[10px] text-phoenix-orange">${escapeHtml(s.grade)}</span></div><div class="text-[10px] text-slate-500 font-num">${s.seatNumber}番 / ${s.points}pt</div></div>
-                    <i class="fa-solid fa-chevron-right text-phoenix-orange text-xs"></i>
-                  </button>
-                `).join('')}
-              </div>
-            </div>
+
+            <!-- ログイン前のホーム画面・デスクトップ追加ボタン -->
+            ${renderInstallCardButton()}
           </div>
+
           <div class="text-center pb-2 text-[11px] text-slate-400 font-bold">
             <button onclick="openManualSyncModal()" class="hover:text-phoenix-orange"><i class="fa-solid fa-rotate mr-1"></i>先生データ手動同期</button>
           </div>
@@ -690,6 +781,9 @@
           <div class="flex justify-between text-xs font-black mb-1.5"><span>次のリアルごほうび</span><span class="text-phoenix-orange font-num">${student.points} / ${nextReward ? nextReward.cost : 0} pt</span></div>
           <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-phoenix-orange rounded-full bar-fill" style="width:${progressPct}%"></div></div>
         </section>
+
+        <!-- ログイン後のホーム画面・デスクトップ追加ボタン -->
+        ${renderInstallCardButton()}
       `;
     }
 
@@ -818,5 +912,3 @@
   </script>
 </body>
 </html>
-phoenix_student_parent_app-v2.html
-「phoenix_student_parent_app-v2.html」を表示しています。
