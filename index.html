@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>学びの塾フェニックス｜学習習慣・ミス図鑑・塾レポート</title>
+  <title>学び場フェニックス｜学習習慣・ミス図鑑・塾レポート</title>
   <meta name="theme-color" content="#FF6B35">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="フェニックス学習">
-  <link rel="icon" href="fenitan01.png" type="image/png">
-  <link rel="apple-touch-icon" href="fenitan01.png">
+  <meta name="apple-mobile-web-app-title" content="フェニックス">
+  <link rel="icon" href="icon.png" type="image/png">
+  <link rel="apple-touch-icon" href="icon.png">
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -57,8 +57,8 @@
      * =========================================================================
      */
     const PWA_MANIFEST = {
-      name: "学びの塾フェニックス｜学習習慣＆塾レポート",
-      short_name: "フェニックス学習",
+      name: "学び場フェニックス｜学習習慣＆塾レポート",
+      short_name: "フェニックス",
       description: "家庭学習習慣・ミス図鑑・小テスト結果・宿題管理が1つでわかる生徒・保護者用アプリ",
       start_url: location.origin + location.pathname,
       display: "standalone",
@@ -66,8 +66,8 @@
       theme_color: "#FF6B35",
       orientation: "portrait",
       icons: [
-        { src: new URL("fenitan01.png", location.href).href, sizes: "192x192", type: "image/png" },
-        { src: new URL("fenitan01.png", location.href).href, sizes: "512x512", type: "image/png" }
+        { src: new URL("icon.png", location.href).href, sizes: "192x192", type: "image/png", purpose: "any maskable" },
+        { src: new URL("icon.png", location.href).href, sizes: "512x512", type: "image/png", purpose: "any maskable" }
       ]
     };
 
@@ -569,7 +569,7 @@
           <div class="pt-4 text-center">
             <div class="inline-flex items-center gap-1.5 bg-orange-100 text-phoenix-orange px-3 py-1 rounded-full text-xs font-bold mb-3"><i class="fa-solid fa-fire"></i> 生徒・保護者専用ポータル</div>
             <div class="flex justify-center mb-2">${renderFenitanAvatar("w-24 h-24", true)}</div>
-            <h1 class="text-2xl font-black text-phoenix-navy">学びの塾<span class="text-phoenix-orange">フェニックス</span></h1>
+            <h1 class="text-2xl font-black text-phoenix-navy">学び場<span class="text-phoenix-orange">フェニックス</span></h1>
             <p class="text-xs text-slate-500 mt-1 font-medium">家庭学習・ミス図鑑・小テスト・宿題・欠席連絡</p>
           </div>
 
@@ -638,6 +638,7 @@
                 <span class="font-black text-sm text-phoenix-navy truncate">${escapeHtml(student.name)}</span>
                 <span class="text-[10px] font-bold bg-orange-100 text-phoenix-orange px-1.5 py-0.5 rounded-full shrink-0">${escapeHtml(student.grade)}・${escapeHtml(student.seatNumber)}</span>
               </div>
+              <div class="text-[10px] text-slate-400 font-bold">学び場フェニックス</div>
             </div>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
