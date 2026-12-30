@@ -162,6 +162,7 @@
      */
     const SHARED_DB_KEY = 'phoenix_juku_shared_db_v2';
     const SESSION_STUDENT_KEY = 'phoenix_current_student_id';
+    const LAST_STUDENT_KEY = 'phoenix_last_student_id';
     const PENDING_CELEBRATION_KEY = 'phoenix_pending_quest_celebration';
 
     function buildExternalAppUrl(baseUrl, studentId) {
@@ -202,6 +203,7 @@
       return {
         settings: {
           teacherPin: "0000", fenitanImagePath: "fenitan01.png", fenitanCustomDataUrl: "", notifyWebhookUrl: "",
+          showDemoLogin: false, showIfThenCard: false,
           mistakeTags: [
             { id: "m1", label: "符号ミス", tip: "マイナス（－）を見たら、カッコをつけるか赤丸で囲んでから計算しよう！" },
             { id: "m2", label: "約分・通分忘れ", tip: "分数の答えを出したら、最後に『2・3・5で割れないか？』を3秒チェック！" },
@@ -319,6 +321,8 @@
         if (st && !Array.isArray(st.studyLogs)) st.studyLogs = [];
       });
       if (!parsed.settings) parsed.settings = {};
+      parsed.settings.showDemoLogin = Boolean(parsed.settings.showDemoLogin);
+      parsed.settings.showIfThenCard = Boolean(parsed.settings.showIfThenCard);
       if (!parsed.settings.mistakeTags) parsed.settings.mistakeTags = initial.settings.mistakeTags;
       if (!parsed.settings.rewards) parsed.settings.rewards = initial.settings.rewards;
       // HTML側の最新外部アプリURLを常に自動維持
@@ -636,14 +640,20 @@
       if (getDaysDiff(student.lastActiveDate, today) > 1) { student.streakCount = 0; saveDatabase(); }
       appState.currentStudentId = studentId;
       appState.studentTab = options.keepTab ? appState.studentTab : 'home';
-      try { sessionStorage.setItem(SESSION_STUDENT_KEY, studentId); } catch (e) {}
+      try {
+        sessionStorage.setItem(SESSION_STUDENT_KEY, studentId);
+        localStorage.setItem(LAST_STUDENT_KEY, studentId);
+      } catch (e) {}
       appState.fenitanSpeech = student.lastActiveDate === today ? `おかえり ${student.name}さん！今日もバッチリ記録できてるね🔥` : `こんにちは ${student.name}さん！まずは「今日の1分クエスト」から始めよう！`;
       const celebrated = consumePendingQuestCelebration(studentId);
       if (!celebrated) render();
     }
     function logout() {
       appState.currentStudentId = null;
-      try { sessionStorage.removeItem(SESSION_STUDENT_KEY); } catch (e) {}
+      try {
+        sessionStorage.removeItem(SESSION_STUDENT_KEY);
+        localStorage.removeItem(LAST_STUDENT_KEY);
+      } catch (e) {}
       try {
         const url = new URL(window.location.href);
         if (url.searchParams.has('studentId')) {
@@ -741,7 +751,8 @@
     }
 
     function renderLoginView() {
-      const studentsList = Object.values(db.students).sort((a,b) => (a.grade + a.seatNumber).localeCompare(b.grade + b.seatNumber));
+      const studentsList = Object.values(db.students || {}).sort((a,b) => (a.grade + a.seatNumber).localeCompare(b.grade + b.seatNumber));
+      const showDemoLogin = Boolean(db.settings?.showDemoLogin);
       return `
         <div class="flex-1 flex flex-col justify-between p-5 bg-gradient-to-b from-orange-50 via-phoenix-cream to-amber-50/40">
           <div class="pt-4 text-center">
@@ -753,28 +764,38 @@
 
           <div class="space-y-3 my-4">
             <div class="bg-white rounded-3xl p-5 shadow-md border border-orange-100">
-              <div class="grid grid-cols-2 gap-2 mb-3">
-                <div>
-                  <label class="block text-[11px] font-bold text-slate-500 mb-1">生徒選択</label>
-                  <select id="login-student-id" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-bold">${studentsList.map(s => `<option value="${s.id}">${escapeHtml(s.name)}（${escapeHtml(s.grade)}・${escapeHtml(s.seatNumber)}番）</option>`).join('')}</select>
+              ${studentsList.length > 0 ? `
+                <div class="grid grid-cols-2 gap-2 mb-3">
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-500 mb-1">生徒選択</label>
+                    <select id="login-student-id" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-bold">${studentsList.map(s => `<option value="${s.id}">${escapeHtml(s.name)}（${escapeHtml(s.grade)}・${escapeHtml(s.seatNumber)}番）</option>`).join('')}</select>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-500 mb-1">4桁PINコード</label>
+                    <input id="login-student-pin" type="password" inputmode="numeric" maxlength="4" placeholder="1234" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-num font-bold tracking-widest">
+                  </div>
                 </div>
-                <div>
-                  <label class="block text-[11px] font-bold text-slate-500 mb-1">4桁PINコード</label>
-                  <input id="login-student-pin" type="password" inputmode="numeric" maxlength="4" placeholder="1234" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-num font-bold tracking-widest">
+                <button onclick="loginAsStudent(document.getElementById('login-student-id').value, document.getElementById('login-student-pin').value.trim())" class="w-full btn-press bg-gradient-to-r from-phoenix-orange to-phoenix-amber text-white font-bold py-3 rounded-2xl shadow-md text-sm">ログインする →</button>
+                ${showDemoLogin ? `
+                  <div class="mt-4 pt-3 border-t border-dashed border-slate-200">
+                    <p class="text-[11px] font-bold text-slate-400 text-center mb-2">▼ 体験用ワンタップログイン</p>
+                    <div class="grid grid-cols-2 gap-2">
+                      ${studentsList.slice(0, 4).map(s => `
+                        <button onclick="loginAsStudent('${s.id}')" class="btn-press bg-orange-50 border border-orange-200 rounded-xl p-2.5 text-left flex justify-between items-center">
+                          <div><div class="text-xs font-black text-phoenix-navy">${escapeHtml(s.name)} <span class="text-[10px] text-phoenix-orange">${escapeHtml(s.grade)}</span></div><div class="text-[10px] text-slate-500 font-num">${s.seatNumber}番 / ${s.points}pt</div></div>
+                          <i class="fa-solid fa-chevron-right text-phoenix-orange text-xs"></i>
+                        </button>
+                      `).join('')}
+                    </div>
+                  </div>
+                ` : ''}
+              ` : `
+                <div class="text-center py-4 space-y-1.5">
+                  <i class="fa-solid fa-user-clock text-2xl text-orange-300"></i>
+                  <div class="text-sm font-black text-phoenix-navy">生徒の登録を待っています</div>
+                  <p class="text-xs text-slate-500">先生が講師アプリから生徒を登録すると、ここからログインできるようになります。</p>
                 </div>
-              </div>
-              <button onclick="loginAsStudent(document.getElementById('login-student-id').value, document.getElementById('login-student-pin').value.trim())" class="w-full btn-press bg-gradient-to-r from-phoenix-orange to-phoenix-amber text-white font-bold py-3 rounded-2xl shadow-md text-sm">ログインする →</button>
-              <div class="mt-4 pt-3 border-t border-dashed border-slate-200">
-                <p class="text-[11px] font-bold text-slate-400 text-center mb-2">▼ 体験用ワンタップログイン</p>
-                <div class="grid grid-cols-2 gap-2">
-                  ${studentsList.slice(0, 4).map(s => `
-                    <button onclick="loginAsStudent('${s.id}')" class="btn-press bg-orange-50 border border-orange-200 rounded-xl p-2.5 text-left flex justify-between items-center">
-                      <div><div class="text-xs font-black text-phoenix-navy">${escapeHtml(s.name)} <span class="text-[10px] text-phoenix-orange">${escapeHtml(s.grade)}</span></div><div class="text-[10px] text-slate-500 font-num">${s.seatNumber}番 / ${s.points}pt</div></div>
-                      <i class="fa-solid fa-chevron-right text-phoenix-orange text-xs"></i>
-                    </button>
-                  `).join('')}
-                </div>
-              </div>
+              `}
             </div>
 
             <!-- ログイン前のホーム画面・デスクトップ追加ボタン -->
@@ -889,10 +910,13 @@
 
         <!-- 今日の1分クエスト -->
         <section class="bg-white rounded-3xl p-4 shadow-xs border border-orange-100">
-          <div class="flex justify-between items-center mb-2.5">
+          <div class="flex justify-between items-center mb-1.5">
             <h2 class="text-sm font-black text-phoenix-navy"><i class="fa-solid fa-rocket text-phoenix-orange mr-1"></i>今日の1分クエスト</h2>
             <span class="text-[11px] font-bold text-phoenix-orange bg-orange-50 px-2.5 py-0.5 rounded-full">毎日 +10pt</span>
           </div>
+          <p class="text-[11px] font-bold text-slate-500 mb-3 leading-relaxed">
+            下の学習アプリ（計算・漢字・英単語）をどれか<strong class="text-phoenix-orange">1セット完走すると自動で達成＆行動ポイント +10pt</strong>になります！（1日1回）
+          </p>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-3">
             ${db.settings.externalApps.map(app => `
               <a href="${escapeHtml(buildExternalAppUrl(app.url, student.id))}" class="btn-press flex sm:flex-col items-center sm:items-start gap-2 bg-slate-50 border border-slate-200 rounded-2xl p-2.5">
@@ -901,25 +925,27 @@
               </a>
             `).join('')}
           </div>
-          <button onclick="completeDailyQuest()" class="w-full btn-press py-3.5 rounded-2xl font-black text-sm ${isLoggedToday ? 'bg-emerald-50 text-emerald-700 border-2 border-emerald-200' : 'bg-gradient-to-r from-phoenix-orange to-phoenix-amber text-white shadow-md'}">
-            ${isLoggedToday ? '✓ 今日の1分クエスト達成済み！' : '⚡ 今日の1分クエスト完了！（+10pt）'}
+          <button onclick="completeDailyQuest()" class="w-full btn-press py-3 rounded-2xl font-black text-xs ${isLoggedToday ? 'bg-emerald-50 text-emerald-700 border-2 border-emerald-200' : 'bg-orange-50 text-phoenix-orange border border-orange-200 hover:bg-orange-100'}">
+            ${isLoggedToday ? '✓ 今日の1分クエスト達成済み！（+10pt 獲得済）' : '📝 紙のプリント等で1分勉強した（手動で達成を記録 +10pt）'}
           </button>
         </section>
 
-        <!-- If-Then作戦カード -->
-        <section class="bg-white rounded-3xl p-4 shadow-xs border-2 border-amber-200">
-          <div class="flex justify-between items-center mb-2">
-            <span class="text-xs font-black text-amber-700 bg-amber-100 px-3 py-1 rounded-full">マイ If-Then作戦カード</span>
-            <button onclick="openEditIfThenModal('${student.id}')" class="text-xs font-bold text-slate-400">編集</button>
-          </div>
-          <div class="bg-amber-50/70 rounded-2xl p-3 mb-3 border border-amber-100 text-sm font-black">
-            <div class="text-phoenix-navy mb-1"><span class="bg-phoenix-navy text-white text-[10px] px-1.5 py-0.5 rounded mr-1.5">IF</span>${escapeHtml(student.ifThenRule.trigger)}</div>
-            <div class="text-phoenix-orange"><span class="bg-phoenix-orange text-white text-[10px] px-1.5 py-0.5 rounded mr-1.5">THEN</span>${escapeHtml(student.ifThenRule.action)}</div>
-          </div>
-          <button onclick="triggerIfThenAction()" class="w-full btn-press py-3 rounded-2xl font-black text-sm ${isIfThenToday ? 'bg-slate-100 text-slate-500' : 'bg-phoenix-navy text-white shadow-md'}">
-            ${isIfThenToday ? `✓ 本日の作戦発動済み！（今週 ${student.weeklyIfThenCount || 1}回）` : '✊ 作戦発動！（+10pt）'}
-          </button>
-        </section>
+        ${db.settings?.showIfThenCard ? `
+          <!-- If-Then作戦カード -->
+          <section class="bg-white rounded-3xl p-4 shadow-xs border-2 border-amber-200">
+            <div class="flex justify-between items-center mb-2">
+              <span class="text-xs font-black text-amber-700 bg-amber-100 px-3 py-1 rounded-full">マイ If-Then作戦カード</span>
+              <button onclick="openEditIfThenModal('${student.id}')" class="text-xs font-bold text-slate-400">編集</button>
+            </div>
+            <div class="bg-amber-50/70 rounded-2xl p-3 mb-3 border border-amber-100 text-sm font-black">
+              <div class="text-phoenix-navy mb-1"><span class="bg-phoenix-navy text-white text-[10px] px-1.5 py-0.5 rounded mr-1.5">IF</span>${escapeHtml(student.ifThenRule.trigger)}</div>
+              <div class="text-phoenix-orange"><span class="bg-phoenix-orange text-white text-[10px] px-1.5 py-0.5 rounded mr-1.5">THEN</span>${escapeHtml(student.ifThenRule.action)}</div>
+            </div>
+            <button onclick="triggerIfThenAction()" class="w-full btn-press py-3 rounded-2xl font-black text-sm ${isIfThenToday ? 'bg-slate-100 text-slate-500' : 'bg-phoenix-navy text-white shadow-md'}">
+              ${isIfThenToday ? `✓ 本日の作戦発動済み！（今週 ${student.weeklyIfThenCount || 1}回）` : '✊ 作戦発動！（+10pt）'}
+            </button>
+          </section>
+        ` : ''}
 
         <!-- 保護者確認サマリー ＆ 欠席連絡 -->
         <section class="bg-slate-800 text-white rounded-3xl p-4 shadow-sm space-y-3">
@@ -1223,6 +1249,16 @@
           if (fromSession) {
             if (!candidateId) candidateId = fromSession;
             if (db.students[fromSession]) restoredId = fromSession;
+          }
+        } catch (e) {}
+      }
+
+      if (!restoredId) {
+        try {
+          const fromLocal = (localStorage.getItem(LAST_STUDENT_KEY) || '').trim();
+          if (fromLocal) {
+            if (!candidateId) candidateId = fromLocal;
+            if (db.students[fromLocal]) restoredId = fromLocal;
           }
         } catch (e) {}
       }

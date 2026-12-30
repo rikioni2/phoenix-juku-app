@@ -123,6 +123,8 @@
           fenitanImagePath: "fenitan01.png",
           fenitanCustomDataUrl: "",
           notifyWebhookUrl: "",
+          showDemoLogin: false,
+          showIfThenCard: false,
           mistakeTags: [
             { id: "m1", label: "符号ミス", tip: "マイナス（－）を見たら、カッコをつけるか赤丸で囲んでから計算しよう！" },
             { id: "m2", label: "約分・通分忘れ", tip: "分数の答えを出したら、最後に『2・3・5で割れないか？』を3秒チェック！" },
@@ -312,6 +314,8 @@
       });
       if (!parsed.settings) parsed.settings = {};
       if (parsed.settings.notifyWebhookUrl === undefined) parsed.settings.notifyWebhookUrl = "";
+      parsed.settings.showDemoLogin = Boolean(parsed.settings.showDemoLogin);
+      parsed.settings.showIfThenCard = Boolean(parsed.settings.showIfThenCard);
       if (!parsed.settings.mistakeTags) parsed.settings.mistakeTags = initial.settings.mistakeTags;
       if (!parsed.settings.rewards) parsed.settings.rewards = initial.settings.rewards;
       // HTML側の最新外部アプリURLを常に維持
@@ -1042,7 +1046,7 @@ ${g.template === 'B' ? '※計算テスト型です。左側の途中式では�
         { id: "homework", label: "② 宿題チェック", icon: "fa-list-check" },
         { id: "absences", label: "③ 欠席・遅刻連絡", icon: "fa-envelope-open-text", badge: unconfirmedAbsCount },
         { id: "feedback", label: "④ 1分クエスト習慣＆30秒評価", icon: "fa-bolt" },
-        { id: "print_manage", label: "⑤ 印刷テンプレ＆管理", icon: "fa-print" }
+        { id: "print_manage", label: "⑤ 設定・生徒管理・印刷", icon: "fa-sliders" }
       ];
 
       let bodyHtml = "";
@@ -1840,12 +1844,147 @@ ${g.template === 'B' ? '※計算テスト型です。左側の途中式では�
       `);
     }
 
+    function toggleAppSettingFlag(key) {
+      if (!db.settings) db.settings = {};
+      db.settings[key] = !Boolean(db.settings[key]);
+      saveDatabase();
+      const labels = {
+        showDemoLogin: "体験用ワンタップログイン表示",
+        showIfThenCard: "マイ If-Then作戦カード表示"
+      };
+      showToast(`${labels[key] || key}を ${db.settings[key] ? 'ON' : 'OFF'} にしました（クラウド同期済）`, "bonus");
+      render();
+    }
+
+    function openProductionResetModal() {
+      const studentCount = Object.keys(db.students || {}).length;
+      const hwCount = (db.homeworks || []).length;
+      const absCount = (db.absences || []).length;
+      openModal(`
+        <div id="production-reset-modal" class="space-y-4">
+          <div class="flex items-start justify-between gap-2 pb-3 border-b border-rose-100">
+            <div class="flex items-center gap-2 text-rose-700">
+              <div class="w-9 h-9 rounded-xl bg-rose-100 flex items-center justify-center shrink-0">
+                <i class="fa-solid fa-triangle-exclamation text-base"></i>
+              </div>
+              <div>
+                <h3 class="text-base font-black">本番スタート用データ初期化</h3>
+                <p class="text-[11px] font-bold text-rose-500">この操作は取り消せません</p>
+              </div>
+            </div>
+            <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center shrink-0"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+
+          <div class="bg-rose-50 border border-rose-200 rounded-2xl p-3.5 text-xs space-y-2">
+            <div class="font-black text-rose-800">削除されるデータ（localStorage ＆ Firestore）</div>
+            <ul class="list-disc pl-5 text-rose-900 font-bold space-y-0.5">
+              <li>生徒一覧・ポイント・履歴・小テスト結果（現在 ${studentCount}名）</li>
+              <li>宿題一覧・提出記録（現在 ${hwCount}件）</li>
+              <li>欠席・遅刻・早退連絡履歴（現在 ${absCount}件）</li>
+            </ul>
+          </div>
+
+          <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 text-xs space-y-1">
+            <div class="font-black text-emerald-800">維持される設定</div>
+            <p class="text-emerald-900 font-bold">表示設定・通知Webhook URL・ミス図鑑タグ・ごほうび一覧・外部学習アプリURL・Gemini APIキーはそのまま維持されます。</p>
+          </div>
+
+          <div>
+            <label class="block text-xs font-black text-phoenix-navy mb-1.5">
+              誤操作防止のため、下に <span class="bg-rose-100 text-rose-700 px-1.5 py-0.5 rounded font-black">初期化</span> と入力してください
+            </label>
+            <input id="reset-confirm-input" type="text" placeholder="初期化"
+                   oninput="const ok = this.value.trim() === '初期化'; const btn = document.getElementById('reset-exec-btn'); btn.disabled = !ok; btn.className = ok ? 'flex-1 btn-press py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-black text-xs' : 'flex-1 py-2.5 rounded-xl bg-slate-200 text-slate-400 font-black text-xs cursor-not-allowed';"
+                   class="w-full bg-slate-50 border-2 border-slate-200 focus:border-rose-400 outline-none rounded-xl px-3 py-2.5 text-sm font-black">
+          </div>
+
+          <div class="flex gap-2">
+            <button id="reset-exec-btn" disabled onclick="executeProductionReset()" class="flex-1 py-2.5 rounded-xl bg-slate-200 text-slate-400 font-black text-xs cursor-not-allowed">
+              削除して本番を開始する
+            </button>
+            <button onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-black text-xs">キャンセル</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function executeProductionReset() {
+      const inputEl = document.getElementById('reset-confirm-input');
+      if (!inputEl || inputEl.value.trim() !== '初期化') {
+        showToast("確認のため「初期化」と入力してください", "error");
+        return;
+      }
+      db.students = {};
+      db.homeworks = [];
+      db.absences = [];
+      state.homework.selectedHwId = "";
+      state.feedback.studentId = "";
+      state.grading.results = [];
+      saveDatabase();
+      closeModal();
+      showToast("テスト・ダミーデータをすべて初期化しました！新規生徒を登録して本番を開始できます。", "bonus");
+      render();
+    }
+
     /**
-     * TAB 5: 印刷テンプレ＆生徒管理
+     * TAB 5: 設定・生徒管理・印刷テンプレ
      */
     function renderPrintManageTab() {
+      const showDemo = Boolean(db.settings?.showDemoLogin);
+      const showIfThen = Boolean(db.settings?.showIfThenCard);
       return `
         <div class="space-y-6">
+          <!-- 生徒・保護者アプリ表示設定 ＆ 本番初期化 -->
+          <div class="no-print grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <section class="bg-white rounded-3xl p-5 border border-slate-200 shadow-xs space-y-3.5">
+              <div class="flex items-center justify-between">
+                <h2 class="text-sm font-black text-phoenix-navy flex items-center gap-1.5">
+                  <i class="fa-solid fa-sliders text-phoenix-orange"></i> 生徒・保護者アプリ表示設定
+                </h2>
+                <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">Firestore即時同期</span>
+              </div>
+
+              <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                  <div class="text-xs font-black text-phoenix-navy">体験用ワンタップログインを表示する</div>
+                  <div class="text-[11px] font-bold text-slate-500 mt-0.5">OFF（本番推奨）：生徒選択＋4桁PIN入力のみ表示</div>
+                </div>
+                <button type="button" data-toggle-setting="showDemoLogin" onclick="toggleAppSettingFlag('showDemoLogin')"
+                        class="btn-press shrink-0 px-3.5 py-1.5 rounded-full text-xs font-black transition ${showDemo ? 'bg-phoenix-orange text-white shadow-xs' : 'bg-slate-200 text-slate-600'}">
+                  ${showDemo ? 'ON' : 'OFF'}
+                </button>
+              </div>
+
+              <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                  <div class="text-xs font-black text-phoenix-navy">「マイ If-Then作戦カード」を表示する</div>
+                  <div class="text-[11px] font-bold text-slate-500 mt-0.5">OFF（スリム表示）：ホーム画面を1分クエスト中心に整理</div>
+                </div>
+                <button type="button" data-toggle-setting="showIfThenCard" onclick="toggleAppSettingFlag('showIfThenCard')"
+                        class="btn-press shrink-0 px-3.5 py-1.5 rounded-full text-xs font-black transition ${showIfThen ? 'bg-phoenix-orange text-white shadow-xs' : 'bg-slate-200 text-slate-600'}">
+                  ${showIfThen ? 'ON' : 'OFF'}
+                </button>
+              </div>
+            </section>
+
+            <section class="bg-white rounded-3xl p-5 border-2 border-rose-200 shadow-xs flex flex-col justify-between gap-3">
+              <div>
+                <h2 class="text-sm font-black text-rose-700 flex items-center gap-1.5">
+                  <i class="fa-solid fa-rocket text-rose-600"></i> 本番運用スタート（データ初期化）
+                </h2>
+                <p class="text-xs text-slate-600 font-bold mt-2 leading-relaxed">
+                  体験・テスト用のダミー生徒・宿題・欠席連絡をすべて削除し、空の状態から本番運用を開始します。<br>
+                  <span class="text-emerald-700">※ 設定・ミス図鑑タグ・ごほうび・学習アプリURLは維持されます。</span>
+                </p>
+              </div>
+              <button type="button" id="btn-open-production-reset" onclick="openProductionResetModal()"
+                      class="w-full btn-press py-3 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-black text-xs shadow-sm flex items-center justify-center gap-2">
+                <i class="fa-solid fa-trash-can"></i>
+                <span>テスト・ダミーデータをすべて削除して本番を開始する</span>
+              </button>
+            </section>
+          </div>
+
           <div class="no-print grid grid-cols-1 lg:grid-cols-2 gap-5">
             <section class="bg-white rounded-3xl p-5 border border-slate-200 shadow-xs space-y-3">
               <h2 class="text-sm font-black text-phoenix-navy">新規生徒登録（学年・番号・PIN）</h2>
