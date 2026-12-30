@@ -9,6 +9,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="./firebase-sync.js"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -282,24 +285,40 @@
       };
     }
 
+    function normalizeDatabase(parsed) {
+      const initial = createInitialDatabase();
+      if (!parsed || typeof parsed !== 'object') return initial;
+      if (!parsed.absences) parsed.absences = [];
+      if (!parsed.homeworks) parsed.homeworks = [];
+      if (!parsed.students) parsed.students = initial.students;
+      if (!parsed.settings) parsed.settings = {};
+      if (parsed.settings.notifyWebhookUrl === undefined) parsed.settings.notifyWebhookUrl = "";
+      if (!parsed.settings.mistakeTags) parsed.settings.mistakeTags = initial.settings.mistakeTags;
+      if (!parsed.settings.rewards) parsed.settings.rewards = initial.settings.rewards;
+      // HTML側の最新外部アプリURLを常に維持
+      parsed.settings.externalApps = initial.settings.externalApps;
+      return parsed;
+    }
+
     function loadDatabase() {
       try {
         const raw = localStorage.getItem(SHARED_DB_KEY);
         if (raw) {
-          const parsed = JSON.parse(raw);
-          if (!parsed.absences) parsed.absences = [];
-          if (!parsed.settings) parsed.settings = {};
-          if (parsed.settings.notifyWebhookUrl === undefined) parsed.settings.notifyWebhookUrl = "";
+          const parsed = normalizeDatabase(JSON.parse(raw));
+          saveDatabase(parsed, { syncRemote: false });
           return parsed;
         }
       } catch (e) { console.error(e); }
       const initial = createInitialDatabase();
-      saveDatabase(initial);
+      saveDatabase(initial, { syncRemote: false });
       return initial;
     }
 
-    function saveDatabase(data = db) {
+    function saveDatabase(data = db, options = {}) {
       try { localStorage.setItem(SHARED_DB_KEY, JSON.stringify(data)); } catch (e) { console.error(e); }
+      if (options.syncRemote !== false && window.PhoenixFirebaseSync) {
+        window.PhoenixFirebaseSync.pushDatabase(data);
+      }
     }
 
     function loadSecrets() {
@@ -354,6 +373,7 @@
     let state = {
       tab: "grading", // 'grading' | 'homework' | 'absences' | 'feedback' | 'print_manage'
       absenceFilter: "unconfirmed", // 'unconfirmed' | 'today' | 'all'
+      syncStatus: "local",
       grading: {
         template: "B",
         title: `${getTodayStr(0).slice(5).replace('-', '/')} 計算小テスト`,
@@ -1024,8 +1044,8 @@ ${g.template === 'B' ? '※計算テスト型です。左側の途中式では�
             <button onclick="openNotifySettingsModal()" class="btn-press ${db.settings.notifyWebhookUrl ? 'bg-emerald-700 hover:bg-emerald-600' : 'bg-slate-700 hover:bg-slate-600'} text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-1.5">
               <i class="fa-solid fa-paper-plane text-amber-300"></i> <span>${db.settings.notifyWebhookUrl ? '通知ON' : 'LINE/メール通知'}</span>
             </button>
-            <button onclick="openSyncJsonModal()" class="btn-press bg-slate-700 hover:bg-slate-600 text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-1.5">
-              <i class="fa-solid fa-database text-sky-300"></i> <span>同期</span>
+            <button onclick="openSyncJsonModal()" class="btn-press ${state.syncStatus === 'online' ? 'bg-emerald-700 hover:bg-emerald-600' : state.syncStatus === 'connecting' ? 'bg-amber-600 hover:bg-amber-500' : 'bg-slate-700 hover:bg-slate-600'} text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-1.5">
+              <i class="fa-solid ${state.syncStatus === 'online' ? 'fa-cloud text-emerald-200' : 'fa-database text-sky-300'}"></i> <span>${state.syncStatus === 'online' ? 'クラウド同期ON' : state.syncStatus === 'connecting' ? '同期接続中...' : 'ローカル同期'}</span>
             </button>
             <button onclick="openApiSettingsModal()" class="btn-press ${secrets.apiKey ? 'bg-emerald-600' : 'bg-phoenix-orange'} text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-1.5">
               <i class="fa-solid fa-key"></i> <span>${secrets.apiKey ? 'API済' : 'API設定'}</span>
@@ -1525,7 +1545,42 @@ ${g.template === 'B' ? '※計算テスト型です。左側の途中式では�
       `;
     }
 
-    window.addEventListener('DOMContentLoaded', () => render());
+    function startTeacherRealtimeSync() {
+      if (!window.PhoenixFirebaseSync) return;
+      window.PhoenixFirebaseSync.startSync({
+        getLocalData: () => db,
+        normalizeData: (remoteData) => normalizeDatabase(remoteData),
+        onStatusChange: (status) => {
+          state.syncStatus = status;
+          render();
+        },
+        onRemoteUpdate: (remoteDb, meta) => {
+          const prevUnconfirmed = (db.absences || []).filter(a => !a.confirmed).length;
+          db = remoteDb;
+          if (!db.absences) db.absences = [];
+          if (!state.homework.selectedHwId && db.homeworks?.length > 0) {
+            state.homework.selectedHwId = db.homeworks[0].id;
+          }
+          if (!state.feedback.studentId && Object.keys(db.students || {}).length > 0) {
+            state.feedback.studentId = Object.keys(db.students)[0];
+          }
+          const nowUnconfirmed = db.absences.filter(a => !a.confirmed).length;
+          if (!meta.isInitial && !meta.isLocalEcho) {
+            if (nowUnconfirmed > prevUnconfirmed) {
+              showToast(`新しい欠席・遅刻連絡が届きました！（未確認 ${nowUnconfirmed}件）`, "bonus");
+            } else {
+              showToast("他端末の更新をリアルタイム反映しました！", "info");
+            }
+          }
+          render();
+        }
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      render();
+      startTeacherRealtimeSync();
+    });
   </script>
 </body>
 </html>

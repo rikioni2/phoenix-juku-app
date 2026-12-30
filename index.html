@@ -16,6 +16,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="./firebase-sync.js"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -158,6 +161,25 @@
      * =========================================================================
      */
     const SHARED_DB_KEY = 'phoenix_juku_shared_db_v2';
+    const SESSION_STUDENT_KEY = 'phoenix_current_student_id';
+    const PENDING_CELEBRATION_KEY = 'phoenix_pending_quest_celebration';
+
+    function buildExternalAppUrl(baseUrl, studentId) {
+      if (!baseUrl) return '#';
+      const hashIdx = baseUrl.indexOf('#');
+      const hash = hashIdx >= 0 ? baseUrl.slice(hashIdx) : '';
+      const withoutHash = hashIdx >= 0 ? baseUrl.slice(0, hashIdx) : baseUrl;
+      const qIdx = withoutHash.indexOf('?');
+      const pathPart = qIdx >= 0 ? withoutHash.slice(0, qIdx) : withoutHash;
+      const existing = new URLSearchParams(qIdx >= 0 ? withoutHash.slice(qIdx + 1) : '');
+      const ordered = new URLSearchParams();
+      if (studentId) ordered.set('studentId', studentId);
+      existing.forEach((v, k) => {
+        if (k !== 'studentId') ordered.set(k, v);
+      });
+      const qs = ordered.toString();
+      return qs ? `${pathPart}?${qs}${hash}` : `${pathPart}${hash}`;
+    }
 
     function getTodayStr(offsetDays = 0) {
       const d = new Date();
@@ -272,26 +294,39 @@
       };
     }
 
+    function normalizeDatabase(parsed) {
+      const initial = createInitialDatabase();
+      if (!parsed || typeof parsed !== 'object') return initial;
+      if (!parsed.absences) parsed.absences = [];
+      if (!parsed.homeworks) parsed.homeworks = [];
+      if (!parsed.students) parsed.students = initial.students;
+      if (!parsed.settings) parsed.settings = {};
+      if (!parsed.settings.mistakeTags) parsed.settings.mistakeTags = initial.settings.mistakeTags;
+      if (!parsed.settings.rewards) parsed.settings.rewards = initial.settings.rewards;
+      // HTML側の最新外部アプリURLを常に自動維持
+      parsed.settings.externalApps = initial.settings.externalApps;
+      return parsed;
+    }
+
     function loadDatabase() {
       const initial = createInitialDatabase();
       try {
         const raw = localStorage.getItem(SHARED_DB_KEY);
         if (raw) {
-          const parsed = JSON.parse(raw);
-          if (!parsed.absences) parsed.absences = [];
-          if (!parsed.settings) parsed.settings = {};
-          // HTML側の最新外部アプリURLを常に自動反映
-          parsed.settings.externalApps = initial.settings.externalApps;
-          saveDatabase(parsed);
+          const parsed = normalizeDatabase(JSON.parse(raw));
+          saveDatabase(parsed, { syncRemote: false });
           return parsed;
         }
       } catch (e) {}
-      saveDatabase(initial);
+      saveDatabase(initial, { syncRemote: false });
       return initial;
     }
 
-    function saveDatabase(data = db) {
+    function saveDatabase(data = db, options = {}) {
       try { localStorage.setItem(SHARED_DB_KEY, JSON.stringify(data)); } catch (e) {}
+      if (options.syncRemote !== false && window.PhoenixFirebaseSync) {
+        window.PhoenixFirebaseSync.pushDatabase(data);
+      }
     }
 
     let db = loadDatabase();
@@ -300,15 +335,90 @@
       studentTab: 'home',
       reportSubTab: 'feedback',
       fenitanSpeech: "",
-      fenitanJumping: false
+      fenitanJumping: false,
+      syncStatus: 'local',
+      pendingRestoreStudentId: null
     };
+
+    function consumePendingQuestCelebration(studentId) {
+      if (!studentId) return false;
+      try {
+        const raw = sessionStorage.getItem(PENDING_CELEBRATION_KEY);
+        if (!raw) return false;
+        const payload = JSON.parse(raw);
+        if (!payload || payload.studentId !== studentId) return false;
+        sessionStorage.removeItem(PENDING_CELEBRATION_KEY);
+        if (payload.date !== getTodayStr(0)) return false;
+
+        const appLabel = payload.appName ? `${payload.appName}クリア！` : '';
+        const bonusNote = payload.bonusEarned > 0 ? `（${payload.streakCount}日連続ボーナス込）` : '';
+        const speech = `${appLabel}${payload.streakCount}日連続達成！+${payload.earned}pt獲得したよ！🔥`;
+        appState.fenitanSpeech = speech;
+        appState.fenitanJumping = true;
+        render();
+        triggerConfetti();
+        showToast(`今日の1分クエスト達成！+${payload.earned}pt${bonusNote}`, "bonus");
+        setTimeout(() => { appState.fenitanJumping = false; render(); }, 750);
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function syncFromSharedDb(options = {}) {
+      db = loadDatabase();
+      if (!db.absences) db.absences = [];
+      if (appState.currentStudentId) {
+        const student = db.students[appState.currentStudentId];
+        if (!student) {
+          logout();
+          return;
+        }
+        const celebrated = consumePendingQuestCelebration(appState.currentStudentId);
+        if (!celebrated) {
+          const today = getTodayStr(0);
+          if (student.lastActiveDate === today && appState.fenitanSpeech.includes("まずは「今日の1分クエスト」")) {
+            appState.fenitanSpeech = `おかえり ${student.name}さん！今日もバッチリ記録できてるね🔥`;
+          }
+          if (options.toastMessage) showToast(options.toastMessage, options.toastType || "info");
+          render();
+        }
+      } else {
+        if (options.toastMessage) showToast(options.toastMessage, options.toastType || "info");
+        render();
+      }
+    }
 
     window.addEventListener('storage', (e) => {
       if (e.key === SHARED_DB_KEY && e.newValue) {
+        const prevStudent = appState.currentStudentId ? db.students?.[appState.currentStudentId] : null;
+        const prevDate = prevStudent?.lastActiveDate;
+        const prevPoints = prevStudent?.points;
         db = JSON.parse(e.newValue);
         if (!db.absences) db.absences = [];
-        showToast("先生からの最新データを受信しました！", "info");
-        render();
+        const nextStudent = appState.currentStudentId ? db.students?.[appState.currentStudentId] : null;
+        const today = getTodayStr(0);
+        if (nextStudent && prevDate !== today && nextStudent.lastActiveDate === today) {
+          const delta = Math.max(10, (nextStudent.points || 0) - (prevPoints || 0));
+          triggerConfetti();
+          triggerFenitanReaction(`やったー！${nextStudent.streakCount}日連続達成！+${delta}pt！🔥`);
+          showToast(`今日の1分クエスト達成！+${delta}pt！`, "bonus");
+        } else {
+          showToast("最新データを反映しました！", "info");
+          render();
+        }
+      }
+    });
+
+    window.addEventListener('pageshow', (e) => {
+      if (e.persisted || appState.currentStudentId) {
+        syncFromSharedDb();
+      }
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && appState.currentStudentId) {
+        syncFromSharedDb();
       }
     });
 
@@ -474,18 +584,32 @@
      * ログイン・行動ポイントロジック
      * =========================================================================
      */
-    function loginAsStudent(studentId, pinInput = null) {
+    function loginAsStudent(studentId, pinInput = null, options = {}) {
       db = loadDatabase();
       const student = db.students[studentId];
       if (!student) { showToast("生徒が見つかりません", "error"); return; }
       if (pinInput !== null && student.pin !== pinInput) { showToast("4桁のPINコードが違います", "error"); return; }
       const today = getTodayStr(0);
       if (getDaysDiff(student.lastActiveDate, today) > 1) { student.streakCount = 0; saveDatabase(); }
-      appState.currentStudentId = studentId; appState.studentTab = 'home';
+      appState.currentStudentId = studentId;
+      appState.studentTab = options.keepTab ? appState.studentTab : 'home';
+      try { sessionStorage.setItem(SESSION_STUDENT_KEY, studentId); } catch (e) {}
       appState.fenitanSpeech = student.lastActiveDate === today ? `おかえり ${student.name}さん！今日もバッチリ記録できてるね🔥` : `こんにちは ${student.name}さん！まずは「今日の1分クエスト」から始めよう！`;
+      const celebrated = consumePendingQuestCelebration(studentId);
+      if (!celebrated) render();
+    }
+    function logout() {
+      appState.currentStudentId = null;
+      try { sessionStorage.removeItem(SESSION_STUDENT_KEY); } catch (e) {}
+      try {
+        const url = new URL(window.location.href);
+        if (url.searchParams.has('studentId')) {
+          url.searchParams.delete('studentId');
+          window.history.replaceState({}, '', url.pathname + (url.search ? url.search : '') + url.hash);
+        }
+      } catch (e) {}
       render();
     }
-    function logout() { appState.currentStudentId = null; render(); }
 
     function completeDailyQuest() {
       const student = db.students[appState.currentStudentId];
@@ -562,6 +686,17 @@
       `;
     }
 
+    function renderSyncStatusBadge() {
+      const s = appState.syncStatus;
+      if (s === 'online') {
+        return `<span class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>同期済</span>`;
+      }
+      if (s === 'connecting') {
+        return `<span class="inline-flex items-center gap-1 text-[10px] font-bold text-amber-600"><span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>同期中</span>`;
+      }
+      return `<span class="inline-flex items-center gap-1 text-[10px] font-bold text-slate-400"><span class="w-1.5 h-1.5 rounded-full bg-slate-300"></span>ローカル</span>`;
+    }
+
     function renderLoginView() {
       const studentsList = Object.values(db.students).sort((a,b) => (a.grade + a.seatNumber).localeCompare(b.grade + b.seatNumber));
       return `
@@ -603,7 +738,8 @@
             ${renderInstallCardButton()}
           </div>
 
-          <div class="text-center pb-2 text-[11px] text-slate-400 font-bold">
+          <div class="text-center pb-2 text-[11px] text-slate-400 font-bold flex items-center justify-center gap-3">
+            ${renderSyncStatusBadge()}
             <button onclick="openManualSyncModal()" class="hover:text-phoenix-orange"><i class="fa-solid fa-rotate mr-1"></i>先生データ手動同期</button>
           </div>
         </div>
@@ -638,7 +774,7 @@
                 <span class="font-black text-sm text-phoenix-navy truncate">${escapeHtml(student.name)}</span>
                 <span class="text-[10px] font-bold bg-orange-100 text-phoenix-orange px-1.5 py-0.5 rounded-full shrink-0">${escapeHtml(student.grade)}・${escapeHtml(student.seatNumber)}</span>
               </div>
-              <div class="text-[10px] text-slate-400 font-bold">学び場フェニックス</div>
+              <div class="text-[10px] text-slate-400 font-bold flex items-center gap-1.5"><span>学び場フェニックス</span>${renderSyncStatusBadge()}</div>
             </div>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
@@ -717,7 +853,7 @@
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-3">
             ${db.settings.externalApps.map(app => `
-              <a href="${escapeHtml(app.url)}" target="_blank" class="btn-press flex sm:flex-col items-center sm:items-start gap-2 bg-slate-50 border border-slate-200 rounded-2xl p-2.5">
+              <a href="${escapeHtml(buildExternalAppUrl(app.url, student.id))}" class="btn-press flex sm:flex-col items-center sm:items-start gap-2 bg-slate-50 border border-slate-200 rounded-2xl p-2.5">
                 <div class="w-8 h-8 rounded-xl bg-gradient-to-br ${app.color} text-white flex items-center justify-center shrink-0 text-sm"><i class="fa-solid ${escapeHtml(app.icon)}"></i></div>
                 <div><div class="text-xs font-black text-phoenix-navy">${escapeHtml(app.name)}</div><div class="text-[10px] text-slate-400 font-bold">${escapeHtml(app.desc)}</div></div>
               </a>
@@ -909,7 +1045,94 @@
       `);
     }
 
-    window.addEventListener('DOMContentLoaded', () => render());
+    function startRealtimeSync() {
+      if (!window.PhoenixFirebaseSync) return;
+      window.PhoenixFirebaseSync.startSync({
+        getLocalData: () => db,
+        normalizeData: (remoteData) => normalizeDatabase(remoteData),
+        onStatusChange: (status) => {
+          appState.syncStatus = status;
+          render();
+        },
+        onRemoteUpdate: (remoteDb, meta) => {
+          const prevStudent = appState.currentStudentId ? db.students?.[appState.currentStudentId] : null;
+          const prevDate = prevStudent?.lastActiveDate;
+          const prevPoints = prevStudent?.points;
+
+          db = remoteDb;
+
+          // 未ログインだがリモート同期で新規生徒が見つかった場合に自動復元
+          if (!appState.currentStudentId && appState.pendingRestoreStudentId && db.students[appState.pendingRestoreStudentId]) {
+            const targetId = appState.pendingRestoreStudentId;
+            appState.pendingRestoreStudentId = null;
+            loginAsStudent(targetId);
+            return;
+          }
+
+          if (appState.currentStudentId) {
+            const nextStudent = db.students?.[appState.currentStudentId];
+            if (!nextStudent) {
+              logout();
+              return;
+            }
+            const today = getTodayStr(0);
+            if (!meta.isInitial && !meta.isLocalEcho) {
+              if (prevDate !== today && nextStudent.lastActiveDate === today) {
+                const delta = Math.max(10, (nextStudent.points || 0) - (prevPoints || 0));
+                triggerConfetti();
+                triggerFenitanReaction(`やったー！${nextStudent.streakCount}日連続達成！+${delta}pt！🔥`);
+                showToast(`今日の1分クエスト達成！+${delta}pt！`, "bonus");
+                return;
+              }
+              showToast("最新データをリアルタイム受信しました！", "info");
+            } else if (nextStudent.lastActiveDate === today && appState.fenitanSpeech.includes("まずは「今日の1分クエスト」")) {
+              appState.fenitanSpeech = `おかえり ${nextStudent.name}さん！今日もバッチリ記録できてるね🔥`;
+            }
+          }
+          render();
+        }
+      });
+    }
+
+    function initParentApp() {
+      db = loadDatabase();
+      let restoredId = null;
+      let candidateId = null;
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const fromUrl = (params.get('studentId') || '').trim();
+        if (fromUrl) {
+          candidateId = fromUrl;
+          if (db.students[fromUrl]) restoredId = fromUrl;
+          // リロード時にログアウト状態と競合しないようURL上のstudentIdは整理する
+          params.delete('studentId');
+          const cleanQs = params.toString();
+          const cleanUrl = window.location.pathname + (cleanQs ? '?' + cleanQs : '') + window.location.hash;
+          try { window.history.replaceState({}, '', cleanUrl); } catch (e) {}
+        }
+      } catch (e) {}
+
+      if (!restoredId) {
+        try {
+          const fromSession = (sessionStorage.getItem(SESSION_STUDENT_KEY) || '').trim();
+          if (fromSession) {
+            if (!candidateId) candidateId = fromSession;
+            if (db.students[fromSession]) restoredId = fromSession;
+          }
+        } catch (e) {}
+      }
+
+      if (restoredId) {
+        loginAsStudent(restoredId);
+      } else {
+        if (candidateId) appState.pendingRestoreStudentId = candidateId;
+        render();
+      }
+
+      startRealtimeSync();
+    }
+
+    window.addEventListener('DOMContentLoaded', initParentApp);
   </script>
 </body>
 </html>

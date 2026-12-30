@@ -1015,6 +1015,23 @@
       padding: 4px 10px;
       border-radius: 999px;
     }
+    .quest-pill {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+    .quest-pill.awarded {
+      background: linear-gradient(135deg, #FFF7ED, #FEF3C7);
+      color: #C2410C;
+      border: 1.5px solid #FDBA74;
+    }
+    .quest-pill.done {
+      background: var(--success-soft);
+      color: #065F46;
+      border: 1.5px solid var(--success);
+    }
 
     /* Mascot Area (フェニタン) */
     .mascot-card {
@@ -1279,6 +1296,7 @@
           <div class="stamp-pills">
             <div id="res-mastery" class="mastery-pill" style="display:none;"></div>
             <div id="res-graduated" class="graduated-pill" style="display:none;"></div>
+            <div id="res-quest" class="quest-pill" style="display:none;"></div>
           </div>
         </div>
 
@@ -1325,7 +1343,11 @@
     </section>
   </div>
 
-  <!-- 外部単語データ（同階層の words.js を読み込み：const WORD_DATA = [...]） -->
+  <!-- Firebase SDK・共通同期モジュール・クエスト連携ブリッジ ＆ 外部単語データ（同階層の words.js を読み込み：const WORD_DATA = [...]） -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="../firebase-sync.js"></script>
+  <script src="../quest-bridge.js"></script>
   <script src="./words.js"></script>
 
   <!-- アプリ本体ロジック -->
@@ -1333,7 +1355,7 @@
     // =========================================================================
     // 設定定数
     // =========================================================================
-    const PARENT_APP_URL = "https://example.com";
+    const PARENT_APP_URL = "../";
     const STORAGE_KEY = "phoenix_vocab_app_v3";
     const CATEGORY_TABS = [
       { key: "小学", label: "小学" },
@@ -1596,10 +1618,13 @@
     }
 
     function getParentReturnUrl() {
+      if (window.PhoenixQuestBridge) {
+        return window.PhoenixQuestBridge.buildReturnUrl(PARENT_APP_URL);
+      }
       try {
         const params = new URLSearchParams(window.location.search);
         const ret = params.get("returnUrl");
-        if (ret && (/^https?:\/\//i.test(ret) || ret.startsWith("/"))) return ret;
+        if (ret && (/^https?:\/\//i.test(ret) || /^\.{0,2}\//.test(ret))) return ret;
       } catch (e) {}
       return PARENT_APP_URL;
     }
@@ -2418,6 +2443,27 @@
       }
       saveState();
 
+      // 親アプリ共通DBへ「今日の1分クエスト達成」＆行動ポイント +10pt（1日1回まで）を自動記録
+      const questResult = window.PhoenixQuestBridge
+        ? window.PhoenixQuestBridge.recordDailyQuestClear("英単語道場")
+        : null;
+      const questEl = document.getElementById("res-quest");
+      if (questEl) {
+        const questMsg =
+          window.PhoenixQuestBridge && questResult
+            ? window.PhoenixQuestBridge.formatQuestMessage(questResult)
+            : "";
+        if (questMsg) {
+          questEl.style.display = "inline-block";
+          questEl.className =
+            "quest-pill " +
+            (questResult.status === "awarded" ? "awarded" : "done");
+          questEl.textContent = questMsg;
+        } else {
+          questEl.style.display = "none";
+        }
+      }
+
       document.getElementById("res-date").textContent = getTodayStr();
       const modeLabel = session.isRevenge ? "リベンジ" : getModeDisplayName(session.mode);
       document.getElementById("res-unit").textContent = `${session.title}（${modeLabel}）`;
@@ -2489,6 +2535,7 @@
     // 初期化
     // =========================================================================
     function initApp() {
+      if (window.PhoenixQuestBridge) window.PhoenixQuestBridge.getStudentId();
       buildWordIndexes();
       appState = loadState();
 
@@ -2548,6 +2595,10 @@
       });
 
       document.getElementById("btn-parent-app").addEventListener("click", () => {
+        if (window.PhoenixQuestBridge && typeof window.PhoenixQuestBridge.navigateToReturnUrl === "function") {
+          window.PhoenixQuestBridge.navigateToReturnUrl(PARENT_APP_URL);
+          return;
+        }
         window.location.href = getParentReturnUrl();
       });
 

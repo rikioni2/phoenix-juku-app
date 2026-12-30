@@ -1104,6 +1104,24 @@
       background: #F3F4F6;
       color: #4B5563;
     }
+    .quest-reward-banner {
+      margin-top: 8px;
+      text-align: center;
+      padding: 8px 12px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .quest-reward-banner.awarded {
+      background: linear-gradient(135deg, #FFF7ED 0%, #FEF3C7 100%);
+      color: #C2410C;
+      border: 1.5px solid #FDBA74;
+    }
+    .quest-reward-banner.done {
+      background: #ECFDF5;
+      color: #047857;
+      border: 1.5px solid #A7F3D0;
+    }
 
     /* フェニタン応援カード */
     .cheer-card {
@@ -1343,6 +1361,7 @@
             </div>
           </div>
           <div class="stamp-award try" id="res-award">クリア達成！</div>
+          <div class="quest-reward-banner" id="res-quest-banner" style="display: none;"></div>
         </div>
 
         <div class="cheer-card">
@@ -1404,7 +1423,11 @@
     </div>
   </div>
 
-  <!-- 全32ステージ問題自動生成エンジン -->
+  <!-- Firebase SDK・共通同期モジュール・クエスト連携ブリッジ ＆ 全32ステージ問題自動生成エンジン -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="../firebase-sync.js"></script>
+  <script src="../quest-bridge.js"></script>
   <script src="./math_engine.js"></script>
   <script>
     (function () {
@@ -1413,7 +1436,7 @@
       // =========================================================
       // 親PWA連携設定・基本定数
       // =========================================================
-      const PARENT_APP_URL = "https://example.com";
+      const PARENT_APP_URL = "../";
       const STORAGE_KEY = "phoenix_math_app_v2";
       const SOUND_KEY = "phoenix_math_sound_on";
       const QUESTIONS_PER_PLAY = 5;
@@ -1421,15 +1444,22 @@
       const WEAKBOX_STAGE_ID = "__weakbox__";
 
       function getReturnUrl() {
+        if (window.PhoenixQuestBridge) {
+          return window.PhoenixQuestBridge.buildReturnUrl(PARENT_APP_URL);
+        }
         const params = new URLSearchParams(window.location.search);
         const paramUrl = params.get("returnUrl");
-        if (paramUrl && /^https?:\/\//i.test(paramUrl)) {
+        if (paramUrl && (/^https?:\/\//i.test(paramUrl) || /^\.{0,2}\//.test(paramUrl))) {
           return paramUrl;
         }
         return PARENT_APP_URL;
       }
 
       function returnToParentApp() {
+        if (window.PhoenixQuestBridge && typeof window.PhoenixQuestBridge.navigateToReturnUrl === "function") {
+          window.PhoenixQuestBridge.navigateToReturnUrl(PARENT_APP_URL);
+          return;
+        }
         window.location.href = getReturnUrl();
       }
 
@@ -2375,6 +2405,27 @@
 
         const remainingWeakCount = collectAllSavedMistakes(store).items.length;
 
+        // 親アプリ共通DBへ「今日の1分クエスト達成」＆行動ポイント +10pt（1日1回まで）を自動記録
+        const questResult = window.PhoenixQuestBridge
+          ? window.PhoenixQuestBridge.recordDailyQuestClear("計算道場")
+          : null;
+        const questBannerEl = document.getElementById("res-quest-banner");
+        if (questBannerEl) {
+          const questMsg =
+            window.PhoenixQuestBridge && questResult
+              ? window.PhoenixQuestBridge.formatQuestMessage(questResult)
+              : "";
+          if (questMsg) {
+            questBannerEl.style.display = "block";
+            questBannerEl.className =
+              "quest-reward-banner " +
+              (questResult.status === "awarded" ? "awarded" : "done");
+            questBannerEl.textContent = questMsg;
+          } else {
+            questBannerEl.style.display = "none";
+          }
+        }
+
         // ファンファーレ再生
         let fanfareLevel = "try";
         if ((mode === "ta" && passedScore && passedTime) || score === total) {
@@ -2537,7 +2588,8 @@
       document.getElementById("home-parent-btn").addEventListener("click", returnToParentApp);
       document.getElementById("res-parent-btn").addEventListener("click", returnToParentApp);
 
-      // 初期描画
+      // 初期描画（URLのstudentIdをセッションへ保持）
+      if (window.PhoenixQuestBridge) window.PhoenixQuestBridge.getStudentId();
       renderHome();
     })();
   </script>

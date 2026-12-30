@@ -983,6 +983,8 @@
     .pill-silver { background: var(--silver-bg); color: var(--silver); border: 1px solid #CBD5E1; }
     .pill-gold { background: var(--gold-bg); color: var(--gold); border: 1px solid #FCD34D; }
     .pill-grad { background: var(--success-soft); color: var(--success); border: 1px solid #86EFAC; }
+    .pill-quest { background: linear-gradient(135deg, #FFF7ED, #FEF3C7); color: #C2410C; border: 1.5px solid #FDBA74; }
+    .pill-quest-done { background: var(--success-soft); color: #047857; border: 1px solid #86EFAC; }
 
     .cheer-box {
       background: #fff;
@@ -1432,14 +1434,18 @@
     </div>
   </div>
 
-  <!-- Kanji Data -->
+  <!-- Firebase SDK・共通同期モジュール・クエスト連携ブリッジ & Kanji Data -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="../firebase-sync.js"></script>
+  <script src="../quest-bridge.js"></script>
   <script src="./kanji_data.js"></script>
 
   <script>
     // ==========================================
     // 外部連携定数
     // ==========================================
-    const PARENT_APP_URL = "https://example.com";
+    const PARENT_APP_URL = "../";
     const DOJO_APP_URL = "https://example.com/kanji-dojo";
 
     // ==========================================
@@ -1510,10 +1516,13 @@
     }
 
     function getReturnUrl() {
+      if (window.PhoenixQuestBridge) {
+        return window.PhoenixQuestBridge.buildReturnUrl(PARENT_APP_URL);
+      }
       try {
         const params = new URLSearchParams(window.location.search);
         const paramUrl = params.get("returnUrl");
-        if (paramUrl && /^https?:\/\//i.test(paramUrl)) {
+        if (paramUrl && (/^https?:\/\//i.test(paramUrl) || /^\.{0,2}\//.test(paramUrl))) {
           return paramUrl;
         }
       } catch (e) {}
@@ -2186,6 +2195,11 @@
 
       saveData();
 
+      // 親アプリ共通DBへ「今日の1分クエスト達成」＆行動ポイント +10pt（1日1回まで）を自動記録
+      const questResult = window.PhoenixQuestBridge
+        ? window.PhoenixQuestBridge.recordDailyQuestClear("漢字道場")
+        : null;
+
       if (pct >= 80) {
         SoundFX.fanfare();
       }
@@ -2208,6 +2222,13 @@
       }
       if (s.type === "weak" && s.graduatedCount > 0) {
         badgesEl.innerHTML += `<span class="earned-pill pill-grad">🎓 ${s.graduatedCount}語卒業！</span>`;
+      }
+      if (window.PhoenixQuestBridge && questResult) {
+        const questMsg = window.PhoenixQuestBridge.formatQuestMessage(questResult);
+        if (questMsg) {
+          const pillCls = questResult.status === "awarded" ? "pill-quest" : "pill-quest-done";
+          badgesEl.innerHTML += `<span class="earned-pill ${pillCls}">${escapeHtml(questMsg)}</span>`;
+        }
       }
 
       // フェニタン応援
@@ -2343,9 +2364,17 @@
         renderHome();
         showScreen("home");
       });
+
+      document.getElementById("parentReturnLink").addEventListener("click", (e) => {
+        if (window.PhoenixQuestBridge && typeof window.PhoenixQuestBridge.navigateToReturnUrl === "function") {
+          e.preventDefault();
+          window.PhoenixQuestBridge.navigateToReturnUrl(PARENT_APP_URL);
+        }
+      });
     }
 
     function initApp() {
+      if (window.PhoenixQuestBridge) window.PhoenixQuestBridge.getStudentId();
       renderSoundToggle();
       initEvents();
 
