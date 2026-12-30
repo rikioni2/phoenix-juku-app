@@ -204,7 +204,7 @@
       return {
         settings: {
           teacherPin: "0000", fenitanImagePath: "fenitan01.png", fenitanCustomDataUrl: "", notifyWebhookUrl: "",
-          showDemoLogin: false, showIfThenCard: false,
+          showDemoLogin: false, showIfThenCard: false, deletePassword: "1027",
           mistakeTags: [
             { id: "m1", label: "符号ミス", tip: "マイナス（－）を見たら、カッコをつけるか赤丸で囲んでから計算しよう！" },
             { id: "m2", label: "約分・通分忘れ", tip: "分数の答えを出したら、最後に『2・3・5で割れないか？』を3秒チェック！" },
@@ -324,6 +324,7 @@
       if (!parsed.settings) parsed.settings = {};
       parsed.settings.showDemoLogin = Boolean(parsed.settings.showDemoLogin);
       parsed.settings.showIfThenCard = Boolean(parsed.settings.showIfThenCard);
+      if (!parsed.settings.deletePassword) parsed.settings.deletePassword = "1027";
       if (!parsed.settings.mistakeTags) parsed.settings.mistakeTags = initial.settings.mistakeTags;
       if (!parsed.settings.rewards) parsed.settings.rewards = initial.settings.rewards;
       // HTML側の最新外部アプリURLを常に自動維持
@@ -1475,6 +1476,8 @@
           );
 
           db = remoteDb;
+          // 削除された生徒IDが残っていれば保存済み兄弟リストから自動除外
+          setSavedStudentIds(getSavedStudentIds());
 
           // 未ログインだがリモート同期で新規生徒が見つかった場合に自動復元
           if (!appState.currentStudentId && appState.pendingRestoreStudentId && db.students[appState.pendingRestoreStudentId]) {

@@ -125,6 +125,7 @@
           notifyWebhookUrl: "",
           showDemoLogin: false,
           showIfThenCard: false,
+          deletePassword: "1027",
           mistakeTags: [
             { id: "m1", label: "符号ミス", tip: "マイナス（－）を見たら、カッコをつけるか赤丸で囲んでから計算しよう！" },
             { id: "m2", label: "約分・通分忘れ", tip: "分数の答えを出したら、最後に『2・3・5で割れないか？』を3秒チェック！" },
@@ -316,6 +317,7 @@
       if (parsed.settings.notifyWebhookUrl === undefined) parsed.settings.notifyWebhookUrl = "";
       parsed.settings.showDemoLogin = Boolean(parsed.settings.showDemoLogin);
       parsed.settings.showIfThenCard = Boolean(parsed.settings.showIfThenCard);
+      if (!parsed.settings.deletePassword) parsed.settings.deletePassword = "1027";
       if (!parsed.settings.mistakeTags) parsed.settings.mistakeTags = initial.settings.mistakeTags;
       if (!parsed.settings.rewards) parsed.settings.rewards = initial.settings.rewards;
       // HTML側の最新外部アプリURLを常に維持
@@ -1903,6 +1905,100 @@ ${g.template === 'B' ? '※計算テスト型です。左側の途中式では�
       render();
     }
 
+    function openDeleteStudentModal(studentId) {
+      const st = db.students?.[studentId];
+      if (!st) return;
+      const absCount = (db.absences || []).filter(a => a.studentId === studentId).length;
+      const hwRecCount = (db.homeworks || []).filter(hw => hw.records && hw.records[studentId]).length;
+
+      openModal(`
+        <div id="delete-student-modal" class="space-y-4">
+          <div class="flex items-start justify-between gap-2 pb-3 border-b border-rose-100">
+            <div class="flex items-center gap-2 text-rose-700">
+              <div class="w-9 h-9 rounded-xl bg-rose-100 flex items-center justify-center shrink-0">
+                <i class="fa-solid fa-user-xmark text-base"></i>
+              </div>
+              <div>
+                <h3 class="text-base font-black">生徒データの個別削除</h3>
+                <p class="text-[11px] font-bold text-rose-500">この操作は取り消せません</p>
+              </div>
+            </div>
+            <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center shrink-0"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+
+          <div class="bg-rose-50 border border-rose-200 rounded-2xl p-3.5 text-xs space-y-1.5">
+            <div class="font-black text-rose-900 text-sm">
+              ${escapeHtml(st.name)}さん（${escapeHtml(st.grade)}・${escapeHtml(st.seatNumber)}番）
+            </div>
+            <div class="font-num font-bold text-rose-700">
+              生徒ID：<code>${escapeHtml(st.id)}</code> / 保有ポイント：${st.points || 0}pt
+            </div>
+            <p class="text-[11px] font-bold text-rose-800 pt-1">
+              該当生徒のアカウント・学習履歴・小テスト結果・宿題記録（${hwRecCount}件）・欠席連絡（${absCount}件）が完全に削除され、クラウドへ反映されます。
+            </p>
+          </div>
+
+          <div>
+            <label class="block text-xs font-black text-phoenix-navy mb-1.5">
+              削除用パスワード（4桁）を入力してください
+            </label>
+            <input id="delete-student-password" type="password" inputmode="numeric" maxlength="4" placeholder="4桁のパスワード"
+                   onkeydown="if(event.key==='Enter') executeDeleteStudent('${escapeHtml(st.id)}')"
+                   class="w-full bg-slate-50 border-2 border-slate-200 focus:border-rose-400 outline-none rounded-xl px-3 py-2.5 text-sm font-num font-black tracking-widest">
+          </div>
+
+          <div class="flex gap-2">
+            <button id="btn-exec-delete-student" type="button" onclick="executeDeleteStudent('${escapeHtml(st.id)}')"
+                    class="flex-1 btn-press py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-black text-xs shadow-sm">
+              パスワードを確認して削除する
+            </button>
+            <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-black text-xs">キャンセル</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function executeDeleteStudent(studentId) {
+      const st = db.students?.[studentId];
+      if (!st) { closeModal(); return; }
+      const inputEl = document.getElementById('delete-student-password');
+      const entered = (inputEl?.value || '').trim();
+      const expected = String(db.settings?.deletePassword || "1027");
+      if (entered !== expected) {
+        showToast("削除用パスワードが正しくありません", "error");
+        if (inputEl) { inputEl.focus(); inputEl.select(); }
+        return;
+      }
+
+      const deletedName = st.name;
+      delete db.students[studentId];
+
+      // 各宿題の該当生徒提出記録を整理
+      (db.homeworks || []).forEach(hw => {
+        if (hw && hw.records && Object.prototype.hasOwnProperty.call(hw.records, studentId)) {
+          delete hw.records[studentId];
+        }
+      });
+
+      // 該当生徒の欠席連絡を整理
+      db.absences = (db.absences || []).filter(a => a.studentId !== studentId);
+
+      // UI上の選択状態を安全に整理
+      if (state.feedback.studentId === studentId) {
+        state.feedback.studentId = Object.keys(db.students)[0] || "";
+      }
+      if (Array.isArray(state.grading.results)) {
+        state.grading.results.forEach(r => {
+          if (r && r.studentId === studentId) r.studentId = "";
+        });
+      }
+
+      saveDatabase();
+      closeModal();
+      showToast(`${deletedName}さん（ID: ${studentId}）を削除しました`, "bonus");
+      render();
+    }
+
     function openProductionResetModal() {
       const studentCount = Object.keys(db.students || {}).length;
       const hwCount = (db.homeworks || []).length;
@@ -2124,6 +2220,10 @@ ${g.template === 'B' ? '※計算テスト型です。左側の途中式では�
                             <button type="button" onclick="copyStudentLoginGuide('${s.id}')"
                                     class="btn-press bg-phoenix-navy hover:bg-slate-700 text-white text-[11px] font-black px-2.5 py-1.5 rounded-lg">
                               <i class="fa-solid fa-paper-plane mr-1 text-amber-300"></i>案内コピー
+                            </button>
+                            <button type="button" data-delete-student="${s.id}" onclick="openDeleteStudentModal('${s.id}')"
+                                    class="btn-press bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-black px-2.5 py-1.5 rounded-lg">
+                              <i class="fa-solid fa-trash-can mr-1"></i>削除
                             </button>
                           </div>
                         </td>
