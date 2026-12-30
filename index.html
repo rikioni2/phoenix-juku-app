@@ -337,7 +337,8 @@
       fenitanSpeech: "",
       fenitanJumping: false,
       syncStatus: 'local',
-      pendingRestoreStudentId: null
+      pendingRestoreStudentId: null,
+      activeModal: null
     };
 
     function consumePendingQuestCelebration(studentId) {
@@ -382,6 +383,7 @@
           }
           if (options.toastMessage) showToast(options.toastMessage, options.toastType || "info");
           render();
+          refreshOpenAbsenceModal();
         }
       } else {
         if (options.toastMessage) showToast(options.toastMessage, options.toastType || "info");
@@ -406,6 +408,7 @@
         } else {
           showToast("最新データを反映しました！", "info");
           render();
+          refreshOpenAbsenceModal();
         }
       }
     });
@@ -446,8 +449,15 @@
       if (typeof confetti === 'function') confetti({ particleCount: 60, spread: 65, origin: { y: 0.65 }, colors: ['#FF6B35', '#F7931E', '#FFB800', '#10B981'] });
     }
 
-    function openModal(html) { document.getElementById('modal-content').innerHTML = html; document.getElementById('modal-overlay').classList.remove('hidden'); }
-    function closeModal() { document.getElementById('modal-overlay').classList.add('hidden'); }
+    function openModal(html, modalType = null) {
+      appState.activeModal = modalType;
+      document.getElementById('modal-content').innerHTML = html;
+      document.getElementById('modal-overlay').classList.remove('hidden');
+    }
+    function closeModal() {
+      appState.activeModal = null;
+      document.getElementById('modal-overlay').classList.add('hidden');
+    }
     document.getElementById('modal-overlay').addEventListener('click', e => { if (e.target.id === 'modal-overlay') closeModal(); });
 
     function renderFenitanAvatar(sizeClass = "w-20 h-20", animate = true) {
@@ -480,10 +490,41 @@
      * 欠席・遅刻・早退連絡 モーダル ＆ 即時Webhook送信
      * =========================================================================
      */
+    function renderAbsenceHistoryHtml(studentId) {
+      const myAbsences = (db.absences || []).filter(a => a.studentId === studentId);
+      if (myAbsences.length === 0) {
+        return `<p class="text-[11px] text-slate-400 text-center py-3">まだ送信履歴はありません。</p>`;
+      }
+      return `
+        <div class="space-y-2 max-h-48 overflow-y-auto">
+          ${myAbsences.map(a => `
+            <div class="p-3 rounded-2xl border ${a.confirmed ? 'bg-emerald-50/40 border-emerald-200' : 'bg-slate-50 border-slate-200'}">
+              <div class="flex items-center justify-between mb-1">
+                <div class="flex items-center gap-1.5">
+                  <span class="font-num text-xs font-black text-phoenix-navy">${escapeHtml(a.date)}</span>
+                  <span class="bg-phoenix-navy text-white text-[10px] font-black px-2 py-0.5 rounded-full">${escapeHtml(a.type)}</span>
+                </div>
+                ${a.confirmed ? `<span class="bg-emerald-600 text-white text-[10px] font-black px-2 py-0.5 rounded-full">✓ 先生確認済</span>` : `<span class="bg-amber-100 text-amber-800 text-[10px] font-black px-2 py-0.5 rounded-full">確認待ち</span>`}
+              </div>
+              <div class="text-[11px] text-slate-600">理由：${escapeHtml(a.reason)} / 振替：${escapeHtml(a.makeupRequest)}</div>
+              ${a.teacherReply ? `<div class="mt-1.5 bg-white rounded-xl p-2 text-[11px] font-bold text-emerald-700 border border-emerald-200"><i class="fa-solid fa-comment-dots text-emerald-500 mr-1"></i>先生より：${escapeHtml(a.teacherReply)}</div>` : ''}
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function refreshOpenAbsenceModal() {
+      if (appState.activeModal !== 'absence' || !appState.currentStudentId) return;
+      const overlay = document.getElementById('modal-overlay');
+      const container = document.getElementById('absence-history-container');
+      if (!overlay || overlay.classList.contains('hidden') || !container) return;
+      container.innerHTML = renderAbsenceHistoryHtml(appState.currentStudentId);
+    }
+
     function openAbsenceModal() {
       const student = db.students[appState.currentStudentId];
       if (!student) return;
-      const myAbsences = (db.absences || []).filter(a => a.studentId === student.id);
 
       openModal(`
         <div>
@@ -533,26 +574,10 @@
           </div>
           <div class="border-t border-slate-100 pt-3">
             <h4 class="text-xs font-black text-slate-500 mb-2">送信履歴（先生の確認状況）</h4>
-            ${myAbsences.length > 0 ? `
-              <div class="space-y-2 max-h-48 overflow-y-auto">
-                ${myAbsences.map(a => `
-                  <div class="p-3 rounded-2xl border ${a.confirmed ? 'bg-emerald-50/40 border-emerald-200' : 'bg-slate-50 border-slate-200'}">
-                    <div class="flex items-center justify-between mb-1">
-                      <div class="flex items-center gap-1.5">
-                        <span class="font-num text-xs font-black text-phoenix-navy">${escapeHtml(a.date)}</span>
-                        <span class="bg-phoenix-navy text-white text-[10px] font-black px-2 py-0.5 rounded-full">${escapeHtml(a.type)}</span>
-                      </div>
-                      ${a.confirmed ? `<span class="bg-emerald-600 text-white text-[10px] font-black px-2 py-0.5 rounded-full">✓ 先生確認済</span>` : `<span class="bg-amber-100 text-amber-800 text-[10px] font-black px-2 py-0.5 rounded-full">確認待ち</span>`}
-                    </div>
-                    <div class="text-[11px] text-slate-600">理由：${escapeHtml(a.reason)} / 振替：${escapeHtml(a.makeupRequest)}</div>
-                    ${a.teacherReply ? `<div class="mt-1.5 bg-white rounded-xl p-2 text-[11px] font-bold text-emerald-700 border border-emerald-200">先生より：${escapeHtml(a.teacherReply)}</div>` : ''}
-                  </div>
-                `).join('')}
-              </div>
-            ` : `<p class="text-[11px] text-slate-400 text-center py-3">まだ送信履歴はありません。</p>`}
+            <div id="absence-history-container">${renderAbsenceHistoryHtml(student.id)}</div>
           </div>
         </div>
-      `);
+      `, 'absence');
     }
 
     async function submitAbsenceReport() {
@@ -738,9 +763,8 @@
             ${renderInstallCardButton()}
           </div>
 
-          <div class="text-center pb-2 text-[11px] text-slate-400 font-bold flex items-center justify-center gap-3">
+          <div class="text-center pb-2 text-[11px] text-slate-400 font-bold flex items-center justify-center">
             ${renderSyncStatusBadge()}
-            <button onclick="openManualSyncModal()" class="hover:text-phoenix-orange"><i class="fa-solid fa-rotate mr-1"></i>先生データ手動同期</button>
           </div>
         </div>
       `;
@@ -897,14 +921,22 @@
           </div>
 
           ${latestAbs ? `
-            <div onclick="openAbsenceModal()" class="cursor-pointer bg-slate-700/60 rounded-2xl p-2.5 flex items-center justify-between text-xs">
-              <div class="truncate pr-2">
-                <span class="text-[10px] text-slate-300 block">直近の欠席・遅刻連絡（${escapeHtml(latestAbs.date)}）</span>
-                <span class="font-bold">${escapeHtml(latestAbs.type)}：${escapeHtml(latestAbs.reason)}</span>
+            <div onclick="openAbsenceModal()" class="cursor-pointer bg-slate-700/60 hover:bg-slate-700/80 transition rounded-2xl p-3 text-xs space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <div class="truncate pr-2">
+                  <span class="text-[10px] text-slate-300 block">直近の欠席・遅刻連絡（${escapeHtml(latestAbs.date)}）</span>
+                  <span class="font-bold">${escapeHtml(latestAbs.type)}：${escapeHtml(latestAbs.reason)}</span>
+                </div>
+                <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-black ${latestAbs.confirmed ? 'bg-emerald-500 text-white' : 'bg-amber-400 text-slate-900'}">
+                  ${latestAbs.confirmed ? '✓ 先生確認済' : '確認待ち'}
+                </span>
               </div>
-              <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-black ${latestAbs.confirmed ? 'bg-emerald-500 text-white' : 'bg-amber-400 text-slate-900'}">
-                ${latestAbs.confirmed ? '先生確認済' : '確認待ち'}
-              </span>
+              ${latestAbs.teacherReply ? `
+                <div class="bg-emerald-500/20 border border-emerald-400/40 rounded-xl px-2.5 py-2 text-[11px] font-bold text-emerald-100 leading-relaxed flex items-start gap-1.5">
+                  <i class="fa-solid fa-comment-dots text-emerald-300 mt-0.5 shrink-0"></i>
+                  <span>先生より：${escapeHtml(latestAbs.teacherReply)}</span>
+                </div>
+              ` : ''}
             </div>
           ` : ''}
 
@@ -953,13 +985,60 @@
       ];
       let innerHtml = '';
       if (appState.reportSubTab === 'feedback') {
-        innerHtml = (student.reports || []).map(rep => `
-          <article class="bg-white rounded-3xl p-4 border border-orange-100 space-y-2">
-            <div class="text-xs font-num font-bold text-slate-400">${escapeHtml(rep.date)}</div>
-            <div class="flex flex-wrap gap-1">${(rep.mistakes||[]).map(m=>`<span class="bg-orange-50 text-phoenix-orange px-2 py-0.5 rounded-lg text-xs font-bold">#${escapeHtml(m)}</span>`).join('')}</div>
-            ${rep.comment ? `<div class="bg-slate-50 rounded-2xl p-3 text-xs font-bold">${escapeHtml(rep.comment)}</div>` : ''}
-          </article>
-        `).join('') || `<div class="bg-white rounded-3xl p-8 text-center text-slate-400 text-xs font-bold">記録なし</div>`;
+        const stampStyles = {
+          excellent: {
+            label: '最高！神集中！',
+            icon: 'fa-crown',
+            badge: 'bg-gradient-to-r from-amber-400 to-yellow-500 text-white shadow-sm',
+            iconBg: 'bg-amber-100 text-amber-600',
+            border: 'border-amber-200'
+          },
+          good: {
+            label: 'いいね！順調！',
+            icon: 'fa-thumbs-up',
+            badge: 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-sm',
+            iconBg: 'bg-emerald-100 text-emerald-600',
+            border: 'border-emerald-200'
+          },
+          fight: {
+            label: 'ファイト！次いこう！',
+            icon: 'fa-fire',
+            badge: 'bg-gradient-to-r from-phoenix-orange to-phoenix-amber text-white shadow-sm',
+            iconBg: 'bg-orange-100 text-phoenix-orange',
+            border: 'border-orange-200'
+          }
+        };
+        innerHtml = (student.reports || []).map(rep => {
+          const st = stampStyles[rep.stamp] || (rep.stamp ? {
+            label: String(rep.stamp),
+            icon: 'fa-star',
+            badge: 'bg-phoenix-navy text-white shadow-sm',
+            iconBg: 'bg-slate-100 text-phoenix-navy',
+            border: 'border-orange-100'
+          } : null);
+          return `
+            <article class="bg-white rounded-3xl p-4 border-2 ${st ? st.border : 'border-orange-100'} space-y-2.5 shadow-2xs">
+              <div class="flex items-center justify-between gap-2">
+                ${st ? `
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-11 h-11 rounded-2xl ${st.iconBg} flex items-center justify-center shrink-0 text-xl">
+                      <i class="fa-solid ${st.icon}"></i>
+                    </div>
+                    <div class="min-w-0">
+                      <div class="text-[11px] font-num font-bold text-slate-400">${escapeHtml(rep.date)}</div>
+                      <span class="inline-flex items-center gap-1.5 mt-0.5 px-3 py-1 rounded-full text-xs font-black ${st.badge}">
+                        <i class="fa-solid ${st.icon} text-[11px]"></i>
+                        <span>${escapeHtml(st.label)}</span>
+                      </span>
+                    </div>
+                  </div>
+                ` : `<div class="text-xs font-num font-bold text-slate-400">${escapeHtml(rep.date)}</div>`}
+              </div>
+              ${(rep.mistakes && rep.mistakes.length > 0) ? `<div class="flex flex-wrap gap-1.5">${rep.mistakes.map(m=>`<span class="bg-orange-50 text-phoenix-orange border border-orange-100 px-2.5 py-0.5 rounded-lg text-xs font-bold">#${escapeHtml(m)}</span>`).join('')}</div>` : ''}
+              ${rep.comment ? `<div class="bg-slate-50 rounded-2xl p-3 text-xs font-bold text-phoenix-navy leading-relaxed">${escapeHtml(rep.comment)}</div>` : ''}
+            </article>
+          `;
+        }).join('') || `<div class="bg-white rounded-3xl p-8 text-center text-slate-400 text-xs font-bold">記録なし</div>`;
       } else if (appState.reportSubTab === 'tests') {
         innerHtml = (student.testResults || []).map(tr => {
           const pct = tr.maxScore > 0 ? Math.round((tr.score / tr.maxScore) * 100) : 0;
@@ -1035,16 +1114,6 @@
       `);
     }
 
-    function openManualSyncModal() {
-      openModal(`
-        <div>
-          <h3 class="text-base font-black mb-2">先生データ手動同期</h3>
-          <textarea id="import-json-area" rows="6" class="w-full bg-slate-900 text-amber-200 font-num text-[10px] p-3 rounded-2xl mb-3"></textarea>
-          <button onclick="try { db=JSON.parse(document.getElementById('import-json-area').value); saveDatabase(); closeModal(); showToast('取り込みました'); render(); } catch(e) { showToast('JSON形式エラー', 'error'); }" class="w-full py-2.5 rounded-xl bg-phoenix-orange text-white font-black text-xs">取り込む</button>
-        </div>
-      `);
-    }
-
     function startRealtimeSync() {
       if (!window.PhoenixFirebaseSync) return;
       window.PhoenixFirebaseSync.startSync({
@@ -1058,6 +1127,11 @@
           const prevStudent = appState.currentStudentId ? db.students?.[appState.currentStudentId] : null;
           const prevDate = prevStudent?.lastActiveDate;
           const prevPoints = prevStudent?.points;
+          const prevAbsById = new Map(
+            (db.absences || [])
+              .filter(a => a.studentId === appState.currentStudentId)
+              .map(a => [a.id, { confirmed: Boolean(a.confirmed), reply: a.teacherReply || '' }])
+          );
 
           db = remoteDb;
 
@@ -1076,20 +1150,33 @@
               return;
             }
             const today = getTodayStr(0);
+            const hasNewAbsenceReply = (db.absences || []).some(a => {
+              if (a.studentId !== appState.currentStudentId) return false;
+              const prev = prevAbsById.get(a.id);
+              if (!prev) return false;
+              return (!prev.confirmed && a.confirmed) || (prev.reply !== (a.teacherReply || '') && Boolean(a.teacherReply));
+            });
+
             if (!meta.isInitial && !meta.isLocalEcho) {
               if (prevDate !== today && nextStudent.lastActiveDate === today) {
                 const delta = Math.max(10, (nextStudent.points || 0) - (prevPoints || 0));
                 triggerConfetti();
                 triggerFenitanReaction(`やったー！${nextStudent.streakCount}日連続達成！+${delta}pt！🔥`);
                 showToast(`今日の1分クエスト達成！+${delta}pt！`, "bonus");
+                refreshOpenAbsenceModal();
                 return;
               }
-              showToast("最新データをリアルタイム受信しました！", "info");
+              if (hasNewAbsenceReply) {
+                showToast("先生から欠席・遅刻連絡の確認／返信が届きました！", "bonus");
+              } else {
+                showToast("最新データをリアルタイム受信しました！", "info");
+              }
             } else if (nextStudent.lastActiveDate === today && appState.fenitanSpeech.includes("まずは「今日の1分クエスト」")) {
               appState.fenitanSpeech = `おかえり ${nextStudent.name}さん！今日もバッチリ記録できてるね🔥`;
             }
           }
           render();
+          refreshOpenAbsenceModal();
         }
       });
     }
