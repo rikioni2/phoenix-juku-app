@@ -1,13 +1,13 @@
 /**
  * 学びの塾フェニックス「計算アプリ」問題自動生成エンジン (math_engine.js)
- * 全5カテゴリー・32ステージ / 5問構成・均等出題・ミス問再出題対応 / 外部ライブラリ不要
+ * 全5カテゴリー・34ステージ / 5問構成・均等出題・ミス問再出題対応 / 外部ライブラリ不要
  * window.MathEngine としてグローバル公開
  */
 (function (global) {
   "use strict";
 
   // =========================================================
-  // 1. カテゴリー & 全32ステージ定義（小学→中1→中2→中3→特訓）
+  // 1. カテゴリー & 全34ステージ定義（小学→中1→中2→中3→特訓）
   // =========================================================
   const CATEGORIES = [
     { id: "shogaku", label: "小学", subtitle: "計算の工夫・基礎徹底" },
@@ -24,18 +24,19 @@
     { id: "shogaku_02", num: "02", category: "shogaku", title: "かけ算の塊づくり", desc: "25×4=100 や 125×8=1000 を見つけ出す", inputType: "number", targetTime: 35, modes: 4 },
     { id: "shogaku_03", num: "03", category: "shogaku", title: "分配法則の工夫", desc: "共通の数でくくる・99や101を分けて計算", inputType: "number", targetTime: 40, modes: 3 },
     { id: "shogaku_04", num: "04", category: "shogaku", title: "3.14のかけ算フラッシュ", desc: "円の計算で必須の 3.14×2〜9, 16, 25 を4択で即答", inputType: "choice", targetTime: 30, modes: 1 },
-    { id: "shogaku_05", num: "05", category: "shogaku", title: "よく出る分数⇔小数変換", desc: "1/4=0.25 や 3/8=0.375 などを小数で即答", inputType: "number", targetTime: 35, modes: 1 },
+    { id: "shogaku_05", num: "05", category: "shogaku", title: "よく出る分数⇔小数変換", desc: "1/4=0.25 や 3/8=0.375 を分数⇔小数で4択即答", inputType: "choice", targetTime: 30, modes: 2 },
     { id: "shogaku_06", num: "06", category: "shogaku", title: "約分スプリント", desc: "最大公約数を見抜いて既約分数に直す", inputType: "fraction", targetTime: 35, modes: 1 },
     { id: "shogaku_07", num: "07", category: "shogaku", title: "分数のたし算・ひき算", desc: "通分と約分をミスなく素早くこなす", inputType: "fraction", targetTime: 50, modes: 2 },
     { id: "shogaku_08", num: "08", category: "shogaku", title: "単位変換フラッシュ", desc: "長さ・重さ・時間・かさの変換を反射で解く", inputType: "number", targetTime: 35, modes: 6 },
 
-    // 【中1】6ステージ
+    // 【中1】7ステージ
     { id: "chu1_01", num: "01", category: "chu1", title: "正負のたし算・ひき算", desc: "マイナスの引き算と符号ルールを完全定着", inputType: "number", targetTime: 35, modes: 2 },
     { id: "chu1_02", num: "02", category: "chu1", title: "正負のかけ算・わり算・累乗", desc: "マイナス同士の積と累乗の符号に注意", inputType: "number", targetTime: 35, modes: 3 },
     { id: "chu1_03", num: "03", category: "chu1", title: "四則混合の計算", desc: "累乗→乗除→加減の優先順位を正確に処理", inputType: "number", targetTime: 45, modes: 3 },
     { id: "chu1_04", num: "04", category: "chu1", title: "文字式の加減", desc: "同類項を符号ごとまとめて素早く整理", inputType: "choice", targetTime: 40, modes: 1 },
     { id: "chu1_05", num: "05", category: "chu1", title: "1次式の乗除・分配法則", desc: "負の数の分配で後ろの項の符号を落とさない", inputType: "choice", targetTime: 40, modes: 1 },
     { id: "chu1_06", num: "06", category: "chu1", title: "1次方程式の基本", desc: "移項して x の値をスピーディに求める", inputType: "number", targetTime: 45, modes: 2 },
+    { id: "chu1_07", num: "07", category: "chu1", title: "符号と累乗の瞬時判定", desc: "(-3)² と -3²・(-1)ⁿ の符号ミスを4択で瞬殺", inputType: "choice", targetTime: 30, modes: 4 },
 
     // 【中2】5ステージ
     { id: "chu2_01", num: "01", category: "chu2", title: "式の加法・減法（2文字）", desc: "x と y の式。引き算のカッコ外しを徹底", inputType: "choice", targetTime: 40, modes: 2 },
@@ -44,13 +45,14 @@
     { id: "chu2_04", num: "04", category: "chu2", title: "1次関数の傾き・切片", desc: "2点や増加量から傾き a・切片 b を即答", inputType: "number", targetTime: 45, modes: 3 },
     { id: "chu2_05", num: "05", category: "chu2", title: "角度スプリント", desc: "平行線・外角定理・多角形の内角を暗算", inputType: "number", targetTime: 35, modes: 4 },
 
-    // 【中3】6ステージ
+    // 【中3】7ステージ
     { id: "chu3_01", num: "01", category: "chu3", title: "乗法公式（展開）", desc: "4つの乗法公式を使い分けて一瞬で展開", inputType: "choice", targetTime: 40, modes: 3 },
     { id: "chu3_02", num: "02", category: "chu3", title: "因数分解（和と積のペア）", desc: "足して◯・掛けて△になる2数を瞬時に発見", inputType: "choice", targetTime: 40, modes: 3 },
     { id: "chu3_03", num: "03", category: "chu3", title: "平方根の変形（a√b）", desc: "ルートの中から平方数を取り出して簡単化", inputType: "sqrt", targetTime: 40, modes: 1 },
     { id: "chu3_04", num: "04", category: "chu3", title: "平方根の加減乗除・有理化", desc: "a√b への変形・掛け算・分母の有理化", inputType: "sqrt", targetTime: 50, modes: 3 },
     { id: "chu3_05", num: "05", category: "chu3", title: "2次方程式の解", desc: "因数分解型・共通因数型・平方根型を攻略", inputType: "choice", targetTime: 50, modes: 3 },
     { id: "chu3_06", num: "06", category: "chu3", title: "特別な直角三角形の比", desc: "1:1:√2 と 1:2:√3 から辺の長さを即答", inputType: "sqrt", targetTime: 45, modes: 4 },
+    { id: "chu3_07", num: "07", category: "chu3", title: "和と積の2数ペア瞬殺", desc: "「足して◯・掛けて△」になる2数を4択で即答", inputType: "choice", targetTime: 30, modes: 3 },
 
     // 【特訓】7ステージ（中3のあとに配置）
     { id: "tokkun_01", num: "01", category: "tokkun", title: "15×15かけ算 ①", desc: "11〜15 × 2〜9 を頭の中で分解して即答", inputType: "number", targetTime: 35, modes: 1 },
@@ -178,17 +180,45 @@
     return s;
   }
 
+  function normalizeChoiceKey(html) {
+    return String(html ?? "").replace(/\s+/g, " ").trim();
+  }
+
   function buildChoices(correctHtml, wrongHtmlList, fallbackPool = []) {
-    const seen = new Set([correctHtml]);
+    const correctStr = String(correctHtml);
+    const seen = new Set([normalizeChoiceKey(correctStr)]);
     const wrongs = [];
     for (const w of wrongHtmlList.concat(fallbackPool)) {
-      if (w && !seen.has(w)) {
-        seen.add(w);
-        wrongs.push(w);
+      if (w === undefined || w === null || w === "") continue;
+      const str = String(w);
+      const key = normalizeChoiceKey(str);
+      if (key && !seen.has(key)) {
+        seen.add(key);
+        wrongs.push(str);
         if (wrongs.length === 3) break;
       }
     }
-    const items = [{ html: correctHtml, isCorrect: true }].concat(
+    // 万一3個未満のときは数値系なら ±1〜±3・符号反転で安全補完
+    if (wrongs.length < 3 && /^-?\d+(\.\d+)?$/.test(correctStr)) {
+      const baseNum = Number(correctStr);
+      const extraCandidates = [
+        cleanDecimal(-baseNum),
+        cleanDecimal(baseNum + 1),
+        cleanDecimal(baseNum - 1),
+        cleanDecimal(baseNum + 2),
+        cleanDecimal(baseNum - 2),
+        cleanDecimal(baseNum * 10)
+      ];
+      for (const c of extraCandidates) {
+        const key = normalizeChoiceKey(c);
+        if (!seen.has(key)) {
+          seen.add(key);
+          wrongs.push(c);
+          if (wrongs.length === 3) break;
+        }
+      }
+    }
+    const items = [{ html: correctStr, isCorrect: true }].concat(
       wrongs.map((h) => ({ html: h, isCorrect: false }))
     );
     return shuffle(items).map((item, idx) => ({
@@ -196,6 +226,11 @@
       html: item.html,
       isCorrect: item.isCorrect
     }));
+  }
+
+  function fmtPairChoice(u, v) {
+    const [a, b] = u <= v ? [u, v] : [v, u];
+    return `${a} と ${b}`;
   }
 
   function simplifySqrt(n) {
@@ -382,18 +417,23 @@
       }
     },
 
-    // ご要望対応：3.14のかけ算フラッシュを4択化
+    // ご要望対応：3.14のかけ算フラッシュを4択化（近い倍数・桁ズレ・くり上がりミス誤答）
     shogaku_04() {
       const mults = [2, 3, 4, 5, 6, 7, 8, 9, 12, 15, 16, 25];
       const n = pick(mults);
       const val = 3.14 * n;
       const ans = cleanDecimal(val);
-      const w1 = cleanDecimal(3.14 * (n + 1));
-      const w2 = cleanDecimal(val + 1);
-      const w3 = cleanDecimal(val - 0.1);
-      const w4 = cleanDecimal(val + 0.1);
-      const w5 = cleanDecimal(3.14 * Math.max(2, n - 1));
-      const choices = buildChoices(ans, [w1, w2, w3], [w4, w5, cleanDecimal(val + 2)]);
+      const wMultUp = cleanDecimal(3.14 * (n + 1));
+      const wMultDown = cleanDecimal(3.14 * Math.max(1, n - 1));
+      const wCarry = cleanDecimal(val + (n % 2 === 0 ? 1 : -1));
+      const wDigitShift = val >= 10 ? cleanDecimal(val / 10) : cleanDecimal(val * 10);
+      const wTenthsUp = cleanDecimal(val + 0.1);
+      const wTenthsDown = cleanDecimal(val - 0.1);
+      const choices = buildChoices(
+        ans,
+        [wMultUp, wCarry, wDigitShift],
+        [wMultDown, wTenthsUp, wTenthsDown, cleanDecimal(val + 2)]
+      );
       return {
         key: `s4_${n}`,
         promptHtml: `3.14 × ${n}`,
@@ -401,14 +441,16 @@
         answer: ans,
         answerDisplayHtml: ans,
         choices,
+        point: "3.14×nは「3×n」と「0.14×n」に分けて、小数点の位置と一の位をチェック！",
         hint: `整数部分「3 × ${n} ＝ ${3 * n}」と小数部分「0.14 × ${n}」に分けて足してみよう！（一番右の位もヒントになるよ）`,
         explanation: `3×${n}＝${3 * n}、0.14×${n}＝${cleanDecimal(0.14 * n)} → 合計 ${ans}`
       };
     },
 
-    shogaku_05() {
+    // 分数⇔小数の双方向即答4択（桁ズレ・約分忘れトラップ誤答つき）
+    shogaku_05(forcedMode) {
       const pairs = [
-        { n: 1, d: 2, dec: "0.5", h: "1 ÷ 2 ＝ 半分なので 0.5！", exp: "1 ÷ 2 ＝ 0.5" },
+        { n: 1, d: 2, dec: "0.5", h: "1 ÷ 2 ＝ 半分なので 0.5！", exp: "1/2 ＝ 0.5" },
         { n: 1, d: 4, dec: "0.25", h: "0.5 のさらに半分が 1/4 だよ。", exp: "1/4 ＝ 0.25（半分の半分）" },
         { n: 3, d: 4, dec: "0.75", h: "1/4（＝0.25）が 3つ分！ 0.25 × 3 を計算しよう。", exp: "3/4 ＝ 0.25×3 ＝ 0.75" },
         { n: 1, d: 5, dec: "0.2", h: "分母と分子を2倍すると 2/10 になるよ！", exp: "1/5 ＝ 2/10 ＝ 0.2" },
@@ -423,15 +465,57 @@
         { n: 1, d: 25, dec: "0.04", h: "分母と分子を4倍すると 4/100 になるよ！", exp: "1/25 ＝ 4/100 ＝ 0.04" }
       ];
       const p = pick(pairs);
-      return {
-        key: `s5_${p.n}_${p.d}`,
-        promptHtml: `<span class="prompt-sub">小数になおすと？</span><br>${fracHtml(p.n, p.d)}`,
-        inputType: "number",
-        answer: p.dec,
-        answerDisplayHtml: p.dec,
-        hint: p.h,
-        explanation: p.exp
-      };
+      const mode = forcedMode !== undefined ? forcedMode % 2 : randInt(0, 1);
+      const decVal = Number(p.dec);
+
+      if (mode === 0) {
+        // 分数 → 小数（桁ズレ・補数・分子そのままミスを優先生成）
+        const wShiftUp = cleanDecimal(decVal * 10);
+        const wShiftDown = cleanDecimal(decVal / 10);
+        const wComp = cleanDecimal(1 - decVal);
+        const wNumTrap = cleanDecimal(p.n / 10);
+        const wPlus = cleanDecimal(decVal + (decVal < 0.2 ? 0.05 : 0.1));
+        const choices = buildChoices(
+          p.dec,
+          [wShiftDown, wComp, wNumTrap],
+          [wShiftUp, wPlus, cleanDecimal(decVal + 0.2)]
+        );
+        return {
+          key: `s5_f2d_${p.n}_${p.d}`,
+          promptHtml: `<span class="prompt-sub">小数になおすと？</span><br>${fracHtml(p.n, p.d)}`,
+          inputType: "choice",
+          answer: p.dec,
+          answerDisplayHtml: p.dec,
+          choices,
+          point: "1/4＝0.25・1/8＝0.125・1/5＝0.2 を基準に小数点の桁ズレに注意！",
+          hint: p.h,
+          explanation: p.exp
+        };
+      } else {
+        // 小数 → 分数（約分忘れ・近い分子ズレ・分母取り違え誤答を優先生成）
+        const correct = fracHtml(p.n, p.d);
+        const unreduced = fracHtml(p.n * 2, p.d * 2);
+        const nearNum = p.n + 1 < p.d ? fracHtml(p.n + 1, p.d) : fracHtml(Math.max(1, p.n - 1), p.d);
+        const altDen = p.d === 2 ? 4 : p.d === 4 ? 8 : p.d === 5 ? 10 : p.d === 8 ? 4 : p.d === 20 ? 10 : 20;
+        const wrongDen = fracHtml(p.n, altDen);
+        const compFrac = p.d - p.n !== p.n ? fracHtml(p.d - p.n, p.d) : fracHtml(1, p.d * 2);
+        const choices = buildChoices(
+          correct,
+          [unreduced, nearNum, wrongDen],
+          [compFrac, fracHtml(p.n * 5, p.d * 5), fracHtml(p.n + 2 < p.d ? p.n + 2 : 1, p.d)]
+        );
+        return {
+          key: `s5_d2f_${p.n}_${p.d}`,
+          promptHtml: `<span class="prompt-sub">いちばん簡単な分数になおすと？</span><br>${p.dec}`,
+          inputType: "choice",
+          answer: correct,
+          answerDisplayHtml: correct,
+          choices,
+          point: "小数→分数は必ず最後まで約分した形（既約分数）を選ぼう！",
+          hint: `${p.dec} は分数に直すと「${p.n}/${p.d}」！約分されていないひっかけ選択肢に気をつけよう。`,
+          explanation: `${p.dec} ＝ ${p.n}/${p.d}（約分しきった形が正解！）`
+        };
+      }
     },
 
     shogaku_06() {
@@ -779,6 +863,116 @@
           answerDisplayHtml: `x = ${x}`,
           hint: `① xの項を左辺へ、数字を右辺へ符号を逆にして移項しよう。② ${a - c}x ＝ ${d - b} を解くよ！`,
           explanation: `${a - c}x ＝ ${d - b} → x ＝ ${x}`
+        };
+      }
+    },
+
+    // 新規【中1】符号と累乗の瞬時判定（(-3)² と -3²・(-1)ⁿ の違いを4択で特訓）
+    chu1_07(forcedMode) {
+      const mode = forcedMode !== undefined ? forcedMode % 4 : randInt(0, 3);
+      if (mode === 0) {
+        const a = randInt(2, 8);
+        const isParen = randInt(0, 1) === 1;
+        const ans = isParen ? a * a : -(a * a);
+        const promptHtml = isParen ? `(-${a})<sup>2</sup>` : `-${a}<sup>2</sup>`;
+        const choices = buildChoices(
+          String(ans),
+          [String(-ans), String(isParen ? a * 2 : -(a * 2)), String(isParen ? -(a * 2) : a * 2)],
+          [String(ans + 1), String(ans - 1), String(ans + 2)]
+        );
+        return {
+          key: `c1_7_sq_${a}_${isParen}`,
+          promptHtml,
+          inputType: "choice",
+          answer: String(ans),
+          answerDisplayHtml: String(ans),
+          choices,
+          point: isParen
+            ? "カッコの外に2乗があるときは、マイナスも2回かけるのでプラス！"
+            : "カッコがないときは数字だけ2乗！先頭のマイナスはそのまま残る！",
+          hint: isParen
+            ? `(-${a})² は「(-${a}) × (-${a})」のこと！マイナス×マイナスはプラスになるよ。`
+            : `-${a}² は「−(${a} × ${a})」のこと！2乗は数字の ${a} だけに付いているよ。`,
+          explanation: isParen
+            ? `(-${a}) × (-${a}) ＝ ${ans}`
+            : `-(${a} × ${a}) ＝ ${ans}`
+        };
+      } else if (mode === 1) {
+        const a = pick([2, 3, 4]);
+        const isParen = randInt(0, 1) === 1;
+        const cube = a * a * a;
+        const ans = -cube;
+        const promptHtml = isParen ? `(-${a})<sup>3</sup>` : `-${a}<sup>3</sup>`;
+        const choices = buildChoices(
+          String(ans),
+          [String(cube), String(-(a * 3)), String(a * 3)],
+          [String(-(a * a)), String(a * a), String(ans - 1)]
+        );
+        return {
+          key: `c1_7_cb_${a}_${isParen}`,
+          promptHtml,
+          inputType: "choice",
+          answer: String(ans),
+          answerDisplayHtml: String(ans),
+          choices,
+          point: isParen
+            ? "マイナスの奇数乗（3乗など）はマイナスが奇数個なので必ずマイナス！"
+            : "カッコなしの3乗は数字だけ3回かけて、先頭のマイナスを残す！",
+          hint: isParen
+            ? `(-${a})を3回かけるよ（×3ではなく ${a}×${a}×${a}）。マイナス3個なので答えはマイナス！`
+            : `数字の ${a} だけ3回かけて（${a}×${a}×${a}＝${cube}）、先頭のマイナスをつけよう！`,
+          explanation: isParen
+            ? `(-${a})×(-${a})×(-${a}) ＝ ${ans}`
+            : `-(${a}×${a}×${a}) ＝ ${ans}`
+        };
+      } else if (mode === 2) {
+        const a = randInt(2, 6);
+        const sq = a * a;
+        const ans = -sq;
+        const promptHtml = `-(-${a})<sup>2</sup>`;
+        const choices = buildChoices(
+          String(ans),
+          [String(sq), String(a * 2), String(-(a * 2))],
+          [String(ans - 1), String(sq + 1)]
+        );
+        return {
+          key: `c1_7_neg_${a}`,
+          promptHtml,
+          inputType: "choice",
+          answer: String(ans),
+          answerDisplayHtml: String(ans),
+          choices,
+          point: "外のマイナスは後回し！先に (-a)² をプラスで計算してからマイナスをつける！",
+          hint: `① まず (-${a})² ＝ +${sq} を先に計算する。② その前に「−」がついているので答えは -${sq}！`,
+          explanation: `-(+${sq}) ＝ ${ans}（マイナス同士を先に打ち消さないこと！）`
+        };
+      } else {
+        const n = pick([2, 3, 4, 5, 6, 7, 10, 11]);
+        const isParen = randInt(0, 1) === 1;
+        const isEven = n % 2 === 0;
+        const ans = isParen ? (isEven ? 1 : -1) : -1;
+        const promptHtml = isParen ? `(-1)<sup>${n}</sup>` : `-1<sup>${n}</sup>`;
+        const choices = buildChoices(
+          String(ans),
+          [String(-ans), String(n), String(-n)],
+          ["0", "2", "-2"]
+        );
+        return {
+          key: `c1_7_one_${n}_${isParen}`,
+          promptHtml,
+          inputType: "choice",
+          answer: String(ans),
+          answerDisplayHtml: String(ans),
+          choices,
+          point: isParen
+            ? "(-1)の偶数乗は＋1、奇数乗は−1！1は何回かけても1！"
+            : "カッコなしの -1ⁿ は指数が偶数でも必ず −1！",
+          hint: isParen
+            ? `1は何回かけても1！あとは指数「${n}」が${isEven ? "偶数なのでプラス" : "奇数なのでマイナス"}になるよ。`
+            : `カッコがないので 1 を${n}回かけてから先頭のマイナスをつけるよ（答えは必ず -1）！`,
+          explanation: isParen
+            ? `(-1)の${isEven ? "偶数" : "奇数"}乗なので ${ans}`
+            : `-(1の${n}乗) ＝ -1`
         };
       }
     },
@@ -1349,6 +1543,101 @@
       }
     },
 
+    // 新規【中3】因数分解の「足して◯・掛けて△」2数探索特訓
+    chu3_07(forcedMode) {
+      const mode = forcedMode !== undefined ? forcedMode % 3 : randInt(0, 2);
+      let p, q, point;
+
+      if (mode === 0) {
+        // 積 > 0, 和 < 0 → 両方マイナス（例：足して-5、掛けて6 → -3 と -2）
+        const a = randInt(1, 7);
+        const b = randInt(a + 1, 9);
+        p = -b;
+        q = -a;
+        point = "掛けてプラス・足してマイナス → 2数ともマイナスになる！";
+      } else if (mode === 1) {
+        // 積 < 0 → 異符号ペア（例：足して-2、掛けて-15 → -5 と 3）
+        const pos = randInt(1, 8);
+        const negAbs = randInt(1, 9);
+        if (pos === negAbs) return GENERATORS.chu3_07(mode);
+        p = -negAbs;
+        q = pos;
+        point = "掛けてマイナス → 2数は異符号！絶対値が大きい方に『和』の符号がつく！";
+      } else {
+        // 積 > 0, 和 > 0 → 両方プラス（約数が多い合成数を優先して因数ペア判別力を鍛える）
+        const pool = [
+          [2, 3], [2, 4], [2, 5], [2, 6], [2, 7], [2, 8], [2, 9],
+          [3, 4], [3, 5], [3, 6], [3, 7], [3, 8], [3, 9],
+          [4, 5], [4, 6], [4, 7], [4, 8], [5, 6], [5, 7], [6, 7]
+        ];
+        const pair = pick(pool);
+        p = pair[0];
+        q = pair[1];
+        point = "掛けてプラス・足してプラス → まず掛け算のペアを書き出して和を確認！";
+      }
+
+      const sum = p + q;
+      const prod = p * q;
+      const absP = Math.abs(prod);
+      const correct = fmtPairChoice(p, q);
+
+      // よくあるミス誤答リストを構築
+      const wrongs = [];
+      // ① 符号逆転ミス（両方逆・片方逆）
+      if (mode === 0) {
+        wrongs.push(fmtPairChoice(-p, -q));
+        wrongs.push(fmtPairChoice(p, -q));
+        wrongs.push(fmtPairChoice(-p, q));
+      } else if (mode === 1) {
+        wrongs.push(fmtPairChoice(-q, -p)); // 符号の入れ違い（最頻出ミス！）
+        wrongs.push(sum < 0 ? fmtPairChoice(p, -q) : fmtPairChoice(-p, q));
+      } else {
+        wrongs.push(fmtPairChoice(-p, -q));
+      }
+
+      // ② 積は同じだが和が違う「別の因数ペア」を抽出（例：掛けて6の -6 と -1、掛けて24の 4 と 6）
+      const altFactorPairs = [];
+      for (let d = 1; d * d <= absP; d++) {
+        if (absP % d === 0) {
+          const e = absP / d;
+          if (mode === 0) {
+            altFactorPairs.push(fmtPairChoice(-e, -d));
+          } else if (mode === 1) {
+            altFactorPairs.push(fmtPairChoice(-e, d));
+            altFactorPairs.push(fmtPairChoice(-d, e));
+          } else {
+            altFactorPairs.push(fmtPairChoice(d, e));
+          }
+        }
+      }
+      // mode 2（両方プラス）では別因数ペアを最優先にする
+      const orderedWrongs = mode === 2
+        ? altFactorPairs.concat(wrongs)
+        : [wrongs[0]].concat(altFactorPairs, wrongs.slice(1));
+
+      // ③ 和は同じだが積が違うペア・±1ズレをフォールバックに用意
+      const fallbacks = [
+        fmtPairChoice(p - 1, q + 1),
+        fmtPairChoice(p + 1, q - 1),
+        fmtPairChoice(p, q + 1),
+        fmtPairChoice(p - 1, q),
+        fmtPairChoice(p + 2, q - 1)
+      ];
+
+      const choices = buildChoices(correct, orderedWrongs, fallbacks);
+      return {
+        key: `c3_7_${p}_${q}`,
+        promptHtml: `<span class="prompt-sub">足して <b>${sum}</b>、掛けて <b>${prod}</b> になる2数は？</span>`,
+        inputType: "choice",
+        answer: correct,
+        answerDisplayHtml: correct,
+        choices,
+        point,
+        hint: `まず「掛けて ${prod}」になるペアを思い浮かべ、足して ${sum} になる組み合わせと符号を選ぼう！`,
+        explanation: `(${p}) ＋ (${q}) ＝ ${sum}、(${p}) × (${q}) ＝ ${prod} → ${correct}`
+      };
+    },
+
     // -------------------------------------------------------
     // 【特訓】（中3のあとに配置）
     // -------------------------------------------------------
@@ -1560,7 +1849,11 @@
         const isParen = randInt(0, 1) === 1;
         const ans = isParen ? a * a : -(a * a);
         const prompt = isParen ? `(-${a})<sup>2</sup>` : `-${a}<sup>2</sup>`;
-        const choices = buildChoices(String(ans), [String(-ans), String(a * 2), String(-a * 2)]);
+        const choices = buildChoices(
+          String(ans),
+          [String(-ans), String(a * 2), String(-a * 2)],
+          [String(ans + 1), String(ans - 1)]
+        );
         return {
           key: `t7_pow_${a}_${isParen}`,
           promptHtml: prompt,
@@ -1568,6 +1861,9 @@
           answer: String(ans),
           answerDisplayHtml: String(ans),
           choices,
+          point: isParen
+            ? "カッコの外に2乗があるときは、マイナスも2回かけるのでプラス！"
+            : "カッコがないときは数字だけ2乗！先頭のマイナスはそのまま残る！",
           hint: isParen
             ? `カッコの外に2乗があるときは「(-${a})×(-${a})」でプラスになるよ！`
             : `カッコがないときは数字だけ2乗！先頭のマイナスはそのまま残るよ！`,
@@ -1583,7 +1879,11 @@
         const ans = (a / b) * c;
         const trap1 = a / (b * c);
         const wrong1 = Number.isInteger(trap1) ? String(trap1) : fracHtml(a, b * c);
-        const choices = buildChoices(String(ans), [wrong1, String(ans + c), String(Math.abs(ans - b))]);
+        const choices = buildChoices(
+          String(ans),
+          [wrong1, String(ans + c), String(Math.abs(ans - b))],
+          [String(ans + 1), String(Math.max(1, ans - 1))]
+        );
         return {
           key: `t7_div_${a}_${b}_${c}`,
           promptHtml: `${a} ÷ ${b} × ${c}`,
@@ -1591,6 +1891,7 @@
           answer: String(ans),
           answerDisplayHtml: String(ans),
           choices,
+          point: "かけ算とわり算だけの式は、後ろを先にせず必ず「左から順番に」計算！",
           hint: `後ろのかけ算を先にやってはダメ！わり算とかけ算だけの式は「必ず左から順番に」計算しよう。`,
           explanation: `左から計算：(${a}÷${b})×${c} ＝ ${q}×${c} ＝ ${ans}`
         };
@@ -1599,7 +1900,11 @@
         const b = randInt(2, 7);
         const c = randInt(2, 6);
         const ans = a - b + c;
-        const choices = buildChoices(String(ans), [String(a - b - c), String(a + b - c), String(-(a - b + c))]);
+        const choices = buildChoices(
+          String(ans),
+          [String(a - b - c), String(a + b - c), String(-(a - b + c))],
+          [String(ans + 1), String(ans - 1), String(a + b + c)]
+        );
         return {
           key: `t7_par_${a}_${b}_${c}`,
           promptHtml: `${a} - (${b} - ${c})`,
@@ -1607,6 +1912,7 @@
           answer: String(ans),
           answerDisplayHtml: String(ans),
           choices,
+          point: "カッコの前に『−』があるときは、後ろの項の符号も逆（−(−)は＋）になる！",
           hint: `カッコの中（${b} - ${c}）を先に計算するか、カッコを外すときは後ろの「-${c}」を「+${c}」に変えよう！`,
           explanation: `${a} - ${b} + ${c} ＝ ${ans}（-(-${c}) は +${c} ！）`
         };
@@ -1614,7 +1920,11 @@
         const a = randInt(3, 9);
         const b = randInt(2, 8);
         const ans = a + b;
-        const choices = buildChoices(`x = ${ans}`, [`x = ${b - a}`, `x = ${a - b}`, `x = -${ans}`]);
+        const choices = buildChoices(
+          `x = ${ans}`,
+          [`x = ${b - a}`, `x = ${a - b}`, `x = -${ans}`],
+          [`x = ${ans + 1}`, `x = ${ans - 1}`]
+        );
         return {
           key: `t7_eq_${a}_${b}`,
           promptHtml: `<span class="prompt-sub">次の方程式の解は？</span><br>x - ${a} = ${b}`,
@@ -1622,6 +1932,7 @@
           answer: `x = ${ans}`,
           answerDisplayHtml: `x = ${ans}`,
           choices,
+          point: "『＝』をまたいで移項するときは必ず符号を逆（−は＋へ）にする！",
           hint: `「=」を飛び越えて移項するときは符号を逆にする！ -${a} は右辺に行くと +${a} になるよ。`,
           explanation: `-${a} を右辺に移項すると +${a}。x ＝ ${b} + ${a} ＝ ${ans}`
         };
@@ -1631,7 +1942,8 @@
         const ans = a * b;
         const choices = buildChoices(
           String(ans),
-          [fracHtml(a, b), String(a + b), String(a * b * 2)]
+          [fracHtml(a, b), String(a + b), String(a * b * 2)],
+          [fracHtml(b, a), String(ans + 1)]
         );
         return {
           key: `t7_fracdiv_${a}_${b}`,
@@ -1640,12 +1952,60 @@
           answer: String(ans),
           answerDisplayHtml: String(ans),
           choices,
+          point: "分数のわり算は『逆数（上下ひっくり返す）のかけ算』に直してから計算！",
           hint: `分数のわり算は「逆数（上下ひっくり返す）のかけ算」に変身！ ${a} × ${b} を計算しよう。`,
           explanation: `${a} × ${b} ＝ ${ans}`
         };
       }
     }
   };
+
+  // =========================================================
+  // 3.5. 全ステージ対応の「誤答時1行ポイント」辞書
+  // =========================================================
+  const STAGE_DEFAULT_POINTS = {
+    shogaku_01: "キリのいい数（100・1000）を作ってから、多めに足した分を調整しよう！",
+    shogaku_02: "25×4＝100・125×8＝1000・5×2＝10 の塊を先に作ると暗算で解ける！",
+    shogaku_03: "共通の数でくくるか、99＝100−1・101＝100＋1 に分けて計算しよう！",
+    shogaku_04: "3.14×nは「3×n」と「0.14×n」に分けて、小数点の位置と一の位をチェック！",
+    shogaku_05: "1/4＝0.25・1/8＝0.125 を基準に、小数点の桁ズレと約分忘れに注意！",
+    shogaku_06: "分子と分母がもう割れなくなるまで、最大公約数で一気に約分しよう！",
+    shogaku_07: "通分して計算したあと、答えがまだ約分できないか最後に必ずチェック！",
+    shogaku_08: "1m＝100cm・1km＝1000m・1時間＝60分！0の数と60進法に注意！",
+    chu1_01: "マイナスの引き算「−(−)」はプラスの足し算に変身するよ！",
+    chu1_02: "マイナス×マイナスはプラス！マイナスの個数が偶数なら＋、奇数なら−！",
+    chu1_03: "計算の順番は『累乗 → かけ算・わり算 → たし算・ひき算』！先にかけ算から計算しよう！",
+    chu1_04: "xの項と数字だけの項は混ぜない！前の符号ごと動かしてまとめよう！",
+    chu1_05: "負の数を分配するときは、カッコの中の後ろの項も符号が逆転するよ！",
+    chu1_06: "『＝』をまたいで移項するときは必ず符号を逆にする！",
+    chu1_07: "(-a)² はプラス、-a² はマイナス！カッコの有無と指数の偶奇を瞬時に見分けよう！",
+    chu2_01: "カッコの前に『−』があるときは、中のすべての項の符号を逆にして外そう！",
+    chu2_02: "係数（数字）の符号・計算と、文字の指数の足し算・引き算を分けて処理！",
+    chu2_03: "係数が同じ符号なら『引き算』、違う符号なら『足し算』で文字を消去！",
+    chu2_04: "傾き＝(yの増加量)÷(xの増加量)！符号の取り違えに気をつけよう！",
+    chu2_05: "三角形の内角の和は180°、外角は『隣り合わない2つの内角の和』！",
+    chu3_01: "(x+a)(x+b)は『真ん中が和・後ろが積』！(x+a)²の後ろは必ずプラス！",
+    chu3_02: "『掛けて後ろ・足して真ん中』の2数ペアと符号の組み合わせを検算しよう！",
+    chu3_03: "4・9・16・25・36 など『2乗の数』で割ってルートの外へ出そう！",
+    chu3_04: "ルートの中を同じ数にそろえてから加減！有理化後の約分忘れにも注意！",
+    chu3_05: "因数分解できたら符号を逆転！x²＝k の形は『±』を絶対に忘れない！",
+    chu3_06: "45°は『1:1:√2』、30°・60°は『1:2:√3』の比を即当てはめよう！",
+    chu3_07: "まず『掛けて積になるペア』を探し、和と符号が一致する組を確定しよう！",
+    tokkun_01: "2けたの数を『10と一の位』に分けてそれぞれ掛けて足そう！",
+    tokkun_02: "おみやげ算：(左の数＋右の一の位)×10 ＋ 一の位どうしの積！",
+    tokkun_03: "11²〜19²・25² はテスト頻出！計算せず反射で出るまで反復しよう！",
+    tokkun_04: "各位の和が3の倍数なら3で割れる！素因数分解は素数だけになるまで割ろう！",
+    tokkun_05: "まず『10%＝0を1つ消す』を作ってから、割引・割合を組み立てよう！",
+    tokkun_06: "『時速36km＝秒速10m』を基準に、3.6で割る／かけるを即判断！",
+    tokkun_07: "符号・計算順序・移項・逆数など『定番の罠』を一呼吸おいてチェック！"
+  };
+
+  function getOneLinePoint(stageId, question) {
+    if (question && question.point) return question.point;
+    const id = stageId || (question && question.stageId);
+    if (id && STAGE_DEFAULT_POINTS[id]) return STAGE_DEFAULT_POINTS[id];
+    return "符号・計算の順番・約分忘れを最後にひと目でチェックしよう！";
+  }
 
   // =========================================================
   // 4. 問題生成API（均等出題・重複排除・ミス問再出題対応）
@@ -1660,6 +2020,9 @@
       q = gen(forcedMode);
     }
     q.stageId = stageId;
+    if (!q.point) {
+      q.point = getOneLinePoint(stageId, q);
+    }
     return q;
   }
 
@@ -1823,6 +2186,7 @@
     generatePlaySet,
     checkAnswer,
     getStageById,
-    getStagesByCategory
+    getStagesByCategory,
+    getOneLinePoint
   };
 })(window);

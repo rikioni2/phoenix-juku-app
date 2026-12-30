@@ -52,7 +52,7 @@
       appNameFallback ||
       (appKey === "calc" ? "計算道場" : appKey === "kanji" ? "ことば・漢字道場" : "英単語");
 
-    return {
+    const entry = {
       id: "sl_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
       timestamp: getNowTimestampStr(),
       date: today,
@@ -63,6 +63,15 @@
       total: total,
       accuracy: accuracy
     };
+    if (
+      sessionInfo.avgSec !== undefined &&
+      sessionInfo.avgSec !== null &&
+      sessionInfo.avgSec !== "" &&
+      Number.isFinite(Number(sessionInfo.avgSec))
+    ) {
+      entry.avgSec = Math.round(Math.max(0, Number(sessionInfo.avgSec)) * 10) / 10;
+    }
+    return entry;
   }
 
   function getDaysDiff(dateStr1, dateStr2) {

@@ -908,6 +908,24 @@
       border-radius: 8px;
       margin-bottom: 10px;
     }
+    .fb-point-box {
+      display: block;
+      background: #FEF3C7;
+      border: 1.5px solid #F59E0B;
+      color: #92400E;
+      font-size: 13px;
+      font-weight: 900;
+      line-height: 1.45;
+      padding: 7px 10px;
+      border-radius: 10px;
+      margin-bottom: 7px;
+    }
+    .fb-exp-line {
+      display: block;
+      font-size: 12.5px;
+      color: #4B5563;
+      font-weight: 700;
+    }
     .fb-next-btn {
       width: 100%;
       padding: 13px;
@@ -1077,10 +1095,13 @@
       color: var(--muted);
     }
     .stat-value {
-      font-size: 26px;
+      font-size: 24px;
       font-weight: 900;
       color: var(--text);
       margin-top: 2px;
+    }
+    .stat-value.sm {
+      font-size: 18px;
     }
     .stat-value.accent {
       color: var(--primary-dark);
@@ -1180,6 +1201,17 @@
       font-weight: 800;
       color: var(--success);
       margin-bottom: 4px;
+    }
+    .miss-point {
+      font-size: 12.5px;
+      font-weight: 900;
+      color: #92400E;
+      background: #FEF3C7;
+      border: 1px solid #FCD34D;
+      border-radius: 8px;
+      padding: 5px 8px;
+      margin-bottom: 4px;
+      line-height: 1.45;
     }
     .miss-exp {
       font-size: 12px;
@@ -1357,8 +1389,16 @@
               <div class="stat-value accent" id="res-score">5 / 5</div>
             </div>
             <div class="stat-box">
+              <div class="stat-label">正答率</div>
+              <div class="stat-value accent" id="res-accuracy">100%</div>
+            </div>
+            <div class="stat-box">
               <div class="stat-label">クリアタイム</div>
               <div class="stat-value" id="res-time">24.5秒</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">1問あたり平均</div>
+              <div class="stat-value sm" id="res-avg-sec">平均 4.9秒/問</div>
             </div>
           </div>
           <div class="stamp-award try" id="res-award">クリア達成！</div>
@@ -1649,6 +1689,7 @@
           answer: question.answer,
           answerDisplayHtml: question.answerDisplayHtml,
           choices: question.choices || undefined,
+          point: question.point || (MathEngine.getOneLinePoint ? MathEngine.getOneLinePoint(stageId, question) : ""),
           hint: question.hint,
           explanation: question.explanation
         };
@@ -2320,7 +2361,11 @@
           document.getElementById("practice-guide").classList.remove("show");
           document.getElementById("fb-label").textContent = res.message || "おしい！正解は";
           document.getElementById("fb-correct-ans").innerHTML = q.answerDisplayHtml || q.answer;
-          document.getElementById("fb-tip").innerHTML = `💡 <b>速く解くコツ：</b>${q.explanation}`;
+          const oneLinePoint = q.point || (MathEngine.getOneLinePoint ? MathEngine.getOneLinePoint(targetStageId, q) : "");
+          document.getElementById("fb-tip").innerHTML = `
+            ${oneLinePoint ? `<span class="fb-point-box">⚡ 1行ポイント：${oneLinePoint}</span>` : ""}
+            <span class="fb-exp-line">💡 <b>解説：</b>${q.explanation}</span>
+          `;
           document.getElementById("feedback-panel").classList.add("show");
 
           const isLast = session.index + 1 >= session.questions.length;
@@ -2357,7 +2402,9 @@
         const total = session.questions.length;
         const score = session.correctCount;
         const timeSec = Math.round(((Date.now() - session.startTime) / 1000) * 10) / 10;
-        const rate = score / total;
+        const avgSec = total > 0 ? Math.round((timeSec / total) * 10) / 10 : 0;
+        const rate = total > 0 ? score / total : 0;
+        const accuracyPct = Math.round(rate * 100);
         const stage = session.stage;
         const mode = session.mode;
         const isWeakBox = mode === "weakbox" || stage.id === WEAKBOX_STAGE_ID;
@@ -2424,7 +2471,8 @@
               appName: "計算道場",
               stage: logStageLabel,
               correct: score,
-              total: total
+              total: total,
+              avgSec: avgSec
             })
           : null;
         const questBannerEl = document.getElementById("res-quest-banner");
@@ -2467,7 +2515,9 @@
           ? "全ステージ弱点まとめ復習"
           : `${stage.num}. ${stage.title}`;
         document.getElementById("res-score").textContent = `${score} / ${total}`;
+        document.getElementById("res-accuracy").textContent = `${accuracyPct}%`;
         document.getElementById("res-time").textContent = `${timeSec.toFixed(1)}秒`;
+        document.getElementById("res-avg-sec").textContent = `平均 ${avgSec.toFixed(1)}秒/問`;
 
         const awardEl = document.getElementById("res-award");
         awardEl.className = "stamp-award";
@@ -2539,9 +2589,11 @@
           session.mistakes.forEach((m) => {
             const item = document.createElement("div");
             item.className = "miss-item";
+            const mPoint = m.question.point || (MathEngine.getOneLinePoint ? MathEngine.getOneLinePoint(m.question.stageId || stage.id, m.question) : "");
             item.innerHTML = `
               <div class="miss-q">${m.question.promptHtml}</div>
               <div class="miss-ans-row">正解：${m.question.answerDisplayHtml || m.question.answer}</div>
+              ${mPoint ? `<div class="miss-point">⚡ ${mPoint}</div>` : ""}
               <div class="miss-exp">💡 ${m.question.explanation}</div>
             `;
             missList.appendChild(item);
