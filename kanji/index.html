@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#2563EB" />
-  <title>フェニックス漢字道場｜学びの塾フェニックス</title>
+  <title>ことば・漢字道場｜学びの塾フェニックス</title>
   <style>
     :root {
       --bg-base: #EFF6FF;
@@ -449,8 +449,9 @@
 
     .unit-scores {
       display: flex;
-      gap: 12px;
-      font-size: 12px;
+      flex-wrap: wrap;
+      gap: 6px 10px;
+      font-size: 11.5px;
       color: var(--text-sub);
       margin-bottom: 10px;
     }
@@ -468,23 +469,42 @@
     .mode-btn {
       position: relative;
       border-radius: var(--radius-sm);
-      padding: 11px 10px;
-      font-size: 13px;
+      padding: 10px 8px;
+      font-size: 12.5px;
       font-weight: 800;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 5px;
+      gap: 4px;
       transition: transform 0.12s ease;
     }
 
     .mode-btn:active { transform: scale(0.97); }
 
-    .mode-card-btn {
+    .mode-cloze-btn {
       background: var(--accent-soft);
       color: #1D4ED8;
       border: 1.5px solid var(--accent-border);
+    }
+
+    .mode-cloze-btn.recommend {
+      background: linear-gradient(135deg, var(--accent-start), var(--accent-end));
+      color: #fff;
+      border-color: transparent;
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.22);
+    }
+
+    .mode-meaning-btn {
+      background: #F0F9FF;
+      color: #0369A1;
+      border: 1.5px solid #BAE6FD;
+    }
+
+    .mode-card-btn {
+      background: #F8FAFC;
+      color: #334155;
+      border: 1.5px solid #CBD5E1;
     }
 
     .mode-card-btn.recommend {
@@ -810,7 +830,81 @@
       font-size: 12px;
       font-weight: 700;
       color: var(--text-sub);
-      margin-bottom: 4px;
+      margin-bottom: 6px;
+    }
+
+    .quiz-sentence {
+      font-size: 19px;
+      font-weight: 800;
+      color: var(--text-main);
+      line-height: 1.65;
+      text-align: left;
+      background: var(--accent-soft);
+      border: 1.5px solid var(--accent-border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-top: 8px;
+    }
+
+    .cloze-blank {
+      display: inline-block;
+      background: #fff;
+      color: var(--accent-start);
+      border: 2px solid var(--accent-start);
+      border-radius: 8px;
+      padding: 0 8px;
+      margin: 0 2px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+    }
+
+    .quiz-meaning-box {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text-main);
+      line-height: 1.6;
+      text-align: left;
+      background: #F0F9FF;
+      border: 1.5px solid #BAE6FD;
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-top: 8px;
+    }
+
+    .quiz-fallback-hint {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent-end);
+      margin-top: 8px;
+      text-align: left;
+      background: #fff;
+      border-radius: 10px;
+      padding: 8px 12px;
+      border: 1px dashed var(--accent-border);
+    }
+
+    .choice-btn.kanji-choice {
+      font-family: var(--font-kanji);
+      font-size: 21px;
+      letter-spacing: 0.06em;
+    }
+
+    .feedback-summary-line {
+      background: rgba(255, 255, 255, 0.92);
+      border: 1.5px solid var(--accent-border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      margin-bottom: 10px;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-main);
+      line-height: 1.5;
+    }
+
+    .feedback-summary-line .summary-word {
+      color: var(--accent-end);
+      font-weight: 900;
+      margin-right: 6px;
     }
 
     .choices-grid {
@@ -1213,8 +1307,8 @@
     <!-- Header -->
     <header class="app-header">
       <div class="brand">
-        <div class="brand-mark">漢</div>
-        <div class="brand-title">フェニックス漢字道場</div>
+        <div class="brand-mark">語</div>
+        <div class="brand-title">ことば・漢字道場</div>
       </div>
       <button id="soundToggleBtn" class="sound-btn" type="button" aria-label="効果音の切り替え">
         <span id="soundIcon">🔊</span>
@@ -1346,15 +1440,16 @@
         </div>
       </div>
 
-      <!-- 4-Choice Quiz Mode -->
+      <!-- 4-Choice Quiz Mode (文脈穴埋め / 意味→熟語 / 読み4択 共通) -->
       <div id="quizView" class="hidden" style="display:flex; flex-direction:column; flex:1;">
         <div class="quiz-question-card">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
             <span class="level-badge" id="quizLevelBadge"></span>
-            <span class="card-side-label">読み4択</span>
+            <span class="card-side-label" id="quizModeBadge">文脈穴埋め4択</span>
           </div>
-          <div class="quiz-prompt">正しい読みをタップしよう</div>
+          <div class="quiz-prompt" id="quizPromptText">（　　）に入る熟語を選ぼう</div>
           <div class="kanji-display" id="quizKanji"></div>
+          <div id="quizTextBody" class="hidden"></div>
         </div>
 
         <div class="choices-grid" id="choicesGrid"></div>
@@ -1364,6 +1459,7 @@
             <div class="feedback-status" id="feedbackStatus"></div>
             <div class="feedback-reading" id="feedbackReading"></div>
           </div>
+          <div id="feedbackSummaryLine" class="feedback-summary-line"></div>
           <div class="meaning-box">
             <div class="meaning-label">意味</div>
             <div class="meaning-text" id="feedbackMeaning"></div>
@@ -1427,8 +1523,10 @@
         </div>
       </div>
       <div class="modal-btns">
-        <button id="startWeakCardBtn" class="action-btn btn-primary" type="button">🃏 フラッシュカードで復習</button>
-        <button id="startWeakQuizBtn" class="action-btn btn-secondary" type="button">🎯 読み4択テストで復習</button>
+        <button id="startWeakClozeBtn" class="action-btn btn-primary" type="button">📝 文脈穴埋め4択で復習</button>
+        <button id="startWeakMeaningBtn" class="action-btn btn-secondary" type="button">💡 意味→熟語4択で復習</button>
+        <button id="startWeakQuizBtn" class="action-btn btn-secondary" type="button">🎯 読み4択で復習</button>
+        <button id="startWeakCardBtn" class="action-btn btn-secondary" type="button">🃏 フラッシュカードで復習</button>
         <button id="closeWeakModalBtn" class="quit-btn" type="button" style="width:100%; padding:11px;">キャンセル</button>
       </div>
     </div>
@@ -1622,6 +1720,7 @@
       ...loadSavedData(),
       selectedCategory: "小学",
       unitsByCategory: {},
+      unitMap: {},
       itemMap: {},
       session: null
     };
@@ -1648,6 +1747,7 @@
       }
 
       state.itemMap = {};
+      state.unitMap = {};
       const grouped = {};
       CATEGORIES.forEach(c => { grouped[c.key] = {}; });
 
@@ -1666,6 +1766,7 @@
             level: item.level || "",
             items: []
           };
+          state.unitMap[uKey] = grouped[cat][uKey];
         }
         grouped[cat][uKey].items.push(item);
       });
@@ -1689,19 +1790,42 @@
     }
 
     function getUnitStatus(unitKey) {
-      const p = state.progress[unitKey] || { cardBest: 0, quizBest: 0 };
-      const cardClear = p.cardBest >= 80;
-      const quizClear = p.quizBest >= 80;
-      const isGold = cardClear && quizClear;
-      const isSilver = cardClear && !quizClear;
+      const p = state.progress[unitKey] || { cardBest: 0, quizBest: 0, clozeBest: 0, meaningBest: 0 };
+      const cardBest = p.cardBest || 0;
+      const quizBest = p.quizBest || 0;
+      const clozeBest = p.clozeBest || 0;
+      const meaningBest = p.meaningBest || 0;
+
+      const cardClear = cardBest >= 80;
+      const quizClear = quizBest >= 80;
+      const clozeClear = clozeBest >= 80;
+      const meaningClear = meaningBest >= 80;
+
+      const anyClear = clozeClear || meaningClear || quizClear || cardClear;
+      const clearedModeCount = [clozeClear, meaningClear, quizClear, cardClear].filter(Boolean).length;
+      const isGold = (clozeClear && (meaningClear || quizClear)) || (cardClear && quizClear) || clearedModeCount >= 2;
+      const isSilver = anyClear && !isGold;
+
       return {
-        cardBest: p.cardBest || 0,
-        quizBest: p.quizBest || 0,
+        cardBest,
+        quizBest,
+        clozeBest,
+        meaningBest,
         cardClear,
         quizClear,
+        clozeClear,
+        meaningClear,
+        anyClear,
         isSilver,
         isGold
       };
+    }
+
+    function getKanjiModeDisplayName(mode) {
+      if (mode === "cloze") return "文脈穴埋め4択";
+      if (mode === "meaning") return "意味→熟語4択";
+      if (mode === "quiz") return "読み4択";
+      return "フラッシュカード";
     }
 
     // ==========================================
@@ -1747,11 +1871,11 @@
 
       const speechEl = document.getElementById("dailySpeech");
       if (state.dailyClears === 0) {
-        speechEl.textContent = "1回10問！まずはカードで暗記してみよう！";
+        speechEl.textContent = "1回10問！おすすめの「文脈穴埋め4択」から挑戦しよう！";
       } else if (state.dailyClears < 3) {
-        speechEl.textContent = "いいペース！その調子でどんどん進めよう！";
+        speechEl.textContent = "いいペース！文脈・意味・読みをどんどん鍛えよう！";
       } else {
-        speechEl.textContent = "すごい集中力！今日もバッチリ鍛えられてるね！";
+        speechEl.textContent = "すごい集中力！語彙力がメキメキ伸びてるね！";
       }
 
       // 優先導線①：苦手ボックス
@@ -1789,9 +1913,9 @@
 
       units.forEach(u => {
         const st = getUnitStatus(u.key);
-        if (st.cardClear) clearedCount++;
+        if (st.anyClear) clearedCount++;
         if (st.isGold) goldCount++;
-        if (!st.cardClear && !nextUnit) {
+        if (!st.anyClear && !nextUnit) {
           nextUnit = u;
         }
       });
@@ -1801,21 +1925,22 @@
       const pct = units.length > 0 ? Math.round((clearedCount / units.length) * 100) : 0;
       document.getElementById("catProgressFill").style.width = `${pct}%`;
 
-      // 優先導線②：NEXTボタン
+      // 優先導線②：NEXTボタン（メインの文脈穴埋め4択を案内）
       const nextBtn = document.getElementById("nextUnitBtn");
       if (nextUnit) {
         nextBtn.classList.remove("hidden");
         document.getElementById("nextUnitBtnSub").textContent =
-          `${String(nextUnit.unitOrder).padStart(2, "0")} ${nextUnit.unit}（カード暗記）`;
-        nextBtn.onclick = () => startUnitSession(nextUnit, "card");
+          `${String(nextUnit.unitOrder).padStart(2, "0")} ${nextUnit.unit}（文脈穴埋め4択）`;
+        nextBtn.onclick = () => startUnitSession(nextUnit, "cloze");
       } else if (units.length > 0) {
-        // すべて★クリア済みなら未王冠の先頭、それもなければ先頭
         const nextGoldTarget = units.find(u => !getUnitStatus(u.key).isGold);
         if (nextGoldTarget) {
+          const st = getUnitStatus(nextGoldTarget.key);
+          const nextMode = !st.clozeClear ? "cloze" : (!st.meaningClear ? "meaning" : "quiz");
           nextBtn.classList.remove("hidden");
           document.getElementById("nextUnitBtnSub").textContent =
-            `${String(nextGoldTarget.unitOrder).padStart(2, "0")} ${nextGoldTarget.unit}（4択で完全制覇！）`;
-          nextBtn.onclick = () => startUnitSession(nextGoldTarget, "quiz");
+            `${String(nextGoldTarget.unitOrder).padStart(2, "0")} ${nextGoldTarget.unit}（${getKanjiModeDisplayName(nextMode)}で完全制覇！）`;
+          nextBtn.onclick = () => startUnitSession(nextGoldTarget, nextMode);
         } else {
           nextBtn.classList.add("hidden");
         }
@@ -1857,23 +1982,32 @@
               ${badgeHtml}
             </div>
             <div class="unit-scores">
-              <span>🃏 カード最高：<strong>${st.cardBest}%</strong></span>
-              <span>🎯 4択最高：<strong>${st.quizBest}%</strong></span>
+              <span>📝 穴埋め：<strong>${st.clozeBest}%</strong></span>
+              <span>💡 意味：<strong>${st.meaningBest}%</strong></span>
+              <span>🎯 読み：<strong>${st.quizBest}%</strong></span>
+              <span>🃏 カード：<strong>${st.cardBest}%</strong></span>
             </div>
             <div class="unit-btns">
-              <button type="button" class="mode-btn mode-card-btn ${!st.cardClear ? "recommend" : ""}">
-                ${!st.cardClear ? `<span class="rec-tag">おすすめ</span>` : ""}
-                🃏 カード（暗記）
+              <button type="button" data-mode="cloze" class="mode-btn mode-cloze-btn ${!st.clozeClear ? "recommend" : ""}">
+                ${!st.clozeClear ? `<span class="rec-tag">おすすめ</span>` : ""}
+                📝 文脈穴埋め
               </button>
-              <button type="button" class="mode-btn mode-quiz-btn ${st.isSilver ? "highlight" : ""}">
-                🎯 4択（テスト）
+              <button type="button" data-mode="meaning" class="mode-btn mode-meaning-btn">
+                💡 意味→熟語
+              </button>
+              <button type="button" data-mode="quiz" class="mode-btn mode-quiz-btn ${st.isSilver && !st.quizClear ? "highlight" : ""}">
+                🎯 読み4択
+              </button>
+              <button type="button" data-mode="card" class="mode-btn mode-card-btn">
+                🃏 カード暗記
               </button>
             </div>
           `;
 
-          const btns = cardEl.querySelectorAll(".mode-btn");
-          btns[0].addEventListener("click", () => startUnitSession(u, "card"));
-          btns[1].addEventListener("click", () => startUnitSession(u, "quiz"));
+          cardEl.querySelector('[data-mode="cloze"]').addEventListener("click", () => startUnitSession(u, "cloze"));
+          cardEl.querySelector('[data-mode="meaning"]').addEventListener("click", () => startUnitSession(u, "meaning"));
+          cardEl.querySelector('[data-mode="quiz"]').addEventListener("click", () => startUnitSession(u, "quiz"));
+          cardEl.querySelector('[data-mode="card"]').addEventListener("click", () => startUnitSession(u, "card"));
           unitListEl.appendChild(cardEl);
         });
       }
@@ -2041,73 +2175,166 @@
       advanceQuestion();
     }
 
-    // --- モード2：読み4択テスト ---
-    function buildChoices(q) {
-      const readings = [q.reading];
-      const candidates = [];
+    // --- 共通4択選択肢生成（同ユニット最優先 → 同級・同カテゴリー → 同カテゴリー → 全データ） ---
+    function getPlainKanji(str) {
+      return String(str || "").replace(/\*\*/g, "").trim();
+    }
 
-      if (Array.isArray(q.distractors)) {
-        q.distractors.forEach(d => {
-          if (d && d !== q.reading && !candidates.includes(d)) {
-            candidates.push(d);
+    function buildClozeQuestionHtml(q) {
+      const rawEx = String(q.example || "");
+      const targetWord = getPlainKanji(q.kanji);
+      const blankHtml = `<span class="cloze-blank">（　　）</span>`;
+
+      if (/\*\*(.+?)\*\*/.test(rawEx)) {
+        const masked = escapeHtml(rawEx).replace(/\*\*(.+?)\*\*/g, blankHtml);
+        return `<div class="quiz-sentence">${masked}</div>`;
+      }
+      if (targetWord && rawEx.includes(targetWord)) {
+        const escapedEx = escapeHtml(rawEx);
+        const escapedTarget = escapeHtml(targetWord);
+        return `<div class="quiz-sentence">${escapedEx.split(escapedTarget).join(blankHtml)}</div>`;
+      }
+      // フォールバック：例文に対象語が含まれない場合は意味ヒント＋参考文を表示
+      return `
+        <div class="quiz-meaning-box">💡 ヒント：${escapeHtml(q.meaning || "")}</div>
+        ${rawEx ? `<div class="quiz-fallback-hint">参考文：${escapeHtml(rawEx)}</div>` : ""}
+      `;
+    }
+
+    function buildKanjiChoices(q, mode) {
+      const isReadingMode = mode === "quiz";
+      const targetVal = isReadingMode ? String(q.reading || "").trim() : getPlainKanji(q.kanji);
+      const unitKey = getUnitKey(q.category, q.unitOrder, q.unit);
+      const sameUnitItems = (state.unitMap[unitKey] && state.unitMap[unitKey].items) || [];
+      const sameLevelAndCat = KANJI_DATA.filter(
+        it => it.category === q.category && (!q.level || it.level === q.level)
+      );
+      const sameCat = KANJI_DATA.filter(it => it.category === q.category);
+
+      const pools = [sameUnitItems, sameLevelAndCat, sameCat, KANJI_DATA];
+      const distractors = [];
+      const usedKanji = new Set([getPlainKanji(q.kanji)]);
+      const usedReading = new Set([String(q.reading || "").trim()]);
+      const usedMeaning = new Set([String(q.meaning || "").trim()]);
+      const usedDisplay = new Set([targetVal]);
+
+      function fillFromPool(pool) {
+        if (distractors.length >= 3 || !Array.isArray(pool) || pool.length === 0) return;
+        for (const cand of shuffleArray(pool)) {
+          if (distractors.length >= 3) break;
+          if (!cand || cand.id === q.id) continue;
+
+          const cKanji = getPlainKanji(cand.kanji);
+          const cReading = String(cand.reading || "").trim();
+          const cMeaning = String(cand.meaning || "").trim();
+          const displayVal = isReadingMode ? cReading : cKanji;
+          if (!displayVal || !cKanji || !cReading) continue;
+
+          // 正解および既存誤答と「表記・読み・意味・表示値」が重複する候補を除外
+          if (
+            usedDisplay.has(displayVal) ||
+            usedKanji.has(cKanji) ||
+            usedReading.has(cReading) ||
+            (cMeaning && usedMeaning.has(cMeaning))
+          ) {
+            continue;
           }
-        });
-      }
 
-      // 不足分は同カテゴリーの別データから補完
-      if (candidates.length < 3) {
-        const sameCat = shuffleArray(KANJI_DATA.filter(item => item.category === q.category && item.reading !== q.reading));
-        for (const item of sameCat) {
-          if (candidates.length >= 3) break;
-          if (!candidates.includes(item.reading)) candidates.push(item.reading);
+          usedDisplay.add(displayVal);
+          usedKanji.add(cKanji);
+          usedReading.add(cReading);
+          if (cMeaning) usedMeaning.add(cMeaning);
+          distractors.push(displayVal);
         }
       }
 
-      // それでも不足する場合は全データから補完
-      if (candidates.length < 3) {
-        const allOthers = shuffleArray(KANJI_DATA.filter(item => item.reading !== q.reading));
-        for (const item of allOthers) {
-          if (candidates.length >= 3) break;
-          if (!candidates.includes(item.reading)) candidates.push(item.reading);
+      for (const pool of pools) {
+        fillFromPool(pool);
+        if (distractors.length >= 3) break;
+      }
+
+      // 読み4択の最終フォールバック（万一足りない場合のみ q.distractors から補完）
+      if (isReadingMode && distractors.length < 3 && Array.isArray(q.distractors)) {
+        for (const d of q.distractors) {
+          if (distractors.length >= 3) break;
+          const cleanD = String(d || "").trim();
+          if (cleanD && !usedDisplay.has(cleanD) && !usedReading.has(cleanD)) {
+            usedDisplay.add(cleanD);
+            usedReading.add(cleanD);
+            distractors.push(cleanD);
+          }
         }
       }
 
-      return shuffleArray([...readings, ...candidates.slice(0, 3)]);
+      return {
+        correctValue: targetVal,
+        choices: shuffleArray([targetVal, ...distractors.slice(0, 3)])
+      };
     }
 
     function renderQuizQuestion(q) {
-      state.session.answered = false;
+      const s = state.session;
+      s.answered = false;
+
+      const mode = s.mode; // "cloze" | "meaning" | "quiz"
       document.getElementById("quizLevelBadge").textContent = q.level || q.category;
-      document.getElementById("quizKanji").innerHTML = formatHighlightedText(q.kanji, "kanji-highlight");
+
+      const modeBadgeEl = document.getElementById("quizModeBadge");
+      const promptEl = document.getElementById("quizPromptText");
+      const kanjiEl = document.getElementById("quizKanji");
+      const textBodyEl = document.getElementById("quizTextBody");
+
+      if (mode === "cloze") {
+        modeBadgeEl.textContent = "📝 文脈穴埋め4択";
+        promptEl.textContent = "文脈に合う熟語を4択から選ぼう";
+        kanjiEl.classList.add("hidden");
+        kanjiEl.innerHTML = "";
+        textBodyEl.classList.remove("hidden");
+        textBodyEl.innerHTML = buildClozeQuestionHtml(q);
+      } else if (mode === "meaning") {
+        modeBadgeEl.textContent = "💡 意味→熟語4択";
+        promptEl.textContent = "この意味に当てはまる熟語を選ぼう";
+        kanjiEl.classList.add("hidden");
+        kanjiEl.innerHTML = "";
+        textBodyEl.classList.remove("hidden");
+        textBodyEl.innerHTML = `<div class="quiz-meaning-box">${escapeHtml(q.meaning || "")}</div>`;
+      } else {
+        modeBadgeEl.textContent = "🎯 読み4択";
+        promptEl.textContent = "正しい読みをタップしよう";
+        kanjiEl.classList.remove("hidden");
+        kanjiEl.innerHTML = formatHighlightedText(q.kanji, "kanji-highlight");
+        textBodyEl.classList.add("hidden");
+        textBodyEl.innerHTML = "";
+      }
 
       const feedbackEl = document.getElementById("quizFeedback");
       feedbackEl.classList.add("hidden");
       feedbackEl.classList.remove("ok", "ng");
 
-      const choices = buildChoices(q);
+      const { correctValue, choices } = buildKanjiChoices(q, mode);
       const grid = document.getElementById("choicesGrid");
       grid.innerHTML = "";
 
       choices.forEach(choiceText => {
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.className = "choice-btn";
+        btn.className = "choice-btn" + (mode !== "quiz" ? " kanji-choice" : "");
         btn.textContent = choiceText;
-        btn.addEventListener("click", () => handleQuizChoice(choiceText, btn, q));
+        btn.addEventListener("click", () => handleQuizChoice(choiceText, correctValue, btn, q));
         grid.appendChild(btn);
       });
     }
 
-    function handleQuizChoice(selectedText, clickedBtn, q) {
+    function handleQuizChoice(selectedText, correctValue, clickedBtn, q) {
       const s = state.session;
       if (!s || s.answered) return;
       s.answered = true;
 
-      const isCorrect = selectedText === q.reading;
+      const isCorrect = selectedText === correctValue;
       const allBtns = document.querySelectorAll("#choicesGrid .choice-btn");
       allBtns.forEach(btn => {
         btn.disabled = true;
-        if (btn.textContent === q.reading) {
+        if (btn.textContent === correctValue) {
           btn.classList.add("correct");
         } else if (btn === clickedBtn && !isCorrect) {
           btn.classList.add("wrong");
@@ -2137,7 +2364,10 @@
         statusEl.textContent = "× おしい！（苦手ボックスへ登録）";
       }
 
-      document.getElementById("feedbackReading").textContent = `読み：${q.reading}`;
+      const plainK = getPlainKanji(q.kanji);
+      document.getElementById("feedbackReading").textContent = `${plainK}（${q.reading}）`;
+      document.getElementById("feedbackSummaryLine").innerHTML =
+        `<span class="summary-word">${escapeHtml(plainK)}【${escapeHtml(q.reading)}】</span>${escapeHtml(q.meaning || "")}`;
       document.getElementById("feedbackMeaning").textContent = q.meaning;
       document.getElementById("feedbackExample").innerHTML = formatHighlightedText(q.example);
       document.getElementById("nextQuestionBtn").textContent =
@@ -2179,29 +2409,32 @@
       if (s.type === "unit" && s.unitObj) {
         const key = s.unitObj.key;
         const prev = getUnitStatus(key);
-        const record = state.progress[key] || { cardBest: 0, quizBest: 0 };
+        const record = state.progress[key] || { cardBest: 0, quizBest: 0, clozeBest: 0, meaningBest: 0 };
 
         if (s.mode === "card") {
           record.cardBest = Math.max(record.cardBest || 0, pct);
+        } else if (s.mode === "cloze") {
+          record.clozeBest = Math.max(record.clozeBest || 0, pct);
+        } else if (s.mode === "meaning") {
+          record.meaningBest = Math.max(record.meaningBest || 0, pct);
         } else {
           record.quizBest = Math.max(record.quizBest || 0, pct);
         }
         state.progress[key] = record;
 
         const after = getUnitStatus(key);
-        if (!prev.cardClear && after.cardClear) earnedSilver = true;
+        if (!prev.anyClear && after.anyClear) earnedSilver = true;
         if (!prev.isGold && after.isGold) earnedGold = true;
       }
 
       saveData();
 
       // 親アプリ共通DBへ「今日の1分クエスト達成」＆行動ポイント +10pt（1日1回）＋学習履歴ログ（毎回）を自動記録
-      const kanjiModeLabel =
-        s.mode === "card" ? "フラッシュカード" : "読み4択テスト";
+      const kanjiModeLabel = getKanjiModeDisplayName(s.mode);
       const questResult = window.PhoenixQuestBridge
-        ? window.PhoenixQuestBridge.recordDailyQuestClear("漢字パズル", {
+        ? window.PhoenixQuestBridge.recordDailyQuestClear("ことば・漢字道場", {
             app: "kanji",
-            appName: "漢字パズル",
+            appName: "ことば・漢字道場",
             stage: `${s.title}（${kanjiModeLabel}）`,
             correct: s.correctCount,
             total: total
@@ -2215,8 +2448,9 @@
       // リザルト描画
       document.getElementById("resultDate").textContent = getTodaySlash();
       document.getElementById("resultUnit").textContent = s.title;
+      const modeIcons = { cloze: "📝", meaning: "💡", quiz: "🎯", card: "🃏" };
       document.getElementById("resultMode").textContent =
-        s.mode === "card" ? "🃏 フラッシュカード（暗記）" : "🎯 読み4択テスト";
+        `${modeIcons[s.mode] || "🎯"} ${kanjiModeLabel}`;
       document.getElementById("resultScore").textContent = `${s.correctCount} / ${total}`;
       document.getElementById("resultPct").textContent = `正答率 ${pct}%`;
 
@@ -2289,7 +2523,12 @@
 
       if (s.type === "unit" && s.mode === "card" && s.unitObj) {
         tryQuizBtn.classList.remove("hidden");
-        tryQuizBtn.onclick = () => startUnitSession(s.unitObj, "quiz");
+        tryQuizBtn.textContent = "📝 文脈穴埋め4択に挑戦する";
+        tryQuizBtn.onclick = () => startUnitSession(s.unitObj, "cloze");
+      } else if (s.type === "unit" && s.mode === "cloze" && s.unitObj) {
+        tryQuizBtn.classList.remove("hidden");
+        tryQuizBtn.textContent = "💡 意味→熟語4択に挑戦する";
+        tryQuizBtn.onclick = () => startUnitSession(s.unitObj, "meaning");
       } else {
         tryQuizBtn.classList.add("hidden");
       }
@@ -2307,7 +2546,7 @@
       if (nextUnitObj) {
         goNextUnitBtn.classList.remove("hidden");
         goNextUnitBtn.textContent = `次の単元へ進む（${nextUnitObj.unit}） ▶`;
-        goNextUnitBtn.onclick = () => startUnitSession(nextUnitObj, "card");
+        goNextUnitBtn.onclick = () => startUnitSession(nextUnitObj, "cloze");
       } else {
         goNextUnitBtn.classList.add("hidden");
       }
@@ -2347,6 +2586,8 @@
       document.getElementById("weakModal").addEventListener("click", (e) => {
         if (e.target.id === "weakModal") closeWeakModal();
       });
+      document.getElementById("startWeakClozeBtn").addEventListener("click", () => startWeakBoxSession("cloze"));
+      document.getElementById("startWeakMeaningBtn").addEventListener("click", () => startWeakBoxSession("meaning"));
       document.getElementById("startWeakCardBtn").addEventListener("click", () => startWeakBoxSession("card"));
       document.getElementById("startWeakQuizBtn").addEventListener("click", () => startWeakBoxSession("quiz"));
 

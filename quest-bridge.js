@@ -50,7 +50,7 @@
     const resolvedAppName =
       sessionInfo.appName ||
       appNameFallback ||
-      (appKey === "calc" ? "計算道場" : appKey === "kanji" ? "漢字パズル" : "英単語");
+      (appKey === "calc" ? "計算道場" : appKey === "kanji" ? "ことば・漢字道場" : "英単語");
 
     return {
       id: "sl_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),

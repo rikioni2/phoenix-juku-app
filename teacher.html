@@ -148,7 +148,7 @@
           ],
           externalApps: [
             { id: "app1", name: "フェニックス計算道場", desc: "1分タイムアタック暗算", url: "./calc/?returnUrl=../", icon: "fa-calculator", color: "from-orange-500 to-amber-500" },
-            { id: "app2", name: "漢字パズルクエスト", desc: "部首と熟語パズル", url: "./kanji/?returnUrl=../", icon: "fa-puzzle-piece", color: "from-sky-500 to-indigo-500" },
+            { id: "app2", name: "ことば・漢字道場", desc: "文脈穴埋め・意味・読み4択", url: "./kanji/?returnUrl=../", icon: "fa-puzzle-piece", color: "from-sky-500 to-indigo-500" },
             { id: "app3", name: "英単語スピードマスター", desc: "4択リスニング＆スペル", url: "./english/?returnUrl=../", icon: "fa-spell-check", color: "from-emerald-500 to-teal-500" }
           ]
         },
@@ -1712,14 +1712,14 @@ ${g.template === 'B' ? '※計算テスト型です。左側の途中式では�
 
       const appBadgeStyles = {
         calc: { label: "計算道場", badge: "bg-orange-100 text-orange-800 border-orange-200", icon: "fa-calculator" },
-        kanji: { label: "漢字パズル", badge: "bg-sky-100 text-sky-800 border-sky-200", icon: "fa-puzzle-piece" },
+        kanji: { label: "ことば・漢字道場", badge: "bg-sky-100 text-sky-800 border-sky-200", icon: "fa-puzzle-piece" },
         english: { label: "英単語", badge: "bg-emerald-100 text-emerald-800 border-emerald-200", icon: "fa-spell-check" }
       };
 
       const filterTabs = [
         { id: "all", label: `すべて (${allCounts.all})` },
         { id: "calc", label: `計算 (${allCounts.calc})` },
-        { id: "kanji", label: `漢字 (${allCounts.kanji})` },
+        { id: "kanji", label: `漢字・ことば (${allCounts.kanji})` },
         { id: "english", label: `英単語 (${allCounts.english})` }
       ];
 
@@ -1786,7 +1786,7 @@ ${g.template === 'B' ? '※計算テスト型です。左側の途中式では�
               <div class="font-num font-black text-lg text-orange-900 mt-0.5">${counts7.calc}<span class="text-[10px] ml-0.5">回</span></div>
             </div>
             <div class="bg-sky-50 border border-sky-200 rounded-2xl p-2.5 text-center">
-              <div class="text-[10px] font-black text-sky-700">漢字パズル</div>
+              <div class="text-[10px] font-black text-sky-700">漢字・ことば</div>
               <div class="font-num font-black text-lg text-sky-900 mt-0.5">${counts7.kanji}<span class="text-[10px] ml-0.5">回</span></div>
             </div>
             <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-2.5 text-center">
