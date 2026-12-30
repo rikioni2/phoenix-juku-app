@@ -427,8 +427,43 @@
       },
       printTemplate: "B",
       printTitle: "小テスト解答用紙",
-      activeHistoryModal: null // { studentId, appFilter: 'all' | 'calc' | 'kanji' | 'english' }
+      activeHistoryModal: null, // { studentId, appFilter: 'all' | 'calc' | 'kanji' | 'english' }
+      newStudent: {
+        enrollYear: "27",
+        customId: null,
+        pin: String(Math.floor(1000 + Math.random() * 9000))
+      }
     };
+
+    function generateRandomPin() {
+      return String(Math.floor(1000 + Math.random() * 9000));
+    }
+
+    function getNextAvailableStudentId(yearPrefix = "27") {
+      const yr = String(yearPrefix || "27").replace(/[^0-9]/g, "").slice(-2).padStart(2, "0");
+      const students = db.students || {};
+      for (let seq = 1; seq <= 99; seq++) {
+        const candidate = yr + String(seq).padStart(2, "0");
+        if (!students[candidate]) return candidate;
+      }
+      let seq = 100;
+      while (students[yr + String(seq)]) seq++;
+      return yr + String(seq);
+    }
+
+    function updateNewStudentEnrollYear(val) {
+      const digits = String(val || "").replace(/[^0-9]/g, "").slice(0, 2);
+      state.newStudent.enrollYear = digits || "27";
+      state.newStudent.customId = null;
+      const idInput = document.getElementById("new-st-id");
+      if (idInput) idInput.value = getNextAvailableStudentId(state.newStudent.enrollYear);
+    }
+
+    function regenerateNewStudentPin() {
+      state.newStudent.pin = generateRandomPin();
+      const pinInput = document.getElementById("new-st-pin");
+      if (pinInput) pinInput.value = state.newStudent.pin;
+    }
 
     /**
      * =========================================================================
@@ -977,16 +1012,28 @@ ${g.template === 'B' ? '※計算テスト型です。左側の途中式では�
     }
 
     function handleRegisterStudent() {
-      const name = document.getElementById('new-st-name').value.trim();
-      const grade = document.getElementById('new-st-grade').value;
-      const seatNumber = (document.getElementById('new-st-seat').value.trim() || "01").replace(/[^0-9]/g, "").padStart(2, "0");
-      const pin = document.getElementById('new-st-pin').value.trim() || "1234";
-      const trigger = document.getElementById('new-st-trigger').value.trim() || "帰宅して手を洗ったら";
-      const action = document.getElementById('new-st-action').value.trim() || "今日の1分クエストをやる";
-      if (!name || !/^\d{4}$/.test(pin)) { showToast("生徒名と4桁PINを入力してください", "error"); return; }
-      const newId = "st" + Math.floor(100 + Math.random() * 900);
+      const name = (document.getElementById('new-st-name')?.value || '').trim();
+      const grade = document.getElementById('new-st-grade')?.value || "中1";
+      const seatNumber = ((document.getElementById('new-st-seat')?.value || '').trim() || "01").replace(/[^0-9]/g, "").padStart(2, "0");
+      const yearRaw = (document.getElementById('new-st-year')?.value || state.newStudent.enrollYear || "27").trim();
+      const idRaw = (document.getElementById('new-st-id')?.value || '').trim();
+      const newId = idRaw || getNextAvailableStudentId(yearRaw);
+      const pin = (document.getElementById('new-st-pin')?.value || '').trim();
+      const trigger = (document.getElementById('new-st-trigger')?.value || '').trim() || "帰宅して手を洗ったら";
+      const action = (document.getElementById('new-st-action')?.value || '').trim() || "今日の1分クエストをやる";
+
+      if (!name) { showToast("生徒名を入力してください", "error"); return; }
+      if (!newId) { showToast("生徒IDを入力してください", "error"); return; }
+      if (db.students[newId]) { showToast(`生徒ID「${newId}」はすでに登録されています`, "error"); return; }
+      if (!/^\d{4}$/.test(pin)) { showToast("4桁の数字PINコードを入力してください", "error"); return; }
+
       db.students[newId] = { id: newId, name, grade, seatNumber, pin, ifThenRule: { trigger, action }, streakCount: 0, lastActiveDate: "", lastIfThenDate: "", lastMistakeCheckDate: "", weeklyIfThenCount: 0, points: 0, mistakeCounts: {}, reports: [], pointHistory: [], testResults: [], studyLogs: [] };
-      saveDatabase(); showToast(`${name}さん（ID: ${newId} / PIN: ${pin}）を登録しました！`, "bonus"); render();
+      state.newStudent.enrollYear = yearRaw.replace(/[^0-9]/g, "").slice(-2) || "27";
+      state.newStudent.customId = null;
+      state.newStudent.pin = generateRandomPin();
+      saveDatabase();
+      showToast(`${name}さん（ID: ${newId} / PIN: ${pin}）を登録しました！`, "bonus");
+      render();
     }
 
     function redeemReward(studentId, rewardId) {
@@ -1953,16 +2000,21 @@ ${g.template === 'B' ? '※計算テスト型です。左側の途中式では�
       }
     }
 
+    function buildStudentLoginGuideText(st) {
+      return (
+        `【学び場フェニックス 学習アプリのご案内】\n` +
+        `URL：https://phoenix-juku-app.vercel.app/\n` +
+        `生徒ID：${st.id}\n` +
+        `初期PIN：${st.pin}\n` +
+        `※ログイン後、右上の設定からPINコードの変更ができます。`
+      );
+    }
+
     function copyStudentLoginGuide(studentId) {
       const st = db.students[studentId];
       if (!st) return;
-      const msg =
-        `【学び場フェニックス ログイン情報】\n` +
-        `お名前：${st.name}さん（${st.grade}・${st.seatNumber}番）\n` +
-        `生徒ID：${st.id}\n` +
-        `4桁PINコード：${st.pin}\n` +
-        `※ 初回ログイン後、保護者画面の右上（⚙）からPINコードを変更できます。`;
-      copyTextToClipboard(msg, `${st.name}さんのログイン案内をコピーしました！`);
+      const msg = buildStudentLoginGuideText(st);
+      copyTextToClipboard(msg, "コピーしました！");
     }
 
     /**
@@ -2089,20 +2141,47 @@ ${g.template === 'B' ? '※計算テスト型です。左側の途中式では�
 
           <div class="no-print grid grid-cols-1 lg:grid-cols-2 gap-5">
             <section class="bg-white rounded-3xl p-5 border border-slate-200 shadow-xs space-y-3">
-              <h2 class="text-sm font-black text-phoenix-navy">新規生徒登録（学年・番号・PIN）</h2>
+              <div class="flex items-center justify-between gap-2">
+                <h2 class="text-sm font-black text-phoenix-navy">新規生徒登録（年度別ID自動採番・初期PIN自動生成）</h2>
+                <span class="text-[10px] font-bold text-phoenix-orange bg-orange-50 px-2 py-0.5 rounded-full">年度＋連番</span>
+              </div>
               <div class="grid grid-cols-4 gap-2">
-                <input id="new-st-name" type="text" placeholder="生徒名" class="col-span-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold">
+                <input id="new-st-name" type="text" placeholder="生徒名（必須）" class="col-span-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold">
                 <select id="new-st-grade" class="bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 text-xs font-bold">${GRADES.map(gr => `<option value="${gr}" ${gr==='中1'?'selected':''}>${gr}</option>`).join('')}</select>
-                <input id="new-st-seat" type="text" maxlength="2" placeholder="番号" class="bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 text-xs font-num font-bold">
+                <input id="new-st-seat" type="text" inputmode="numeric" maxlength="2" placeholder="出席番号" class="bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 text-xs font-num font-bold">
               </div>
-              <div class="grid grid-cols-3 gap-2">
-                <input id="new-st-pin" type="text" maxlength="4" placeholder="4桁PIN" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-num font-bold">
-                <input id="new-st-trigger" type="text" placeholder="IF: 帰宅したら" class="col-span-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold">
+              <div class="grid grid-cols-12 gap-2">
+                <div class="col-span-3">
+                  <label class="block text-[10px] font-bold text-slate-400 mb-0.5">入塾年度(下2桁)</label>
+                  <input id="new-st-year" type="text" inputmode="numeric" maxlength="2" value="${escapeHtml(state.newStudent.enrollYear || '27')}"
+                         oninput="updateNewStudentEnrollYear(this.value)"
+                         class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-num font-black text-center">
+                </div>
+                <div class="col-span-4">
+                  <label class="block text-[10px] font-bold text-slate-400 mb-0.5">生徒ID（自動採番・編集可）</label>
+                  <input id="new-st-id" type="text" inputmode="numeric" value="${escapeHtml(state.newStudent.customId !== null ? state.newStudent.customId : getNextAvailableStudentId(state.newStudent.enrollYear || '27'))}"
+                         oninput="state.newStudent.customId = this.value;"
+                         placeholder="例：2701"
+                         class="w-full bg-orange-50/70 border border-orange-200 rounded-xl px-2.5 py-2 text-xs font-num font-black text-phoenix-orange">
+                </div>
+                <div class="col-span-5">
+                  <label class="block text-[10px] font-bold text-slate-400 mb-0.5">初期4桁PIN（自動生成）</label>
+                  <div class="flex gap-1">
+                    <input id="new-st-pin" type="text" inputmode="numeric" maxlength="4" value="${escapeHtml(state.newStudent.pin || generateRandomPin())}"
+                           oninput="state.newStudent.pin = this.value;"
+                           placeholder="4桁数字"
+                           class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-num font-black tracking-widest">
+                    <button type="button" onclick="regenerateNewStudentPin()" title="PINを再生成" class="btn-press shrink-0 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs">
+                      <i class="fa-solid fa-dice"></i>
+                    </button>
+                  </div>
+                </div>
               </div>
-              <div class="flex gap-2">
-                <input id="new-st-action" type="text" placeholder="THEN: 計算を5問やる" class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold">
-                <button onclick="handleRegisterStudent()" class="bg-phoenix-navy text-white text-xs font-black px-4 py-2 rounded-xl">登録</button>
+              <div class="grid grid-cols-2 gap-2">
+                <input id="new-st-trigger" type="text" placeholder="IF: 帰宅したら（任意）" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold">
+                <input id="new-st-action" type="text" placeholder="THEN: 計算を5問やる（任意）" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold">
               </div>
+              <button id="btn-register-student" onclick="handleRegisterStudent()" class="w-full btn-press bg-phoenix-navy hover:bg-slate-800 text-white text-xs font-black py-2.5 rounded-xl">生徒を登録する</button>
             </section>
             <section class="bg-white rounded-3xl p-5 border border-slate-200 shadow-xs space-y-3">
               <h2 class="text-sm font-black text-phoenix-navy">A4解答用紙テンプレート印刷</h2>
