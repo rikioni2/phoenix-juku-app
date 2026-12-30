@@ -1517,10 +1517,11 @@ ${g.template === 'B' ? '※計算テスト型です。左側の途中式では�
                 const streak = Number(s.streakCount) || 0;
                 const isSelected = f.studentId === s.id;
                 return `
-                  <div onclick="state.feedback.studentId='${s.id}'; render(); openStudentStudyHistoryModal('${s.id}');"
+                  <div onclick="state.feedback.studentId='${s.id}'; render();"
+                       data-student-card="${s.id}"
                        class="cursor-pointer rounded-2xl p-3.5 border-2 transition ${
                          isSelected
-                           ? 'border-phoenix-orange bg-orange-50/70 ring-2 ring-phoenix-orange/20'
+                           ? 'border-phoenix-orange bg-orange-50 ring-4 ring-phoenix-orange/25 shadow-md'
                            : isDoneToday
                            ? 'border-emerald-200 bg-emerald-50/30 hover:border-emerald-300'
                            : gap >= 2
@@ -1532,6 +1533,7 @@ ${g.template === 'B' ? '※計算テスト型です。左側の途中式では�
                         <div class="flex items-center gap-1.5 flex-wrap">
                           <span class="bg-slate-800 text-white text-[10px] font-num font-black px-2 py-0.5 rounded-md">${escapeHtml(s.grade)}・${escapeHtml(s.seatNumber)}</span>
                           <span class="font-black text-sm text-phoenix-navy truncate">${escapeHtml(s.name)}</span>
+                          ${isSelected ? `<span class="bg-phoenix-orange text-white text-[9px] font-black px-2 py-0.5 rounded-full shadow-2xs">✓ 選択中</span>` : ''}
                           ${todayAbs ? `<span class="bg-rose-600 text-white text-[9px] font-black px-1.5 py-0.5 rounded-full">本日${escapeHtml(todayAbs.type)}</span>` : ''}
                         </div>
                       </div>
@@ -1560,16 +1562,25 @@ ${g.template === 'B' ? '※計算テスト型です。左側の途中式では�
                       </div>
                     </div>
 
-                    <div class="flex items-center justify-between gap-2 text-[10px]">
-                      <span class="truncate font-bold ${isDoneToday ? 'text-emerald-700' : gap >= 2 ? 'text-rose-600' : 'text-slate-400'}">
-                        ${isDoneToday
-                          ? (todayQuestLabel || '本日の1分クエスト完了！')
-                          : (s.lastActiveDate ? (gap >= 2 ? `${gap}日未ログイン（最終 ${s.lastActiveDate}）` : `最終達成：昨日`) : 'まだ達成記録なし')}
-                      </span>
-                      <div class="flex items-center gap-1 shrink-0">
-                        <span class="text-[10px] font-black text-sky-700 bg-sky-50 border border-sky-200 px-2 py-1 rounded-lg"><i class="fa-solid fa-chart-simple mr-0.5"></i>履歴 (${(s.studyLogs || []).length})</span>
-                        <button onclick="event.stopPropagation(); openRewardExchangeModal('${s.id}')" class="bg-amber-100 hover:bg-amber-200 text-amber-800 text-[10px] font-black px-2 py-1 rounded-lg">報酬交換</button>
-                      </div>
+                    <div class="text-[10px] truncate font-bold mb-2.5 ${isDoneToday ? 'text-emerald-700' : gap >= 2 ? 'text-rose-600' : 'text-slate-400'}">
+                      ${isDoneToday
+                        ? (todayQuestLabel || '本日の1分クエスト完了！')
+                        : (s.lastActiveDate ? (gap >= 2 ? `${gap}日未ログイン（最終 ${s.lastActiveDate}）` : `最終達成：昨日`) : 'まだ達成記録なし')}
+                    </div>
+
+                    <div class="flex items-center justify-between gap-1.5 pt-2 border-t border-slate-200/70">
+                      <button type="button"
+                              data-history-btn="${s.id}"
+                              onclick="event.stopPropagation(); openStudentStudyHistoryModal('${s.id}');"
+                              class="flex-1 btn-press bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-[11px] font-black px-2.5 py-1.5 rounded-xl flex items-center justify-center gap-1">
+                        <i class="fa-solid fa-chart-simple text-sky-600"></i>
+                        <span>履歴を見る（${(s.studyLogs || []).length}件）</span>
+                      </button>
+                      <button type="button"
+                              onclick="event.stopPropagation(); openRewardExchangeModal('${s.id}');"
+                              class="shrink-0 btn-press bg-amber-100 hover:bg-amber-200 text-amber-800 text-[11px] font-black px-2.5 py-1.5 rounded-xl">
+                        報酬交換
+                      </button>
                     </div>
                   </div>
                 `;
