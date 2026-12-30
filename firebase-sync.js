@@ -276,7 +276,7 @@
   }
 
   /**
-   * 学習アプリ用：該当生徒の1分クエスト達成＆ポイントのみを安全に部分更新する
+   * 学習アプリ用：該当生徒の1分クエスト達成＆ポイント（＋studyLogs）のみを安全に部分更新する
    * （他生徒や講師の同時更新を上書きしないようドット記法 update を優先使用）
    */
   function syncStudentQuestUpdate(studentId, studentData, fullFallbackDb) {
@@ -295,6 +295,11 @@
       patch["students." + studentId + ".pointHistory"] = sanitizeForFirestore(
         Array.isArray(studentData.pointHistory) ? studentData.pointHistory : []
       );
+      if (Array.isArray(studentData.studyLogs)) {
+        patch["students." + studentId + ".studyLogs"] = sanitizeForFirestore(
+          studentData.studyLogs
+        );
+      }
       patch["_syncMeta"] = {
         updatedAt: Date.now(),
         clientId: CLIENT_ID
@@ -321,6 +326,49 @@
       return trackWrite(p);
     } catch (err) {
       console.warn("[PhoenixFirebaseSync] syncStudentQuestUpdate error:", err);
+      return Promise.resolve(false);
+    }
+  }
+
+  /**
+   * 学習アプリ用：当日2回目以降のプレイなど、該当生徒の studyLogs のみを安全に部分更新する
+   */
+  function syncStudentStudyLogs(studentId, studyLogs, fullFallbackDb) {
+    if (!studentId || !Array.isArray(studyLogs)) {
+      return Promise.resolve(false);
+    }
+    if (!ensureInitialized()) {
+      return Promise.resolve(false);
+    }
+
+    try {
+      const patch = {};
+      patch["students." + studentId + ".studyLogs"] = sanitizeForFirestore(studyLogs);
+      patch["_syncMeta"] = {
+        updatedAt: Date.now(),
+        clientId: CLIENT_ID
+      };
+
+      const p = docRef
+        .update(patch)
+        .then(function () {
+          setStatus("online");
+          return true;
+        })
+        .catch(function (err) {
+          if (err && (err.code === "not-found" || /No document to update/i.test(String(err.message)))) {
+            if (fullFallbackDb) {
+              return pushDatabase(fullFallbackDb);
+            }
+          }
+          console.warn("[PhoenixFirebaseSync] syncStudentStudyLogs failed (saved locally):", err);
+          setStatus("offline");
+          return false;
+        });
+
+      return trackWrite(p);
+    } catch (err) {
+      console.warn("[PhoenixFirebaseSync] syncStudentStudyLogs error:", err);
       return Promise.resolve(false);
     }
   }
@@ -355,6 +403,7 @@
     pushDatabase: pushDatabase,
     pullLatestToCache: pullLatestToCache,
     syncStudentQuestUpdate: syncStudentQuestUpdate,
+    syncStudentStudyLogs: syncStudentStudyLogs,
     flushPendingSync: flushPendingSync,
     getStatus: getStatus
   };

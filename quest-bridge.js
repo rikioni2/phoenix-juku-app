@@ -10,6 +10,7 @@
   const SHARED_DB_KEY = "phoenix_juku_shared_db_v2";
   const SESSION_STUDENT_KEY = "phoenix_current_student_id";
   const PENDING_CELEBRATION_KEY = "phoenix_pending_quest_celebration";
+  const MAX_STUDY_LOGS = 100;
 
   function getTodayStr(offsetDays) {
     const d = new Date();
@@ -21,6 +22,47 @@
       "-" +
       String(d.getDate()).padStart(2, "0")
     );
+  }
+
+  function getNowTimestampStr() {
+    const d = new Date();
+    return (
+      getTodayStr(0) +
+      " " +
+      String(d.getHours()).padStart(2, "0") +
+      ":" +
+      String(d.getMinutes()).padStart(2, "0")
+    );
+  }
+
+  function buildStudyLogEntry(appNameFallback, sessionInfo) {
+    if (!sessionInfo || typeof sessionInfo !== "object") return null;
+    const today = getTodayStr(0);
+    const total = Math.max(0, Number(sessionInfo.total) || 0);
+    const correct = Math.max(0, Math.min(total || Number(sessionInfo.correct) || 0, Number(sessionInfo.correct) || 0));
+    const accuracy = total > 0 ? Math.round((correct / total) * 100) : 0;
+    const appKey =
+      sessionInfo.app === "calc" ||
+      sessionInfo.app === "kanji" ||
+      sessionInfo.app === "english"
+        ? sessionInfo.app
+        : "calc";
+    const resolvedAppName =
+      sessionInfo.appName ||
+      appNameFallback ||
+      (appKey === "calc" ? "計算道場" : appKey === "kanji" ? "漢字パズル" : "英単語");
+
+    return {
+      id: "sl_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+      timestamp: getNowTimestampStr(),
+      date: today,
+      app: appKey,
+      appName: String(resolvedAppName),
+      stage: String(sessionInfo.stage || resolvedAppName),
+      correct: correct,
+      total: total,
+      accuracy: accuracy
+    };
   }
 
   function getDaysDiff(dateStr1, dateStr2) {
@@ -118,11 +160,13 @@
   }
 
   /**
-   * 該当生徒の「今日の1分クエスト達成」と「行動ポイント +10pt（1日1回まで）」を記録する
+   * 該当生徒の「今日の1分クエスト達成」＆「行動ポイント +10pt（1日1回まで）」および
+   * 毎回の学習履歴ログ（studyLogs、最新100件保持）を記録・Firestore同期する
    * @param {string} appName - 履歴に表示する学習アプリ名（例: "計算道場"）
-   * @returns {object} 記録結果 { status: 'awarded'|'already_done'|'no_student'|'not_found'|'error', ... }
+   * @param {object} [sessionInfo] - { app: "calc"|"kanji"|"english", appName, stage, correct, total }
+   * @returns {object} 記録結果 { status: 'awarded'|'already_done'|'no_student'|'not_found'|'error', studyLog?, ... }
    */
-  function recordDailyQuestClear(appName) {
+  function recordDailyQuestClear(appName, sessionInfo) {
     const studentId = getStudentId();
     if (!studentId) {
       return { status: "no_student" };
@@ -142,14 +186,40 @@
       const student = db.students[studentId];
       const today = getTodayStr(0);
 
-      // すでに今日の1分クエストを達成済み（1日1回まで）
+      // 毎回の学習履歴ログ（studyLogs）を先頭追加・最新100件まで保持
+      const logEntry = buildStudyLogEntry(appName, sessionInfo);
+      if (logEntry) {
+        if (!Array.isArray(student.studyLogs)) {
+          student.studyLogs = [];
+        }
+        student.studyLogs.unshift(logEntry);
+        if (student.studyLogs.length > MAX_STUDY_LOGS) {
+          student.studyLogs = student.studyLogs.slice(0, MAX_STUDY_LOGS);
+        }
+      }
+
+      // すでに今日の1分クエストを達成済み（1日1回まで）：ポイント加算せず、studyLogs だけ保存＆同期
       if (student.lastActiveDate === today) {
+        if (logEntry) {
+          global.localStorage.setItem(SHARED_DB_KEY, JSON.stringify(db));
+          if (
+            global.PhoenixFirebaseSync &&
+            typeof global.PhoenixFirebaseSync.syncStudentStudyLogs === "function"
+          ) {
+            global.PhoenixFirebaseSync.syncStudentStudyLogs(
+              studentId,
+              student.studyLogs,
+              db
+            );
+          }
+        }
         return {
           status: "already_done",
           studentId: studentId,
           studentName: student.name || "",
           streakCount: Number(student.streakCount) || 0,
-          totalPoints: Number(student.points) || 0
+          totalPoints: Number(student.points) || 0,
+          studyLog: logEntry
         };
       }
 
@@ -194,7 +264,7 @@
 
       global.localStorage.setItem(SHARED_DB_KEY, JSON.stringify(db));
 
-      // Firestore へ該当生徒のクエスト達成＆ポイントのみ安全に部分同期（オフライン時は自動スキップ）
+      // Firestore へ該当生徒のクエスト達成＆ポイント＆studyLogs のみを安全に部分同期
       if (
         global.PhoenixFirebaseSync &&
         typeof global.PhoenixFirebaseSync.syncStudentQuestUpdate === "function"
@@ -229,7 +299,8 @@
         earned: earned,
         bonusEarned: bonusEarned,
         streakCount: student.streakCount,
-        totalPoints: student.points
+        totalPoints: student.points,
+        studyLog: logEntry
       };
     } catch (e) {
       return { status: "error", studentId: studentId, error: String(e) };

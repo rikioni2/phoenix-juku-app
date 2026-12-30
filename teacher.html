@@ -180,6 +180,12 @@
                   { no: 10, studentAns: "-7", correctAns: "-7", isCorrect: true, needsCheck: false }
                 ]
               }
+            ],
+            studyLogs: [
+              { id: "sl_init_1", timestamp: `${yesterday} 17:45`, date: yesterday, app: "calc", appName: "計算道場", stage: "09. 正負の数のたし算・ひき算（タイムアタック）", correct: 5, total: 5, accuracy: 100 },
+              { id: "sl_init_2", timestamp: `${yesterday} 17:40`, date: yesterday, app: "english", appName: "英単語", stage: "01 代名詞（主格・所有格）（英→日 4択）", correct: 9, total: 10, accuracy: 90 },
+              { id: "sl_init_3", timestamp: `${twoDaysAgo} 18:10`, date: twoDaysAgo, app: "calc", appName: "計算道場", stage: "09. 正負の数のたし算・ひき算（じっくり練習）", correct: 4, total: 5, accuracy: 80 },
+              { id: "sl_init_4", timestamp: `${threeDaysAgo} 19:05`, date: threeDaysAgo, app: "kanji", appName: "漢字パズル", stage: "中1 基本漢字1（読み4択テスト）", correct: 8, total: 10, accuracy: 80 }
             ]
           },
           "st104": {
@@ -192,7 +198,11 @@
               { id: "rep_s1", date: twoDaysAgo, stamp: "excellent", mistakes: [], comment: "計算の途中式がとても丁寧！ケアレスミスゼロでした！" }
             ],
             pointHistory: [{ id: "ph_s1", date: today, label: "連続ログイン達成", delta: 10 }],
-            testResults: [{ id: "tr_init_2", date: twoDaysAgo, title: "中1 正負の数 計算小テスト", template: "B", score: 10, maxScore: 10, items: [] }]
+            testResults: [{ id: "tr_init_2", date: twoDaysAgo, title: "中1 正負の数 計算小テスト", template: "B", score: 10, maxScore: 10, items: [] }],
+            studyLogs: [
+              { id: "sl_init_s1", timestamp: `${today} 16:30`, date: today, app: "english", appName: "英単語", stage: "02 be動詞と一般動詞（英→日 4択）", correct: 10, total: 10, accuracy: 100 },
+              { id: "sl_init_s2", timestamp: `${yesterday} 18:15`, date: yesterday, app: "kanji", appName: "漢字パズル", stage: "中1 基本漢字2（フラッシュカード）", correct: 9, total: 10, accuracy: 90 }
+            ]
           },
           "st105": {
             id: "st105", name: "ゆうと", grade: "中1", seatNumber: "03", pin: "3333",
@@ -201,7 +211,8 @@
             weeklyIfThenCount: 3, points: 180,
             mistakeCounts: { "途中式の省略": 5, "九九・暗算ミス": 3 },
             reports: [], pointHistory: [],
-            testResults: [{ id: "tr_init_3", date: twoDaysAgo, title: "中1 正負の数 計算小テスト", template: "B", score: 7, maxScore: 10, items: [] }]
+            testResults: [{ id: "tr_init_3", date: twoDaysAgo, title: "中1 正負の数 計算小テスト", template: "B", score: 7, maxScore: 10, items: [] }],
+            studyLogs: []
           },
           "st102": {
             id: "st102", name: "あおい", grade: "小5", seatNumber: "01", pin: "5678",
@@ -216,7 +227,11 @@
               { id: "ph4", date: today, label: "連続ログイン達成", delta: 10 },
               { id: "ph5", date: yesterday, label: "先生からの通塾評価", delta: 20 }
             ],
-            testResults: []
+            testResults: [],
+            studyLogs: [
+              { id: "sl_init_a1", timestamp: `${today} 17:10`, date: today, app: "kanji", appName: "漢字パズル", stage: "小学 5年漢字1（読み4択テスト）", correct: 9, total: 10, accuracy: 90 },
+              { id: "sl_init_a2", timestamp: `${yesterday} 17:20`, date: yesterday, app: "calc", appName: "計算道場", stage: "05. 分数のたし算・ひき算（じっくり練習）", correct: 5, total: 5, accuracy: 100 }
+            ]
           },
           "st103": {
             id: "st103", name: "れん", grade: "中3", seatNumber: "01", pin: "1111",
@@ -228,7 +243,8 @@
               { id: "rep4", date: threeDaysAgo, stamp: "fight", mistakes: ["時制・三単現忘れ", "時間配分ミス"], comment: "過去形の不規則動詞を集中特訓しよう！まずは1日1分ログインから再開だ！" }
             ],
             pointHistory: [{ id: "ph6", date: threeDaysAgo, label: "先生からの通塾評価", delta: 20 }],
-            testResults: []
+            testResults: [],
+            studyLogs: []
           }
         },
         homeworks: [
@@ -291,6 +307,9 @@
       if (!parsed.absences) parsed.absences = [];
       if (!parsed.homeworks) parsed.homeworks = [];
       if (!parsed.students) parsed.students = initial.students;
+      Object.values(parsed.students).forEach(st => {
+        if (st && !Array.isArray(st.studyLogs)) st.studyLogs = [];
+      });
       if (!parsed.settings) parsed.settings = {};
       if (parsed.settings.notifyWebhookUrl === undefined) parsed.settings.notifyWebhookUrl = "";
       if (!parsed.settings.mistakeTags) parsed.settings.mistakeTags = initial.settings.mistakeTags;
@@ -347,6 +366,7 @@
           showToast(`新しい欠席・遅刻連絡が届きました！（未確認 ${nowUnconfirmed}件）`, "bonus");
         }
         render();
+        refreshOpenStudyHistoryModal();
       }
     });
 
@@ -402,7 +422,8 @@
         questSort: "default" // 'default' | 'streak' | 'incomplete'
       },
       printTemplate: "B",
-      printTitle: "小テスト解答用紙"
+      printTitle: "小テスト解答用紙",
+      activeHistoryModal: null // { studentId, appFilter: 'all' | 'calc' | 'kanji' | 'english' }
     };
 
     /**
@@ -430,11 +451,15 @@
       setTimeout(() => { el.classList.add('opacity-0', 'translate-y-[-6px]'); setTimeout(() => el.remove(), 300); }, 3400);
     }
 
-    function openModal(html) {
+    function openModal(html, keepHistoryState = false) {
+      if (!keepHistoryState) state.activeHistoryModal = null;
       document.getElementById('modal-content').innerHTML = html;
       document.getElementById('modal-overlay').classList.remove('hidden');
     }
-    function closeModal() { document.getElementById('modal-overlay').classList.add('hidden'); }
+    function closeModal() {
+      state.activeHistoryModal = null;
+      document.getElementById('modal-overlay').classList.add('hidden');
+    }
     document.getElementById('modal-overlay').addEventListener('click', e => { if (e.target.id === 'modal-overlay') closeModal(); });
 
     function findStudentByGradeSeat(grade, seatNumber) {
@@ -956,7 +981,7 @@ ${g.template === 'B' ? '※計算テスト型です。左側の途中式では�
       const action = document.getElementById('new-st-action').value.trim() || "今日の1分クエストをやる";
       if (!name || !/^\d{4}$/.test(pin)) { showToast("生徒名と4桁PINを入力してください", "error"); return; }
       const newId = "st" + Math.floor(100 + Math.random() * 900);
-      db.students[newId] = { id: newId, name, grade, seatNumber, pin, ifThenRule: { trigger, action }, streakCount: 0, lastActiveDate: "", lastIfThenDate: "", lastMistakeCheckDate: "", weeklyIfThenCount: 0, points: 0, mistakeCounts: {}, reports: [], pointHistory: [], testResults: [] };
+      db.students[newId] = { id: newId, name, grade, seatNumber, pin, ifThenRule: { trigger, action }, streakCount: 0, lastActiveDate: "", lastIfThenDate: "", lastMistakeCheckDate: "", weeklyIfThenCount: 0, points: 0, mistakeCounts: {}, reports: [], pointHistory: [], testResults: [], studyLogs: [] };
       saveDatabase(); showToast(`${name}さん（${grade}・${seatNumber}番）を登録しました！`); render();
     }
 
@@ -1492,7 +1517,7 @@ ${g.template === 'B' ? '※計算テスト型です。左側の途中式では�
                 const streak = Number(s.streakCount) || 0;
                 const isSelected = f.studentId === s.id;
                 return `
-                  <div onclick="state.feedback.studentId='${s.id}'; render();"
+                  <div onclick="state.feedback.studentId='${s.id}'; render(); openStudentStudyHistoryModal('${s.id}');"
                        class="cursor-pointer rounded-2xl p-3.5 border-2 transition ${
                          isSelected
                            ? 'border-phoenix-orange bg-orange-50/70 ring-2 ring-phoenix-orange/20'
@@ -1541,7 +1566,10 @@ ${g.template === 'B' ? '※計算テスト型です。左側の途中式では�
                           ? (todayQuestLabel || '本日の1分クエスト完了！')
                           : (s.lastActiveDate ? (gap >= 2 ? `${gap}日未ログイン（最終 ${s.lastActiveDate}）` : `最終達成：昨日`) : 'まだ達成記録なし')}
                       </span>
-                      <button onclick="event.stopPropagation(); openRewardExchangeModal('${s.id}')" class="shrink-0 bg-amber-100 hover:bg-amber-200 text-amber-800 text-[10px] font-black px-2 py-1 rounded-lg">報酬交換</button>
+                      <div class="flex items-center gap-1 shrink-0">
+                        <span class="text-[10px] font-black text-sky-700 bg-sky-50 border border-sky-200 px-2 py-1 rounded-lg"><i class="fa-solid fa-chart-simple mr-0.5"></i>履歴 (${(s.studyLogs || []).length})</span>
+                        <button onclick="event.stopPropagation(); openRewardExchangeModal('${s.id}')" class="bg-amber-100 hover:bg-amber-200 text-amber-800 text-[10px] font-black px-2 py-1 rounded-lg">報酬交換</button>
+                      </div>
                     </div>
                   </div>
                 `;
@@ -1569,6 +1597,217 @@ ${g.template === 'B' ? '※計算テスト型です。左側の途中式では�
           </div>
         </div>
       `;
+    }
+
+    function openStudentStudyHistoryModal(studentId, appFilter = 'all') {
+      const st = db.students[studentId];
+      if (!st) return;
+      state.activeHistoryModal = { studentId, appFilter };
+
+      const today = getTodayStr(0);
+      const isDoneToday = st.lastActiveDate === today;
+      const logs = Array.isArray(st.studyLogs) ? st.studyLogs : [];
+      const weekdays = ["日", "月", "火", "水", "木", "金", "土"];
+
+      // 1. 直近7日間（6日前〜今日）の集計
+      const last7Days = [];
+      const last7Set = new Set();
+      for (let offset = -6; offset <= 0; offset++) {
+        const dStr = getTodayStr(offset);
+        last7Set.add(dStr);
+        const dt = new Date(dStr + "T00:00:00");
+        const dayLogs = logs.filter(l => l.date === dStr);
+        last7Days.push({
+          date: dStr,
+          shortDate: `${dt.getMonth() + 1}/${dt.getDate()}`,
+          weekday: weekdays[dt.getDay()],
+          isToday: offset === 0,
+          count: dayLogs.length
+        });
+      }
+      const activeDays7 = last7Days.filter(d => d.count > 0).length;
+      const maxDayCount = Math.max(1, ...last7Days.map(d => d.count));
+
+      // 2. 直近7日間のアプリ別プレイ回数
+      const recent7Logs = logs.filter(l => last7Set.has(l.date));
+      const counts7 = {
+        total: recent7Logs.length,
+        calc: recent7Logs.filter(l => l.app === "calc").length,
+        kanji: recent7Logs.filter(l => l.app === "kanji").length,
+        english: recent7Logs.filter(l => l.app === "english").length
+      };
+
+      // 3. フィルタ適用後の学習履歴リスト
+      const allCounts = {
+        all: logs.length,
+        calc: logs.filter(l => l.app === "calc").length,
+        kanji: logs.filter(l => l.app === "kanji").length,
+        english: logs.filter(l => l.app === "english").length
+      };
+      const filteredLogs = appFilter === "all" ? logs : logs.filter(l => l.app === appFilter);
+
+      const appBadgeStyles = {
+        calc: { label: "計算道場", badge: "bg-orange-100 text-orange-800 border-orange-200", icon: "fa-calculator" },
+        kanji: { label: "漢字パズル", badge: "bg-sky-100 text-sky-800 border-sky-200", icon: "fa-puzzle-piece" },
+        english: { label: "英単語", badge: "bg-emerald-100 text-emerald-800 border-emerald-200", icon: "fa-spell-check" }
+      };
+
+      const filterTabs = [
+        { id: "all", label: `すべて (${allCounts.all})` },
+        { id: "calc", label: `計算 (${allCounts.calc})` },
+        { id: "kanji", label: `漢字 (${allCounts.kanji})` },
+        { id: "english", label: `英単語 (${allCounts.english})` }
+      ];
+
+      openModal(`
+        <div id="study-history-modal" class="space-y-4">
+          <!-- モーダルヘッダー -->
+          <div class="flex items-start justify-between gap-2 pb-3 border-b border-slate-100">
+            <div>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="bg-phoenix-navy text-white text-[10px] font-num font-black px-2 py-0.5 rounded-md">${escapeHtml(st.grade)}・${escapeHtml(st.seatNumber)}番</span>
+                <h3 class="text-base font-black text-phoenix-navy">${escapeHtml(st.name)}さんの学習履歴詳細</h3>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-black ${isDoneToday ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-600'}">
+                  ${isDoneToday ? '✓ 今日達成済' : '今日未達成'}
+                </span>
+              </div>
+              <div class="text-[11px] font-bold text-slate-500 mt-1 flex items-center gap-3">
+                <span><i class="fa-solid fa-fire text-phoenix-orange mr-1"></i>連続 <strong class="text-phoenix-orange font-num">${st.streakCount || 0}日</strong></span>
+                <span><i class="fa-solid fa-coins text-amber-500 mr-1"></i>保有 <strong class="text-phoenix-navy font-num">${st.points || 0}pt</strong></span>
+                <span>直近7日 <strong class="text-emerald-700 font-num">${activeDays7}/7日</strong> 実施</span>
+              </div>
+            </div>
+            <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center shrink-0">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+
+          <!-- ① 直近7日間の学習状況（ドット＆バー表示） -->
+          <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200">
+            <div class="flex items-center justify-between mb-2.5">
+              <span class="text-xs font-black text-phoenix-navy"><i class="fa-solid fa-calendar-week text-phoenix-orange mr-1.5"></i>直近7日間の学習状況</span>
+              <span class="text-[11px] font-black ${activeDays7 >= 5 ? 'text-emerald-700 bg-emerald-100' : activeDays7 >= 3 ? 'text-amber-700 bg-amber-100' : 'text-slate-600 bg-slate-200'} px-2.5 py-0.5 rounded-full">
+                今週 ${activeDays7}日 実施
+              </span>
+            </div>
+            <div class="grid grid-cols-7 gap-1.5 text-center">
+              ${last7Days.map(d => {
+                const barH = d.count > 0 ? Math.max(24, Math.round((d.count / maxDayCount) * 100)) : 8;
+                return `
+                  <div class="flex flex-col items-center">
+                    <div class="w-full h-12 flex items-end justify-center pb-1">
+                      <div class="w-4 rounded-t-md transition-all ${d.count > 0 ? (d.isToday ? 'bg-gradient-to-t from-phoenix-orange to-amber-400' : 'bg-emerald-500') : 'bg-slate-200'}" style="height:${barH}%"></div>
+                    </div>
+                    <div class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-num font-black mb-1 ${
+                      d.count > 0
+                        ? (d.isToday ? 'bg-phoenix-orange text-white shadow-xs' : 'bg-emerald-600 text-white')
+                        : 'bg-slate-200 text-slate-400'
+                    }">${d.count > 0 ? d.count : '・'}</div>
+                    <div class="text-[10px] font-num font-bold ${d.isToday ? 'text-phoenix-orange font-black' : 'text-slate-500'}">${d.shortDate}</div>
+                    <div class="text-[9px] font-bold ${d.isToday ? 'text-phoenix-orange' : 'text-slate-400'}">(${d.weekday})</div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- ② 直近7日間のアプリ別プレイ回数 ＆ 合計 -->
+          <div class="grid grid-cols-4 gap-2">
+            <div class="bg-phoenix-navy text-white rounded-2xl p-2.5 text-center">
+              <div class="text-[10px] font-bold text-amber-300">7日合計</div>
+              <div class="font-num font-black text-lg mt-0.5">${counts7.total}<span class="text-[10px] ml-0.5">回</span></div>
+            </div>
+            <div class="bg-orange-50 border border-orange-200 rounded-2xl p-2.5 text-center">
+              <div class="text-[10px] font-black text-orange-700">計算道場</div>
+              <div class="font-num font-black text-lg text-orange-900 mt-0.5">${counts7.calc}<span class="text-[10px] ml-0.5">回</span></div>
+            </div>
+            <div class="bg-sky-50 border border-sky-200 rounded-2xl p-2.5 text-center">
+              <div class="text-[10px] font-black text-sky-700">漢字パズル</div>
+              <div class="font-num font-black text-lg text-sky-900 mt-0.5">${counts7.kanji}<span class="text-[10px] ml-0.5">回</span></div>
+            </div>
+            <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-2.5 text-center">
+              <div class="text-[10px] font-black text-emerald-700">英単語</div>
+              <div class="font-num font-black text-lg text-emerald-900 mt-0.5">${counts7.english}<span class="text-[10px] ml-0.5">回</span></div>
+            </div>
+          </div>
+
+          <!-- ③ 学習履歴リスト ＋ アプリ別フィルタ -->
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <span class="text-xs font-black text-phoenix-navy"><i class="fa-solid fa-clock-rotate-left text-phoenix-orange mr-1"></i>学習履歴ログ（最新${logs.length}件）</span>
+              <div class="flex flex-wrap gap-1">
+                ${filterTabs.map(t => `
+                  <button onclick="openStudentStudyHistoryModal('${st.id}', '${t.id}')"
+                          class="px-2.5 py-1 rounded-lg text-[10px] font-black transition ${
+                            appFilter === t.id
+                              ? 'bg-phoenix-navy text-white'
+                              : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                          }">${t.label}</button>
+                `).join('')}
+              </div>
+            </div>
+
+            ${logs.length === 0 ? `
+              <div class="bg-slate-50 border border-dashed border-slate-200 rounded-2xl py-8 px-4 text-center">
+                <i class="fa-regular fa-folder-open text-2xl text-slate-300 mb-2"></i>
+                <p class="text-xs font-black text-slate-500">まだ学習アプリの記録がありません</p>
+                <p class="text-[11px] text-slate-400 mt-1">生徒が計算・漢字・英単語アプリを1セット完走すると自動で記録されます。</p>
+              </div>
+            ` : filteredLogs.length === 0 ? `
+              <div class="bg-slate-50 border border-dashed border-slate-200 rounded-2xl py-6 px-4 text-center text-xs font-bold text-slate-400">
+                選択したアプリの学習記録はまだありません。
+              </div>
+            ` : `
+              <div id="study-history-list" class="space-y-2 max-h-64 overflow-y-auto pr-1">
+                ${filteredLogs.map(log => {
+                  const style = appBadgeStyles[log.app] || { label: log.appName || "学習", badge: "bg-slate-100 text-slate-700 border-slate-200", icon: "fa-book" };
+                  const acc = Number(log.accuracy) || 0;
+                  const accCls = acc >= 80 ? "bg-emerald-100 text-emerald-800" : acc >= 50 ? "bg-amber-100 text-amber-800" : "bg-rose-100 text-rose-800";
+                  return `
+                    <div class="p-3 rounded-2xl bg-white border border-slate-200 flex items-center justify-between gap-2.5">
+                      <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-1.5 flex-wrap mb-1">
+                          <span class="font-num text-[10px] font-bold text-slate-400">${escapeHtml(log.timestamp || log.date)}</span>
+                          <span class="px-2 py-0.5 rounded-full text-[10px] font-black border ${style.badge}">
+                            <i class="fa-solid ${style.icon} mr-0.5"></i>${escapeHtml(log.appName || style.label)}
+                          </span>
+                        </div>
+                        <div class="text-xs font-black text-phoenix-navy truncate">${escapeHtml(log.stage)}</div>
+                      </div>
+                      <div class="shrink-0 text-right">
+                        <div class="font-num font-black text-xs text-phoenix-navy">${Number(log.correct) || 0} / ${Number(log.total) || 0}</div>
+                        <span class="inline-block mt-0.5 px-2 py-0.5 rounded-full font-num text-[10px] font-black ${accCls}">${acc}%</span>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `}
+          </div>
+
+          <div class="flex gap-2 pt-1">
+            <button onclick="state.feedback.studentId='${st.id}'; closeModal(); render();" class="flex-1 btn-press py-2.5 rounded-xl bg-phoenix-orange text-white font-black text-xs">
+              この生徒に30秒評価を送る
+            </button>
+            <button onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-black text-xs">閉じる</button>
+          </div>
+        </div>
+      `, true);
+    }
+
+    function refreshOpenStudyHistoryModal() {
+      if (!state.activeHistoryModal) return;
+      const overlay = document.getElementById('modal-overlay');
+      if (!overlay || overlay.classList.contains('hidden')) {
+        state.activeHistoryModal = null;
+        return;
+      }
+      const { studentId, appFilter } = state.activeHistoryModal;
+      if (db.students[studentId]) {
+        openStudentStudyHistoryModal(studentId, appFilter);
+      } else {
+        closeModal();
+      }
     }
 
     function openRewardExchangeModal(studentId) {
@@ -1685,6 +1924,7 @@ ${g.template === 'B' ? '※計算テスト型です。左側の途中式では�
             }
           }
           render();
+          refreshOpenStudyHistoryModal();
         }
       });
     }

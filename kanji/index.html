@@ -2195,9 +2195,17 @@
 
       saveData();
 
-      // 親アプリ共通DBへ「今日の1分クエスト達成」＆行動ポイント +10pt（1日1回まで）を自動記録
+      // 親アプリ共通DBへ「今日の1分クエスト達成」＆行動ポイント +10pt（1日1回）＋学習履歴ログ（毎回）を自動記録
+      const kanjiModeLabel =
+        s.mode === "card" ? "フラッシュカード" : "読み4択テスト";
       const questResult = window.PhoenixQuestBridge
-        ? window.PhoenixQuestBridge.recordDailyQuestClear("漢字道場")
+        ? window.PhoenixQuestBridge.recordDailyQuestClear("漢字パズル", {
+            app: "kanji",
+            appName: "漢字パズル",
+            stage: `${s.title}（${kanjiModeLabel}）`,
+            correct: s.correctCount,
+            total: total
+          })
         : null;
 
       if (pct >= 80) {

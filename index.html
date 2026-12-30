@@ -242,7 +242,13 @@
               { no: 5, studentAns: "3/4", correctAns: "3/4", isCorrect: true }, { no: 6, studentAns: "-24", correctAns: "-24", isCorrect: true },
               { no: 7, studentAns: "0", correctAns: "0", isCorrect: true }, { no: 8, studentAns: "9", correctAns: "-9", isCorrect: false },
               { no: 9, studentAns: "18", correctAns: "18", isCorrect: true }, { no: 10, studentAns: "-7", correctAns: "-7", isCorrect: true }
-            ] }]
+            ] }],
+            studyLogs: [
+              { id: "sl_init_1", timestamp: `${yesterday} 17:45`, date: yesterday, app: "calc", appName: "計算道場", stage: "09. 正負の数のたし算・ひき算（タイムアタック）", correct: 5, total: 5, accuracy: 100 },
+              { id: "sl_init_2", timestamp: `${yesterday} 17:40`, date: yesterday, app: "english", appName: "英単語", stage: "01 代名詞（主格・所有格）（英→日 4択）", correct: 9, total: 10, accuracy: 90 },
+              { id: "sl_init_3", timestamp: `${twoDaysAgo} 18:10`, date: twoDaysAgo, app: "calc", appName: "計算道場", stage: "09. 正負の数のたし算・ひき算（じっくり練習）", correct: 4, total: 5, accuracy: 80 },
+              { id: "sl_init_4", timestamp: `${threeDaysAgo} 19:05`, date: threeDaysAgo, app: "kanji", appName: "漢字パズル", stage: "中1 基本漢字1（読み4択テスト）", correct: 8, total: 10, accuracy: 80 }
+            ]
           },
           "st104": {
             id: "st104", name: "さくら", grade: "中1", seatNumber: "02", pin: "2222",
@@ -251,14 +257,19 @@
             weeklyIfThenCount: 6, points: 340, mistakeCounts: { "スペルミス": 3 },
             reports: [{ id: "rep_s1", date: twoDaysAgo, stamp: "excellent", mistakes: [], comment: "途中式がとても丁寧！" }],
             pointHistory: [{ id: "ph_s1", date: today, label: "連続ログイン達成", delta: 10 }],
-            testResults: [{ id: "tr_init_2", date: twoDaysAgo, title: "中1 正負の数 計算小テスト", template: "B", score: 10, maxScore: 10, items: [] }]
+            testResults: [{ id: "tr_init_2", date: twoDaysAgo, title: "中1 正負の数 計算小テスト", template: "B", score: 10, maxScore: 10, items: [] }],
+            studyLogs: [
+              { id: "sl_init_s1", timestamp: `${today} 16:30`, date: today, app: "english", appName: "英単語", stage: "02 be動詞と一般動詞（英→日 4択）", correct: 10, total: 10, accuracy: 100 },
+              { id: "sl_init_s2", timestamp: `${yesterday} 18:15`, date: yesterday, app: "kanji", appName: "漢字パズル", stage: "中1 基本漢字2（フラッシュカード）", correct: 9, total: 10, accuracy: 90 }
+            ]
           },
           "st105": {
             id: "st105", name: "ゆうと", grade: "中1", seatNumber: "03", pin: "3333",
             ifThenRule: { trigger: "部活から帰って着替えたら", action: "1分クエストを終わらせる" },
             streakCount: 3, lastActiveDate: yesterday, lastIfThenDate: yesterday, lastMistakeCheckDate: twoDaysAgo,
             weeklyIfThenCount: 3, points: 180, mistakeCounts: { "途中式の省略": 5 },
-            reports: [], pointHistory: [], testResults: [{ id: "tr_init_3", date: twoDaysAgo, title: "中1 正負の数 計算小テスト", template: "B", score: 7, maxScore: 10, items: [] }]
+            reports: [], pointHistory: [], testResults: [{ id: "tr_init_3", date: twoDaysAgo, title: "中1 正負の数 計算小テスト", template: "B", score: 7, maxScore: 10, items: [] }],
+            studyLogs: []
           },
           "st102": {
             id: "st102", name: "あおい", grade: "小5", seatNumber: "01", pin: "5678",
@@ -266,7 +277,11 @@
             streakCount: 12, lastActiveDate: today, lastIfThenDate: yesterday, lastMistakeCheckDate: yesterday,
             weeklyIfThenCount: 6, points: 460, mistakeCounts: { "約分・通分忘れ": 5 },
             reports: [{ id: "rep3", date: yesterday, stamp: "excellent", mistakes: ["約分・通分忘れ"], comment: "分数のたし算バッチリ！" }],
-            pointHistory: [{ id: "ph4", date: today, label: "連続ログイン達成", delta: 10 }], testResults: []
+            pointHistory: [{ id: "ph4", date: today, label: "連続ログイン達成", delta: 10 }], testResults: [],
+            studyLogs: [
+              { id: "sl_init_a1", timestamp: `${today} 17:10`, date: today, app: "kanji", appName: "漢字パズル", stage: "小学 5年漢字1（読み4択テスト）", correct: 9, total: 10, accuracy: 90 },
+              { id: "sl_init_a2", timestamp: `${yesterday} 17:20`, date: yesterday, app: "calc", appName: "計算道場", stage: "05. 分数のたし算・ひき算（じっくり練習）", correct: 5, total: 5, accuracy: 100 }
+            ]
           }
         },
         homeworks: [
@@ -300,6 +315,9 @@
       if (!parsed.absences) parsed.absences = [];
       if (!parsed.homeworks) parsed.homeworks = [];
       if (!parsed.students) parsed.students = initial.students;
+      Object.values(parsed.students).forEach(st => {
+        if (st && !Array.isArray(st.studyLogs)) st.studyLogs = [];
+      });
       if (!parsed.settings) parsed.settings = {};
       if (!parsed.settings.mistakeTags) parsed.settings.mistakeTags = initial.settings.mistakeTags;
       if (!parsed.settings.rewards) parsed.settings.rewards = initial.settings.rewards;

@@ -2443,9 +2443,18 @@
       }
       saveState();
 
-      // 親アプリ共通DBへ「今日の1分クエスト達成」＆行動ポイント +10pt（1日1回まで）を自動記録
+      // 親アプリ共通DBへ「今日の1分クエスト達成」＆行動ポイント +10pt（1日1回）＋学習履歴ログ（毎回）を自動記録
+      const engLogModeLabel = session.isRevenge
+        ? "リベンジ"
+        : getModeDisplayName(session.mode);
       const questResult = window.PhoenixQuestBridge
-        ? window.PhoenixQuestBridge.recordDailyQuestClear("英単語道場")
+        ? window.PhoenixQuestBridge.recordDailyQuestClear("英単語", {
+            app: "english",
+            appName: "英単語",
+            stage: `${session.title}（${engLogModeLabel}）`,
+            correct: session.score,
+            total: total
+          })
         : null;
       const questEl = document.getElementById("res-quest");
       if (questEl) {

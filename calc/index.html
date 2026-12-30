@@ -2405,9 +2405,26 @@
 
         const remainingWeakCount = collectAllSavedMistakes(store).items.length;
 
-        // 親アプリ共通DBへ「今日の1分クエスト達成」＆行動ポイント +10pt（1日1回まで）を自動記録
+        // 親アプリ共通DBへ「今日の1分クエスト達成」＆行動ポイント +10pt（1日1回）＋学習履歴ログ（毎回）を自動記録
+        const logModeLabel =
+          mode === "ta"
+            ? "タイムアタック"
+            : mode === "weakbox"
+            ? "弱点ボックス"
+            : mode === "revenge"
+            ? "ミス問リベンジ"
+            : "じっくり練習";
+        const logStageLabel = isWeakBox
+          ? `全ステージ弱点まとめ復習（${logModeLabel}）`
+          : `${stage.num}. ${stage.title}（${logModeLabel}）`;
         const questResult = window.PhoenixQuestBridge
-          ? window.PhoenixQuestBridge.recordDailyQuestClear("計算道場")
+          ? window.PhoenixQuestBridge.recordDailyQuestClear("計算道場", {
+              app: "calc",
+              appName: "計算道場",
+              stage: logStageLabel,
+              correct: score,
+              total: total
+            })
           : null;
         const questBannerEl = document.getElementById("res-quest-banner");
         if (questBannerEl) {
