@@ -480,6 +480,10 @@
       grid-template-columns: 1fr 1fr;
       gap: 8px;
     }
+    .unit-actions.triple {
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
     .unit-actions.single {
       grid-template-columns: 1fr;
     }
@@ -497,11 +501,20 @@
       gap: 5px;
       transition: transform 0.1s ease;
     }
+    .unit-actions.triple .mode-btn {
+      padding: 11px 6px;
+      font-size: 12.5px;
+      gap: 3px;
+    }
     .mode-btn:active {
       transform: scale(0.97);
     }
     .mode-btn.choice {
       background: var(--primary);
+      color: #FFFFFF;
+    }
+    .mode-btn.listening {
+      background: linear-gradient(135deg, #0EA5E9, #0284C7);
       color: #FFFFFF;
     }
     .mode-btn.tile {
@@ -668,6 +681,15 @@
     }
     .q-main.ja-main {
       font-size: 24px;
+    }
+    .q-main.listening-main {
+      font-size: 20px;
+      color: #0284C7;
+      background: #F0F9FF;
+      border: 1.5px dashed #7DD3FC;
+      border-radius: 14px;
+      padding: 10px 14px;
+      margin: 6px 0 8px;
     }
 
     .q-sub {
@@ -1365,6 +1387,7 @@
       { key: "特訓", label: "特訓（不規則動詞）" }
     ];
     const CHOICE_TIME_LIMIT_MS = 5000;
+    const LISTENING_TIME_LIMIT_MS = 7000;
     const QUESTIONS_PER_PLAY = 10;
     const CLEAR_RATE_THRESHOLD = 0.8;
 
@@ -1374,6 +1397,7 @@
     let wordBank = [];
     let wordById = new Map();
     let wordsByCategory = new Map();
+    let wordsByUnitKey = new Map();
     let unitsByCategory = new Map();
     let irregularPool = [];
 
@@ -1412,10 +1436,17 @@
       return cat;
     }
 
+    function getUnitKeyForWord(word) {
+      if (!word) return "";
+      const catKey = normalizeCategoryKey(word.category);
+      return `${catKey}__${word.unitOrder ?? 999}__${word.unit || ""}`;
+    }
+
     function buildWordIndexes() {
       wordBank = resolveWordData();
       wordById = new Map();
       wordsByCategory = new Map();
+      wordsByUnitKey = new Map();
       unitsByCategory = new Map();
       irregularPool = [];
 
@@ -1437,7 +1468,7 @@
           irregularPool.push(w);
         }
 
-        const unitKey = `${catKey}__${w.unitOrder ?? 999}__${w.unit}`;
+        const unitKey = getUnitKeyForWord(w);
         if (!tempUnitMap.has(unitKey)) {
           tempUnitMap.set(unitKey, {
             category: catKey,
@@ -1447,6 +1478,10 @@
           });
         }
         tempUnitMap.get(unitKey).words.push(w);
+      });
+
+      tempUnitMap.forEach((u, unitKey) => {
+        wordsByUnitKey.set(unitKey, u.words);
       });
 
       CATEGORY_TABS.forEach(t => {
@@ -1601,7 +1636,9 @@
       if (isSpecial) {
         return isModeCleared(category, unitOrder, unit, "rhythm") ? "gold" : "none";
       }
-      const choiceOk = isModeCleared(category, unitOrder, unit, "choice");
+      const choiceOk =
+        isModeCleared(category, unitOrder, unit, "choice") ||
+        isModeCleared(category, unitOrder, unit, "listening");
       const tileOk = isModeCleared(category, unitOrder, unit, "tile");
       if (choiceOk && tileOk) return "gold";
       if (choiceOk) return "silver";
@@ -1819,11 +1856,14 @@
           });
         } else {
           const bestChoice = getBestRecord(u.category, u.order, u.unit, "choice");
+          const bestListening = getBestRecord(u.category, u.order, u.unit, "listening");
           const bestTile = getBestRecord(u.category, u.order, u.unit, "tile");
-          const choiceCleared = isModeCleared(u.category, u.order, u.unit, "choice");
+          const choiceCleared =
+            isModeCleared(u.category, u.order, u.unit, "choice") ||
+            isModeCleared(u.category, u.order, u.unit, "listening");
 
           const recommendHtml = !choiceCleared
-            ? `<div class="recommend-note">💡 おすすめ：まずは4択から！（80%以上で★1）</div>`
+            ? `<div class="recommend-note">💡 おすすめ：まずは4択（またはリスニング）から！（80%以上で★1）</div>`
             : "";
 
           card.innerHTML = `
@@ -1838,12 +1878,14 @@
             <div class="unit-meta">
               <span class="meta-badge">${u.words.length}語（1回${maxQ}問）</span>
               <span class="meta-badge best">4択：${bestChoice ? `${bestChoice.score}/${bestChoice.total}` : `-/${maxQ}`}</span>
+              <span class="meta-badge best">🎧：${bestListening ? `${bestListening.score}/${bestListening.total}` : `-/${maxQ}`}</span>
               <span class="meta-badge best">タイル：${bestTile ? `${bestTile.score}/${bestTile.total}` : `-/${maxQ}`}</span>
             </div>
             ${recommendHtml}
-            <div class="unit-actions">
-              <button class="mode-btn choice" type="button">⚡ 英→日 4択</button>
-              <button class="mode-btn tile" type="button">🧩 日→英 タイル</button>
+            <div class="unit-actions triple">
+              <button class="mode-btn choice" type="button">⚡ 英→日</button>
+              <button class="mode-btn listening" type="button">🎧 リスニング</button>
+              <button class="mode-btn tile" type="button">🧩 タイル</button>
             </div>
           `;
           card.querySelector(".mode-btn.choice").addEventListener("click", () => {
@@ -1853,6 +1895,18 @@
               unitOrder: u.order,
               unit: u.unit,
               mode: "choice",
+              words: u.words,
+              isWeakBox: false,
+              isRevenge: false
+            });
+          });
+          card.querySelector(".mode-btn.listening").addEventListener("click", () => {
+            startSession({
+              title: `${padOrder(u.order)} ${u.unit}`,
+              category: u.category,
+              unitOrder: u.order,
+              unit: u.unit,
+              mode: "listening",
               words: u.words,
               isWeakBox: false,
               isRevenge: false
@@ -1948,6 +2002,7 @@
 
     function getModeDisplayName(mode) {
       if (mode === "choice") return "英→日 瞬発4択";
+      if (mode === "listening") return "リスニング 4択";
       if (mode === "tile") return "日→英 タイル";
       if (mode === "rhythm") return "不規則動詞リズム道場";
       return "苦手ボックス特訓";
@@ -1977,7 +2032,7 @@
       const timerWrap = document.getElementById("timer-wrap");
       const timerFill = document.getElementById("timer-fill");
       timerFill.style.width = "100%";
-      const useTimer = qMode === "choice" && appState.settings.timerEnabled;
+      const useTimer = (qMode === "choice" || qMode === "listening") && appState.settings.timerEnabled;
       timerWrap.classList.toggle("hidden", !useTimer);
 
       const modeTag = document.getElementById("q-mode-tag");
@@ -1995,9 +2050,20 @@
         speakBtn.textContent = "🔊 発音をきく";
         speakBtn.onclick = () => speakEnglish(word.en);
 
-        renderChoiceMode(word, answerArea);
+        renderChoiceMode(word, answerArea, { field: "ja" });
         if (appState.settings.autoAudio) speakEnglish(word.en);
-        if (useTimer) startChoiceTimer(word);
+        if (useTimer) startChoiceTimer(word, CHOICE_TIME_LIMIT_MS);
+      } else if (qMode === "listening") {
+        modeTag.textContent = session.isRevenge ? "リベンジ：🎧 リスニング 4択" : "🎧 リスニング 4択";
+        qMain.className = "q-main listening-main";
+        qMain.textContent = "🎧 音声をきいて答えよう";
+        qSub.innerHTML = `<span class="pos-badge">${escapeHtml(word.pos || "")}</span> <span>英文を見ずに音だけで4択！</span>`;
+        speakBtn.textContent = "🔊 もういちどきく";
+        speakBtn.onclick = () => speakEnglish(word.en);
+
+        renderChoiceMode(word, answerArea, { field: "ja", revealEnOnAnswer: true });
+        speakEnglish(word.en);
+        if (useTimer) startChoiceTimer(word, LISTENING_TIME_LIMIT_MS);
       } else if (qMode === "tile") {
         const nonSpaceLen = word.en.replace(/\s+/g, "").length;
         modeTag.textContent = "日→英 タイル並べ替え";
@@ -2022,35 +2088,105 @@
       }
     }
 
-    // ---------- モード1：英→日 瞬発4択 ----------
-    function renderChoiceMode(word, container) {
+    // ---------- 共通4択誤答生成（同ユニット最優先 → 同学年・同品詞 → 同学年 → 全データ） ----------
+    function normalizeSpell(en) {
+      return String(en || "").trim().toLowerCase();
+    }
+
+    function splitMeaningTokens(ja) {
+      return String(ja || "")
+        .split(/[・、,／/（）()\s]+/)
+        .map(s => s.trim())
+        .filter(Boolean);
+    }
+
+    function hasMeaningOverlap(jaA, jaB) {
+      const a = String(jaA || "").trim();
+      const b = String(jaB || "").trim();
+      if (!a || !b) return false;
+      if (a === b) return true;
+      const tokensA = splitMeaningTokens(a);
+      const tokensB = new Set(splitMeaningTokens(b));
+      return tokensA.some(t => tokensB.has(t));
+    }
+
+    function hasPosOverlap(posA, posB) {
+      if (!posA || !posB) return false;
+      const listA = String(posA).split(/[・、,／/\s]+/).filter(Boolean);
+      const setB = new Set(String(posB).split(/[・、,／/\s]+/).filter(Boolean));
+      return listA.some(p => setB.has(p));
+    }
+
+    function buildChoiceDistractors(word, options = {}) {
+      const field = options.field === "en" ? "en" : "ja";
+      const count = options.count || 3;
       const catKey = normalizeCategoryKey(word.category);
+      const unitKey = getUnitKeyForWord(word);
+
+      // 優先順位付き候補プール
+      const sameUnit = wordsByUnitKey.get(unitKey) || [];
       const sameCat = wordsByCategory.get(catKey) || [];
+      const sameCatSamePos = sameCat.filter(w => hasPosOverlap(word.pos, w.pos));
+
+      const pools = [sameUnit, sameCatSamePos, sameCat, wordBank];
       const distractors = [];
-      const usedJa = new Set([word.ja]);
+      const usedEn = new Set([normalizeSpell(word.en)]);
+      const usedJaList = [String(word.ja || "").trim()];
+      const usedDisplay = new Set([String(word[field] || "").trim()]);
 
-      // 同カテゴリーからランダム抽出（1,707語全体ソートを避けて高速化）
-      let attempts = 0;
-      while (distractors.length < 3 && attempts < 80 && sameCat.length > 1) {
-        attempts++;
-        const cand = sameCat[Math.floor(Math.random() * sameCat.length)];
-        if (cand && cand.id !== word.id && cand.ja && !usedJa.has(cand.ja)) {
-          usedJa.add(cand.ja);
-          distractors.push(cand.ja);
+      function tryFillFromPool(pool, strictMeaning) {
+        if (distractors.length >= count || !Array.isArray(pool) || pool.length === 0) return;
+        const shuffled = shuffle(pool);
+        for (const cand of shuffled) {
+          if (distractors.length >= count) break;
+          if (!cand || cand.id === word.id) continue;
+
+          const displayVal = String(cand[field] || "").trim();
+          const candEnNorm = normalizeSpell(cand.en);
+          const candJa = String(cand.ja || "").trim();
+          if (!displayVal || !candEnNorm || !candJa) continue;
+
+          // スペル・表示値の重複禁止
+          if (usedEn.has(candEnNorm) || usedDisplay.has(displayVal)) continue;
+
+          // 意味の重複禁止（strictMeaning=true のときは部分トークン一致も除外）
+          const jaConflict = strictMeaning
+            ? usedJaList.some(existingJa => hasMeaningOverlap(existingJa, candJa))
+            : usedJaList.includes(candJa);
+          if (jaConflict) continue;
+
+          usedEn.add(candEnNorm);
+          usedJaList.push(candJa);
+          usedDisplay.add(displayVal);
+          distractors.push(displayVal);
         }
       }
-      // 足りない場合は全データから補完
-      attempts = 0;
-      while (distractors.length < 3 && attempts < 120 && wordBank.length > 1) {
-        attempts++;
-        const cand = wordBank[Math.floor(Math.random() * wordBank.length)];
-        if (cand && cand.id !== word.id && cand.ja && !usedJa.has(cand.ja)) {
-          usedJa.add(cand.ja);
-          distractors.push(cand.ja);
+
+      // 厳密な意味重複除外で優先順に3つ抽出
+      for (const pool of pools) {
+        tryFillFromPool(pool, true);
+        if (distractors.length >= count) break;
+      }
+
+      // 万一まだ3つ未満なら、完全一致重複のみ除外して安全補完
+      if (distractors.length < count) {
+        for (const pool of pools) {
+          tryFillFromPool(pool, false);
+          if (distractors.length >= count) break;
         }
       }
 
-      const choices = shuffle([word.ja, ...distractors]);
+      return distractors;
+    }
+
+    // ---------- モード1：英→日 / リスニング / 日→英 共通4択 ----------
+    function renderChoiceMode(word, container, options = {}) {
+      const field = options.field === "en" ? "en" : "ja";
+      const revealEnOnAnswer = Boolean(options.revealEnOnAnswer);
+      const correctVal = String(word[field] || "").trim();
+      const distractors = buildChoiceDistractors(word, { field, count: 3 });
+
+      const choices = shuffle([correctVal, ...distractors]);
       const grid = document.createElement("div");
       grid.className = "choices-grid";
 
@@ -2061,10 +2197,17 @@
         btn.textContent = choiceText;
         btn.addEventListener("click", () => {
           if (session.answered) return;
-          const isCorrect = choiceText === word.ja;
+          const isCorrect = choiceText === correctVal;
+          if (revealEnOnAnswer) {
+            const qMain = document.getElementById("q-main");
+            if (qMain) {
+              qMain.className = "q-main";
+              qMain.textContent = word.en;
+            }
+          }
           grid.querySelectorAll(".choice-btn").forEach(b => {
             b.disabled = true;
-            if (b.textContent === word.ja) b.classList.add("correct-pick");
+            if (b.textContent === correctVal) b.classList.add("correct-pick");
           });
           if (!isCorrect) btn.classList.add("wrong-pick");
           handleAnswer(word, isCorrect, false);
@@ -2075,16 +2218,23 @@
       container.appendChild(grid);
     }
 
-    function startChoiceTimer(word) {
+    function startChoiceTimer(word, limitMs = CHOICE_TIME_LIMIT_MS) {
       const start = Date.now();
       const fill = document.getElementById("timer-fill");
       timerInterval = setInterval(() => {
         const elapsed = Date.now() - start;
-        const remainRatio = Math.max(0, 1 - elapsed / CHOICE_TIME_LIMIT_MS);
+        const remainRatio = Math.max(0, 1 - elapsed / limitMs);
         fill.style.width = `${remainRatio * 100}%`;
-        if (elapsed >= CHOICE_TIME_LIMIT_MS) {
+        if (elapsed >= limitMs) {
           clearTimers();
           if (!session.answered) {
+            if (getQuestionMode(word) === "listening") {
+              const qMain = document.getElementById("q-main");
+              if (qMain) {
+                qMain.className = "q-main";
+                qMain.textContent = word.en;
+              }
+            }
             document.querySelectorAll("#answer-area .choice-btn").forEach(b => {
               b.disabled = true;
               if (b.textContent === word.ja) b.classList.add("correct-pick");
@@ -2258,6 +2408,17 @@
         if (s && !used.has(s)) {
           used.add(s);
           result.push(s);
+          if (result.length === 3) return result;
+        }
+      }
+
+      // 同じユニット（同じ活用パターン型）の不規則動詞を優先して補完
+      const sameUnitWords = wordsByUnitKey.get(getUnitKeyForWord(word)) || [];
+      for (const other of shuffle(sameUnitWords)) {
+        const cand = step === 1 ? other.past : other.pp;
+        if (cand && !used.has(cand)) {
+          used.add(cand);
+          result.push(cand);
           if (result.length === 3) return result;
         }
       }
