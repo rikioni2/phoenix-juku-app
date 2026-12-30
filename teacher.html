@@ -986,7 +986,7 @@ ${g.template === 'B' ? '※計算テスト型です。左側の途中式では�
       if (!name || !/^\d{4}$/.test(pin)) { showToast("生徒名と4桁PINを入力してください", "error"); return; }
       const newId = "st" + Math.floor(100 + Math.random() * 900);
       db.students[newId] = { id: newId, name, grade, seatNumber, pin, ifThenRule: { trigger, action }, streakCount: 0, lastActiveDate: "", lastIfThenDate: "", lastMistakeCheckDate: "", weeklyIfThenCount: 0, points: 0, mistakeCounts: {}, reports: [], pointHistory: [], testResults: [], studyLogs: [] };
-      saveDatabase(); showToast(`${name}さん（${grade}・${seatNumber}番）を登録しました！`); render();
+      saveDatabase(); showToast(`${name}さん（ID: ${newId} / PIN: ${pin}）を登録しました！`, "bonus"); render();
     }
 
     function redeemReward(studentId, rewardId) {
@@ -1926,12 +1926,52 @@ ${g.template === 'B' ? '※計算テスト型です。左側の途中式では�
       render();
     }
 
+    function copyTextToClipboard(text, successMsg) {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        navigator.clipboard.writeText(text).then(
+          () => showToast(successMsg, "bonus"),
+          () => fallbackCopyText(text, successMsg)
+        );
+      } else {
+        fallbackCopyText(text, successMsg);
+      }
+    }
+
+    function fallbackCopyText(text, successMsg) {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
+        showToast(successMsg, "bonus");
+      } catch (e) {
+        showToast("コピーに失敗しました", "error");
+      }
+    }
+
+    function copyStudentLoginGuide(studentId) {
+      const st = db.students[studentId];
+      if (!st) return;
+      const msg =
+        `【学び場フェニックス ログイン情報】\n` +
+        `お名前：${st.name}さん（${st.grade}・${st.seatNumber}番）\n` +
+        `生徒ID：${st.id}\n` +
+        `4桁PINコード：${st.pin}\n` +
+        `※ 初回ログイン後、保護者画面の右上（⚙）からPINコードを変更できます。`;
+      copyTextToClipboard(msg, `${st.name}さんのログイン案内をコピーしました！`);
+    }
+
     /**
      * TAB 5: 設定・生徒管理・印刷テンプレ
      */
     function renderPrintManageTab() {
       const showDemo = Boolean(db.settings?.showDemoLogin);
       const showIfThen = Boolean(db.settings?.showIfThenCard);
+      const studentsList = Object.values(db.students || {}).sort((a, b) => (a.grade + a.seatNumber).localeCompare(b.grade + b.seatNumber));
       return `
         <div class="space-y-6">
           <!-- 生徒・保護者アプリ表示設定 ＆ 本番初期化 -->
@@ -1947,7 +1987,7 @@ ${g.template === 'B' ? '※計算テスト型です。左側の途中式では�
               <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
                 <div class="min-w-0">
                   <div class="text-xs font-black text-phoenix-navy">体験用ワンタップログインを表示する</div>
-                  <div class="text-[11px] font-bold text-slate-500 mt-0.5">OFF（本番推奨）：生徒選択＋4桁PIN入力のみ表示</div>
+                  <div class="text-[11px] font-bold text-slate-500 mt-0.5">OFF（本番推奨）：生徒ID＋4桁PIN手入力のみ表示（他生徒名を非表示）</div>
                 </div>
                 <button type="button" data-toggle-setting="showDemoLogin" onclick="toggleAppSettingFlag('showDemoLogin')"
                         class="btn-press shrink-0 px-3.5 py-1.5 rounded-full text-xs font-black transition ${showDemo ? 'bg-phoenix-orange text-white shadow-xs' : 'bg-slate-200 text-slate-600'}">
@@ -1984,6 +2024,68 @@ ${g.template === 'B' ? '※計算テスト型です。左側の途中式では�
               </button>
             </section>
           </div>
+
+          <!-- 登録生徒一覧（生徒ID・4桁PIN確認 ＆ 保護者配布用コピー） -->
+          <section id="student-credentials-section" class="no-print bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70">
+              <h2 class="text-sm font-black text-phoenix-navy flex items-center gap-1.5">
+                <i class="fa-solid fa-id-card text-phoenix-orange"></i> 登録生徒のログイン情報一覧（生徒ID・PIN）
+                <span class="text-xs font-num text-slate-400">(${studentsList.length}名)</span>
+              </h2>
+              <span class="text-[11px] font-bold text-slate-500">保護者へのログイン情報配布時にコピーしてご利用ください</span>
+            </div>
+            ${studentsList.length > 0 ? `
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr class="bg-slate-50 text-slate-500 border-b border-slate-200 text-[11px]">
+                      <th class="py-2.5 px-4 font-black">学年・番号</th>
+                      <th class="py-2.5 px-3 font-black">生徒名</th>
+                      <th class="py-2.5 px-3 font-black">生徒ID</th>
+                      <th class="py-2.5 px-3 font-black">4桁PINコード</th>
+                      <th class="py-2.5 px-4 font-black text-right">コピー操作</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${studentsList.map(s => `
+                      <tr class="hover:bg-orange-50/40" data-cred-row="${s.id}">
+                        <td class="py-2.5 px-4 whitespace-nowrap">
+                          <span class="bg-slate-800 text-white text-[10px] font-num font-black px-2 py-0.5 rounded-md">${escapeHtml(s.grade)}・${escapeHtml(s.seatNumber)}</span>
+                        </td>
+                        <td class="py-2.5 px-3 font-black text-phoenix-navy whitespace-nowrap">${escapeHtml(s.name)}</td>
+                        <td class="py-2.5 px-3 whitespace-nowrap">
+                          <code class="font-num font-black text-xs bg-orange-50 text-phoenix-orange border border-orange-200 px-2 py-1 rounded-lg">${escapeHtml(s.id)}</code>
+                        </td>
+                        <td class="py-2.5 px-3 whitespace-nowrap">
+                          <code class="font-num font-black text-xs bg-slate-100 text-phoenix-navy border border-slate-200 px-2 py-1 rounded-lg tracking-widest">${escapeHtml(s.pin)}</code>
+                        </td>
+                        <td class="py-2.5 px-4 text-right whitespace-nowrap">
+                          <div class="inline-flex items-center gap-1.5">
+                            <button type="button" onclick="copyTextToClipboard('${escapeHtml(s.id)}', '生徒ID（${escapeHtml(s.id)}）をコピーしました')"
+                                    class="btn-press bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-black px-2.5 py-1.5 rounded-lg">
+                              <i class="fa-regular fa-copy mr-1"></i>ID
+                            </button>
+                            <button type="button" onclick="copyTextToClipboard('${escapeHtml(s.pin)}', 'PINコード（${escapeHtml(s.pin)}）をコピーしました')"
+                                    class="btn-press bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-black px-2.5 py-1.5 rounded-lg">
+                              <i class="fa-regular fa-copy mr-1"></i>PIN
+                            </button>
+                            <button type="button" onclick="copyStudentLoginGuide('${s.id}')"
+                                    class="btn-press bg-phoenix-navy hover:bg-slate-700 text-white text-[11px] font-black px-2.5 py-1.5 rounded-lg">
+                              <i class="fa-solid fa-paper-plane mr-1 text-amber-300"></i>案内コピー
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            ` : `
+              <div class="p-6 text-center text-xs font-bold text-slate-400">
+                登録されている生徒がいません。下の「新規生徒登録」から生徒を追加してください。
+              </div>
+            `}
+          </section>
 
           <div class="no-print grid grid-cols-1 lg:grid-cols-2 gap-5">
             <section class="bg-white rounded-3xl p-5 border border-slate-200 shadow-xs space-y-3">

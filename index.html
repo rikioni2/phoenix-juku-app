@@ -163,6 +163,7 @@
     const SHARED_DB_KEY = 'phoenix_juku_shared_db_v2';
     const SESSION_STUDENT_KEY = 'phoenix_current_student_id';
     const LAST_STUDENT_KEY = 'phoenix_last_student_id';
+    const SAVED_STUDENTS_KEY = 'phoenix_saved_students';
     const PENDING_CELEBRATION_KEY = 'phoenix_pending_quest_celebration';
 
     function buildExternalAppUrl(baseUrl, studentId) {
@@ -628,40 +629,303 @@
 
     /**
      * =========================================================================
-     * ログイン・行動ポイントロジック
+     * ログイン・複数生徒（兄弟）保存・PIN変更・行動ポイントロジック
      * =========================================================================
      */
+    function getSavedStudentIds() {
+      try {
+        const raw = localStorage.getItem(SAVED_STUDENTS_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return [];
+        const seen = new Set();
+        return parsed.filter(id => {
+          if (typeof id !== 'string' || !id || seen.has(id) || !db.students?.[id]) return false;
+          seen.add(id);
+          return true;
+        });
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function setSavedStudentIds(ids) {
+      const clean = [];
+      const seen = new Set();
+      (ids || []).forEach(id => {
+        if (typeof id === 'string' && id && !seen.has(id)) {
+          seen.add(id);
+          clean.push(id);
+        }
+      });
+      try { localStorage.setItem(SAVED_STUDENTS_KEY, JSON.stringify(clean)); } catch (e) {}
+      return clean;
+    }
+
+    function addSavedStudentId(studentId) {
+      const list = getSavedStudentIds();
+      if (!list.includes(studentId)) list.push(studentId);
+      return setSavedStudentIds(list);
+    }
+
+    function removeSavedStudentId(studentId) {
+      const list = getSavedStudentIds().filter(id => id !== studentId);
+      return setSavedStudentIds(list);
+    }
+
+    function resolveStudentIdInput(rawInput) {
+      const trimmed = String(rawInput || '').trim();
+      if (!trimmed) return null;
+      if (db.students?.[trimmed]) return trimmed;
+      const lower = trimmed.toLowerCase();
+      const matchedKey = Object.keys(db.students || {}).find(k => k.toLowerCase() === lower);
+      return matchedKey || null;
+    }
+
     function loginAsStudent(studentId, pinInput = null, options = {}) {
       db = loadDatabase();
-      const student = db.students[studentId];
-      if (!student) { showToast("生徒が見つかりません", "error"); return; }
-      if (pinInput !== null && student.pin !== pinInput) { showToast("4桁のPINコードが違います", "error"); return; }
+      const resolvedId = resolveStudentIdInput(studentId);
+      if (pinInput !== null) {
+        const cleanPin = String(pinInput).trim();
+        if (!String(studentId || '').trim() || !cleanPin) {
+          showToast("生徒IDと4桁PINコードを入力してください", "error");
+          return false;
+        }
+        const stCheck = resolvedId ? db.students[resolvedId] : null;
+        if (!stCheck || stCheck.pin !== cleanPin) {
+          showToast("生徒IDまたは4桁PINコードが違います", "error");
+          return false;
+        }
+      }
+      const student = resolvedId ? db.students[resolvedId] : null;
+      if (!student) { showToast("生徒が見つかりません", "error"); return false; }
+
       const today = getTodayStr(0);
       if (getDaysDiff(student.lastActiveDate, today) > 1) { student.streakCount = 0; saveDatabase(); }
-      appState.currentStudentId = studentId;
+      appState.currentStudentId = resolvedId;
       appState.studentTab = options.keepTab ? appState.studentTab : 'home';
       try {
-        sessionStorage.setItem(SESSION_STUDENT_KEY, studentId);
-        localStorage.setItem(LAST_STUDENT_KEY, studentId);
+        sessionStorage.setItem(SESSION_STUDENT_KEY, resolvedId);
+        localStorage.setItem(LAST_STUDENT_KEY, resolvedId);
       } catch (e) {}
+      addSavedStudentId(resolvedId);
       appState.fenitanSpeech = student.lastActiveDate === today ? `おかえり ${student.name}さん！今日もバッチリ記録できてるね🔥` : `こんにちは ${student.name}さん！まずは「今日の1分クエスト」から始めよう！`;
-      const celebrated = consumePendingQuestCelebration(studentId);
+      const celebrated = consumePendingQuestCelebration(resolvedId);
       if (!celebrated) render();
+      return true;
     }
-    function logout() {
-      appState.currentStudentId = null;
-      try {
-        sessionStorage.removeItem(SESSION_STUDENT_KEY);
-        localStorage.removeItem(LAST_STUDENT_KEY);
-      } catch (e) {}
-      try {
-        const url = new URL(window.location.href);
-        if (url.searchParams.has('studentId')) {
-          url.searchParams.delete('studentId');
-          window.history.replaceState({}, '', url.pathname + (url.search ? url.search : '') + url.hash);
-        }
-      } catch (e) {}
-      render();
+
+    function switchSavedStudent(studentId) {
+      if (!studentId || !db.students?.[studentId]) return;
+      if (studentId === appState.currentStudentId) {
+        closeModal();
+        return;
+      }
+      closeModal();
+      loginAsStudent(studentId, null, { keepTab: true });
+      const st = db.students[studentId];
+      if (st) showToast(`${st.name}さんに切り替えました`, "info");
+    }
+
+    function logout(targetId = null) {
+      const logoutId = targetId || appState.currentStudentId;
+      if (logoutId) {
+        removeSavedStudentId(logoutId);
+      }
+      const remaining = getSavedStudentIds();
+      closeModal();
+
+      // 他にログイン済みの兄弟が残っていれば自動で次の兄弟へ切り替える
+      if (remaining.length > 0 && logoutId === appState.currentStudentId) {
+        const nextId = remaining[0];
+        loginAsStudent(nextId, null, { keepTab: false });
+        const nextSt = db.students[nextId];
+        showToast(`ログアウトし、${nextSt ? nextSt.name + 'さん' : '別の生徒'}に切り替えました`, "info");
+        return;
+      }
+
+      if (logoutId === appState.currentStudentId || remaining.length === 0) {
+        appState.currentStudentId = null;
+        try {
+          sessionStorage.removeItem(SESSION_STUDENT_KEY);
+          localStorage.removeItem(LAST_STUDENT_KEY);
+        } catch (e) {}
+        try {
+          const url = new URL(window.location.href);
+          if (url.searchParams.has('studentId')) {
+            url.searchParams.delete('studentId');
+            window.history.replaceState({}, '', url.pathname + (url.search ? url.search : '') + url.hash);
+          }
+        } catch (e) {}
+        render();
+      }
+    }
+
+    function openAccountMenuModal() {
+      const student = db.students[appState.currentStudentId];
+      if (!student) return;
+      const savedIds = getSavedStudentIds();
+      const savedStudents = savedIds.map(id => db.students[id]).filter(Boolean);
+
+      openModal(`
+        <div id="account-menu-modal" class="space-y-4">
+          <div class="flex items-center justify-between pb-2.5 border-b border-slate-100">
+            <h3 class="text-base font-black text-phoenix-navy flex items-center gap-2">
+              <i class="fa-solid fa-users-gear text-phoenix-orange"></i> 生徒切替・アカウント設定
+            </h3>
+            <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+          </div>
+
+          <div class="space-y-2">
+            <div class="text-[11px] font-black text-slate-500">ログイン済みの生徒（タップで切替）</div>
+            ${savedStudents.map(s => {
+              const isCurrent = s.id === student.id;
+              return `
+                <div class="p-3 rounded-2xl border-2 flex items-center justify-between gap-2 ${isCurrent ? 'border-phoenix-orange bg-orange-50/70' : 'border-slate-200 bg-white'}">
+                  <button onclick="switchSavedStudent('${s.id}')" class="flex-1 text-left flex items-center gap-2.5 min-w-0">
+                    <div class="w-9 h-9 rounded-xl ${isCurrent ? 'bg-phoenix-orange text-white' : 'bg-slate-100 text-slate-500'} flex items-center justify-center font-black text-sm shrink-0">
+                      <i class="fa-solid fa-user"></i>
+                    </div>
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-1.5">
+                        <span class="font-black text-sm text-phoenix-navy truncate">${escapeHtml(s.name)}</span>
+                        <span class="text-[10px] font-bold bg-orange-100 text-phoenix-orange px-1.5 py-0.5 rounded-full">${escapeHtml(s.grade)}</span>
+                        ${isCurrent ? `<span class="text-[9px] font-black bg-phoenix-orange text-white px-1.5 py-0.5 rounded-full">表示中</span>` : ''}
+                      </div>
+                      <div class="text-[10px] text-slate-400 font-num font-bold">ID: ${escapeHtml(s.id)} / ${s.points}pt</div>
+                    </div>
+                  </button>
+                  ${!isCurrent ? `<button onclick="switchSavedStudent('${s.id}')" class="shrink-0 btn-press bg-phoenix-navy text-white text-[11px] font-black px-3 py-1.5 rounded-xl">切替</button>` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <div class="space-y-2 pt-2 border-t border-slate-100">
+            <button id="btn-open-add-sibling" onclick="openAddSiblingModal()" class="w-full btn-press py-3 rounded-2xl bg-orange-50 hover:bg-orange-100 border border-orange-200 text-phoenix-orange font-black text-xs flex items-center justify-center gap-2">
+              <i class="fa-solid fa-user-plus"></i> <span>別の生徒（兄弟）を追加ログイン</span>
+            </button>
+            <button id="btn-open-change-pin" onclick="openChangePinModal()" class="w-full btn-press py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-phoenix-navy font-black text-xs flex items-center justify-center gap-2">
+              <i class="fa-solid fa-key text-amber-600"></i> <span>${escapeHtml(student.name)}さんの4桁PINコードを変更する</span>
+            </button>
+            <button id="btn-logout-current" onclick="logout('${student.id}')" class="w-full btn-press py-3 rounded-2xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 font-black text-xs flex items-center justify-center gap-2">
+              <i class="fa-solid fa-right-from-bracket"></i> <span>${escapeHtml(student.name)}さんだけログアウトする</span>
+            </button>
+          </div>
+        </div>
+      `);
+    }
+
+    function openAddSiblingModal() {
+      openModal(`
+        <div id="add-sibling-modal" class="space-y-4">
+          <div class="flex items-center justify-between pb-2.5 border-b border-slate-100">
+            <h3 class="text-base font-black text-phoenix-navy flex items-center gap-2">
+              <i class="fa-solid fa-user-plus text-phoenix-orange"></i> 別の生徒（兄弟）を追加ログイン
+            </h3>
+            <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+          </div>
+          <p class="text-xs text-slate-500 font-bold leading-relaxed">
+            追加したい生徒の「生徒ID」と「4桁PINコード」を入力してください。ログイン後はヘッダーからワンタップで兄弟を切り替えられます。
+          </p>
+          <div class="space-y-3">
+            <div>
+              <label class="block text-[11px] font-black text-slate-500 mb-1">生徒ID（例：st102）</label>
+              <input id="sibling-student-id" type="text" autocomplete="username" autocapitalize="off" placeholder="例：st102"
+                     class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-num font-bold">
+            </div>
+            <div>
+              <label class="block text-[11px] font-black text-slate-500 mb-1">4桁PINコード</label>
+              <input id="sibling-student-pin" type="password" inputmode="numeric" maxlength="4" autocomplete="current-password" placeholder="4桁の数字"
+                     class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-num font-bold tracking-widest">
+            </div>
+            <div class="flex gap-2 pt-1">
+              <button id="btn-submit-add-sibling" onclick="submitAddSiblingLogin()" class="flex-1 btn-press bg-gradient-to-r from-phoenix-orange to-phoenix-amber text-white font-black py-3 rounded-2xl shadow-md text-xs">
+                追加して切り替える
+              </button>
+              <button onclick="openAccountMenuModal()" class="px-4 py-3 rounded-2xl bg-slate-100 text-slate-600 font-black text-xs">戻る</button>
+            </div>
+          </div>
+        </div>
+      `);
+    }
+
+    function submitAddSiblingLogin() {
+      const idVal = document.getElementById('sibling-student-id')?.value || '';
+      const pinVal = document.getElementById('sibling-student-pin')?.value || '';
+      const ok = loginAsStudent(idVal, pinVal, { keepTab: true });
+      if (ok) {
+        const st = db.students[appState.currentStudentId];
+        closeModal();
+        showToast(`${st ? st.name + 'さん' : '生徒'}を追加ログインしました！`, "bonus");
+      }
+    }
+
+    function openChangePinModal() {
+      const student = db.students[appState.currentStudentId];
+      if (!student) return;
+      openModal(`
+        <div id="change-pin-modal" class="space-y-4">
+          <div class="flex items-center justify-between pb-2.5 border-b border-slate-100">
+            <h3 class="text-base font-black text-phoenix-navy flex items-center gap-2">
+              <i class="fa-solid fa-key text-amber-500"></i> 4桁PINコードの変更
+            </h3>
+            <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+          </div>
+          <div class="bg-orange-50/70 rounded-2xl p-3 border border-orange-100 text-xs font-bold text-phoenix-navy">
+            対象生徒：${escapeHtml(student.name)}（ID：${escapeHtml(student.id)}）
+          </div>
+          <div class="space-y-3">
+            <div>
+              <label class="block text-[11px] font-black text-slate-500 mb-1">現在の4桁PINコード</label>
+              <input id="pin-current" type="password" inputmode="numeric" maxlength="4" placeholder="現在の4桁数字"
+                     class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-num font-bold tracking-widest">
+            </div>
+            <div>
+              <label class="block text-[11px] font-black text-slate-500 mb-1">新しい4桁PINコード</label>
+              <input id="pin-new" type="password" inputmode="numeric" maxlength="4" placeholder="新しい4桁数字"
+                     class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-num font-bold tracking-widest">
+            </div>
+            <div>
+              <label class="block text-[11px] font-black text-slate-500 mb-1">新しい4桁PINコード（確認用）</label>
+              <input id="pin-confirm" type="password" inputmode="numeric" maxlength="4" placeholder="もう一度入力"
+                     class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-num font-bold tracking-widest">
+            </div>
+            <div class="flex gap-2 pt-1">
+              <button id="btn-submit-change-pin" onclick="submitChangePin()" class="flex-1 btn-press bg-phoenix-navy text-white font-black py-3 rounded-2xl shadow-md text-xs">
+                PINコードを変更する
+              </button>
+              <button onclick="openAccountMenuModal()" class="px-4 py-3 rounded-2xl bg-slate-100 text-slate-600 font-black text-xs">戻る</button>
+            </div>
+          </div>
+        </div>
+      `);
+    }
+
+    function submitChangePin() {
+      const student = db.students[appState.currentStudentId];
+      if (!student) return;
+      const curPin = (document.getElementById('pin-current')?.value || '').trim();
+      const newPin = (document.getElementById('pin-new')?.value || '').trim();
+      const confPin = (document.getElementById('pin-confirm')?.value || '').trim();
+
+      if (curPin !== student.pin) {
+        showToast("現在のPINコードが正しくありません", "error");
+        return;
+      }
+      if (!/^\d{4}$/.test(newPin)) {
+        showToast("新しいPINコードは4桁の半角数字で入力してください", "error");
+        return;
+      }
+      if (newPin !== confPin) {
+        showToast("新しいPINコード（確認用）が一致しません", "error");
+        return;
+      }
+
+      student.pin = newPin;
+      saveDatabase();
+      closeModal();
+      showToast("4桁PINコードを変更しました！（クラウド同期済）", "bonus");
     }
 
     function completeDailyQuest() {
@@ -767,22 +1031,26 @@
               ${studentsList.length > 0 ? `
                 <div class="grid grid-cols-2 gap-2 mb-3">
                   <div>
-                    <label class="block text-[11px] font-bold text-slate-500 mb-1">生徒選択</label>
-                    <select id="login-student-id" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-bold">${studentsList.map(s => `<option value="${s.id}">${escapeHtml(s.name)}（${escapeHtml(s.grade)}・${escapeHtml(s.seatNumber)}番）</option>`).join('')}</select>
+                    <label class="block text-[11px] font-bold text-slate-500 mb-1">生徒ID</label>
+                    <input id="login-student-id" type="text" autocomplete="username" autocapitalize="off" placeholder="例：st101"
+                           class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-num font-bold">
                   </div>
                   <div>
                     <label class="block text-[11px] font-bold text-slate-500 mb-1">4桁PINコード</label>
-                    <input id="login-student-pin" type="password" inputmode="numeric" maxlength="4" placeholder="1234" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-num font-bold tracking-widest">
+                    <input id="login-student-pin" type="password" inputmode="numeric" maxlength="4" autocomplete="current-password" placeholder="4桁の数字"
+                           onkeydown="if(event.key==='Enter') loginAsStudent(document.getElementById('login-student-id').value, document.getElementById('login-student-pin').value.trim())"
+                           class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-num font-bold tracking-widest">
                   </div>
                 </div>
-                <button onclick="loginAsStudent(document.getElementById('login-student-id').value, document.getElementById('login-student-pin').value.trim())" class="w-full btn-press bg-gradient-to-r from-phoenix-orange to-phoenix-amber text-white font-bold py-3 rounded-2xl shadow-md text-sm">ログインする →</button>
+                <p class="text-[10px] font-bold text-slate-400 mb-3">※ 先生から配布された生徒IDと4桁PINコードを入力してください</p>
+                <button id="btn-login-submit" onclick="loginAsStudent(document.getElementById('login-student-id').value, document.getElementById('login-student-pin').value.trim())" class="w-full btn-press bg-gradient-to-r from-phoenix-orange to-phoenix-amber text-white font-bold py-3 rounded-2xl shadow-md text-sm">ログインする →</button>
                 ${showDemoLogin ? `
                   <div class="mt-4 pt-3 border-t border-dashed border-slate-200">
                     <p class="text-[11px] font-bold text-slate-400 text-center mb-2">▼ 体験用ワンタップログイン</p>
                     <div class="grid grid-cols-2 gap-2">
                       ${studentsList.slice(0, 4).map(s => `
                         <button onclick="loginAsStudent('${s.id}')" class="btn-press bg-orange-50 border border-orange-200 rounded-xl p-2.5 text-left flex justify-between items-center">
-                          <div><div class="text-xs font-black text-phoenix-navy">${escapeHtml(s.name)} <span class="text-[10px] text-phoenix-orange">${escapeHtml(s.grade)}</span></div><div class="text-[10px] text-slate-500 font-num">${s.seatNumber}番 / ${s.points}pt</div></div>
+                          <div><div class="text-xs font-black text-phoenix-navy">${escapeHtml(s.name)} <span class="text-[10px] text-phoenix-orange">${escapeHtml(s.grade)}</span></div><div class="text-[10px] text-slate-500 font-num">${s.id} / ${s.points}pt</div></div>
                           <i class="fa-solid fa-chevron-right text-phoenix-orange text-xs"></i>
                         </button>
                       `).join('')}
@@ -828,28 +1096,57 @@
         { id: 'rewards', label: 'ごほうび', icon: 'fa-gift' }
       ];
 
+      const savedStudents = getSavedStudentIds().map(id => db.students[id]).filter(Boolean);
+
       return `
-        <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-xs border-b border-orange-100 px-3.5 py-2.5 flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2 min-w-0">
-            <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-phoenix-orange to-phoenix-amber text-white flex items-center justify-center font-black shrink-0"><i class="fa-solid fa-fire text-sm"></i></div>
-            <div class="truncate">
-              <div class="flex items-center gap-1">
-                <span class="font-black text-sm text-phoenix-navy truncate">${escapeHtml(student.name)}</span>
-                <span class="text-[10px] font-bold bg-orange-100 text-phoenix-orange px-1.5 py-0.5 rounded-full shrink-0">${escapeHtml(student.grade)}・${escapeHtml(student.seatNumber)}</span>
+        <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-xs border-b border-orange-100">
+          <div class="px-3.5 py-2.5 flex items-center justify-between gap-2">
+            <button type="button" id="btn-header-account" onclick="openAccountMenuModal()" class="btn-press flex items-center gap-2 min-w-0 text-left rounded-xl pr-1.5 hover:bg-orange-50/70 transition">
+              <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-phoenix-orange to-phoenix-amber text-white flex items-center justify-center font-black shrink-0"><i class="fa-solid fa-fire text-sm"></i></div>
+              <div class="truncate">
+                <div class="flex items-center gap-1">
+                  <span class="font-black text-sm text-phoenix-navy truncate">${escapeHtml(student.name)}</span>
+                  <span class="text-[10px] font-bold bg-orange-100 text-phoenix-orange px-1.5 py-0.5 rounded-full shrink-0">${escapeHtml(student.grade)}</span>
+                  <i class="fa-solid fa-chevron-down text-[10px] text-slate-400 shrink-0"></i>
+                </div>
+                <div class="text-[10px] text-slate-400 font-bold flex items-center gap-1.5"><span>切替・PIN設定</span>${renderSyncStatusBadge()}</div>
               </div>
-              <div class="text-[10px] text-slate-400 font-bold flex items-center gap-1.5"><span>学び場フェニックス</span>${renderSyncStatusBadge()}</div>
+            </button>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="openAbsenceModal()" class="btn-press bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 px-2.5 py-1.5 rounded-full text-[11px] font-black flex items-center gap-1">
+                <i class="fa-solid fa-envelope-open-text"></i> <span>欠席連絡</span>
+              </button>
+              <button onclick="appState.studentTab='rewards'; render();" class="bg-amber-50 border border-amber-200 px-2.5 py-1.5 rounded-full flex items-center gap-1 btn-press">
+                <i class="fa-solid fa-coins text-phoenix-gold text-xs"></i>
+                <span class="font-num font-extrabold text-xs text-phoenix-navy">${student.points}</span>
+              </button>
+              <button onclick="openAccountMenuModal()" aria-label="兄弟追加・PIN設定・ログアウト" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center btn-press">
+                <i class="fa-solid fa-gear text-xs"></i>
+              </button>
             </div>
           </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button onclick="openAbsenceModal()" class="btn-press bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 px-2.5 py-1.5 rounded-full text-[11px] font-black flex items-center gap-1">
-              <i class="fa-solid fa-envelope-open-text"></i> <span>欠席連絡</span>
-            </button>
-            <button onclick="appState.studentTab='rewards'; render();" class="bg-amber-50 border border-amber-200 px-2.5 py-1.5 rounded-full flex items-center gap-1 btn-press">
-              <i class="fa-solid fa-coins text-phoenix-gold text-xs"></i>
-              <span class="font-num font-extrabold text-xs text-phoenix-navy">${student.points}</span>
-            </button>
-            <button onclick="logout()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center"><i class="fa-solid fa-right-from-bracket text-xs"></i></button>
-          </div>
+
+          ${savedStudents.length >= 2 ? `
+            <div id="sibling-switch-bar" class="px-3.5 pb-2 pt-0.5 flex items-center gap-1.5 overflow-x-auto">
+              ${savedStudents.map(s => {
+                const isCur = s.id === student.id;
+                return `
+                  <button type="button" data-sibling-pill="${s.id}" onclick="switchSavedStudent('${s.id}')"
+                          class="btn-press shrink-0 px-3 py-1 rounded-full text-[11px] font-black flex items-center gap-1 transition ${
+                            isCur
+                              ? 'bg-phoenix-orange text-white shadow-2xs'
+                              : 'bg-slate-100 hover:bg-orange-50 text-slate-600 border border-slate-200'
+                          }">
+                    <span>${escapeHtml(s.name)}</span>
+                    <span class="text-[9px] opacity-85">${escapeHtml(s.grade)}</span>
+                  </button>
+                `;
+              }).join('')}
+              <button type="button" onclick="openAddSiblingModal()" class="btn-press shrink-0 px-2.5 py-1 rounded-full text-[10px] font-black bg-white border border-dashed border-orange-300 text-phoenix-orange hover:bg-orange-50">
+                <i class="fa-solid fa-plus mr-0.5"></i>兄弟追加
+              </button>
+            </div>
+          ` : ''}
         </header>
 
         <main class="flex-1 p-4 pb-24 space-y-4 overflow-y-auto">${tabContent}</main>
@@ -1261,6 +1558,11 @@
             if (db.students[fromLocal]) restoredId = fromLocal;
           }
         } catch (e) {}
+      }
+
+      if (!restoredId) {
+        const saved = getSavedStudentIds();
+        if (saved.length > 0) restoredId = saved[0];
       }
 
       if (restoredId) {
