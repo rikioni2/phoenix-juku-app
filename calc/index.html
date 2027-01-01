@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#F97316" />
-  <title>学びの塾フェニックス｜計算トレーニング</title>
+  <title>学び場フェニックス｜計算トレーニング</title>
   <style>
     :root {
       --bg: #FFF7ED;
@@ -243,7 +243,7 @@
       gap: 12px;
     }
 
-    /* 今日のやったよ証明カード（保護者に見せる用） */
+    /* 今日のやったよ証明カード（保護者に見せる用・タップで詳細モーダル） */
     .proof-card {
       background: #FFF;
       border: 2px solid #FDBA74;
@@ -253,9 +253,14 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 12px;
       position: relative;
       overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.15s ease;
+    }
+    .proof-card:active {
+      transform: scale(0.985);
     }
     .proof-card.achieved {
       background: linear-gradient(135deg, #FFFDF9 0%, #FFF7ED 100%);
@@ -298,7 +303,7 @@
     .proof-meta-row {
       display: flex;
       flex-wrap: wrap;
-      gap: 5px 8px;
+      gap: 5px 7px;
       margin-top: 6px;
       font-size: 11.5px;
       font-weight: 800;
@@ -310,19 +315,31 @@
       border-radius: 999px;
       padding: 2px 8px;
     }
+    .proof-tap-cue {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      margin-top: 7px;
+      font-size: 11.5px;
+      font-weight: 900;
+      color: var(--primary-dark);
+    }
+    .proof-card.pending .proof-tap-cue {
+      color: #475569;
+    }
     .hanko-stamp {
-      width: 68px;
-      height: 68px;
+      width: 78px;
+      height: 78px;
       border-radius: 50%;
-      border: 3px double #DC2626;
+      border: 3.5px double #DC2626;
       color: #DC2626;
-      background: rgba(254, 242, 242, 0.92);
+      background: rgba(254, 242, 242, 0.94);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       text-align: center;
-      font-size: 11px;
+      font-size: 12.5px;
       font-weight: 900;
       line-height: 1.15;
       transform: rotate(-10deg);
@@ -331,9 +348,19 @@
       letter-spacing: -0.02em;
     }
     .hanko-stamp .hanko-icon {
-      font-size: 15px;
+      font-size: 19px;
       line-height: 1;
-      margin-bottom: 1px;
+      margin-bottom: 2px;
+    }
+    .hanko-stamp.cert-hanko {
+      width: 92px;
+      height: 92px;
+      border-width: 4px;
+      font-size: 14px;
+    }
+    .hanko-stamp.cert-hanko .hanko-icon {
+      font-size: 24px;
+      margin-bottom: 2px;
     }
     .hanko-stamp.pending-stamp {
       border-color: #CBD5E1;
@@ -341,6 +368,118 @@
       background: #F1F5F9;
       transform: none;
       box-shadow: none;
+    }
+
+    /* 今日のやったよ詳細モーダル */
+    .proof-modal-sheet {
+      width: 100%;
+      max-width: 456px;
+      max-height: 82dvh;
+      overflow-y: auto;
+      background: #FFF;
+      border-radius: 22px;
+      padding: 18px 16px 20px;
+      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.24);
+    }
+    .proof-modal-section-title {
+      font-size: 12px;
+      font-weight: 900;
+      color: var(--primary-dark);
+      margin: 12px 0 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .proof-modal-section-title.past {
+      color: #475569;
+      margin-top: 16px;
+    }
+    .proof-empty-box {
+      background: #F8FAFC;
+      border: 1.5px dashed #CBD5E1;
+      border-radius: 14px;
+      padding: 18px 14px;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 800;
+      color: #475569;
+      line-height: 1.55;
+    }
+    .proof-log-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .proof-log-item {
+      background: #FFFDF9;
+      border: 1.5px solid #FED7AA;
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .proof-log-item.past {
+      background: #F8FAFC;
+      border-color: #E2E8F0;
+    }
+    .proof-log-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 3px;
+    }
+    .proof-log-time {
+      font-size: 11px;
+      font-weight: 800;
+      color: #64748B;
+    }
+    .proof-log-avg {
+      font-size: 10.5px;
+      font-weight: 900;
+      color: #B45309;
+      background: #FEF3C7;
+      border: 1px solid #FCD34D;
+      padding: 1px 7px;
+      border-radius: 999px;
+    }
+    .proof-log-stage {
+      font-size: 13px;
+      font-weight: 900;
+      color: var(--text);
+      line-height: 1.35;
+    }
+    .proof-log-right {
+      flex-shrink: 0;
+      text-align: right;
+    }
+    .proof-log-score {
+      font-size: 13px;
+      font-weight: 900;
+      color: var(--text);
+    }
+    .proof-log-pct {
+      display: inline-block;
+      margin-top: 2px;
+      font-size: 11px;
+      font-weight: 900;
+      padding: 1px 8px;
+      border-radius: 999px;
+    }
+    .proof-log-pct.high { background: #DCFCE7; color: #166534; }
+    .proof-log-pct.mid { background: #FEF3C7; color: #92400E; }
+    .proof-log-pct.low { background: #FEE2E2; color: #991B1B; }
+    .proof-modal-close-btn {
+      width: 100%;
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 12px;
+      background: #1F2937;
+      color: #FFF;
+      font-size: 14px;
+      font-weight: 800;
     }
 
     /* 🌟 次はこれをやろう！おすすめスタートボタン */
@@ -1484,7 +1623,7 @@
     <section id="screen-home" class="screen active">
       <header class="home-header">
         <div class="brand-row">
-          <div class="brand-title">🔥 学びの塾フェニックス 計算アプリ</div>
+          <div class="brand-title">🔥 学び場フェニックス 計算アプリ</div>
           <div class="header-actions">
             <button type="button" class="sound-mini-btn" id="home-sound-btn" aria-label="効果音の切り替え">🔊</button>
             <button type="button" class="parent-mini-btn" id="home-parent-btn">親アプリへ</button>
@@ -1500,8 +1639,8 @@
       </header>
 
       <main class="home-body">
-        <!-- 今日のやったよ証明カード（保護者に見せる用） -->
-        <section class="proof-card pending" id="proof-card" aria-label="今日のやったよ証明"></section>
+        <!-- 今日のやったよ証明カード（保護者に見せる用・タップで詳細モーダル） -->
+        <section class="proof-card pending" id="proof-card" role="button" tabindex="0" aria-label="今日のやったよ証明の詳細を見る"></section>
 
         <!-- 🌟 次はこれをやろう！おすすめスタートボタン -->
         <button type="button" class="recommended-cta" id="recommended-start-btn"></button>
@@ -1592,7 +1731,7 @@
               <div class="stamp-stage" id="res-stage-name" style="margin-bottom:4px;">ステージ名</div>
               <span class="stamp-total-pill" id="res-today-total">今日 1セット目完了</span>
             </div>
-            <div class="hanko-stamp" id="res-hanko">
+            <div class="hanko-stamp cert-hanko" id="res-hanko">
               <span class="hanko-icon">💮</span>
               <span>よくでき<br>ました！</span>
             </div>
@@ -1674,6 +1813,21 @@
             <span class="mode-go">挑戦</span>
           </button>
         </div>
+      </div>
+    </div>
+
+    <!-- ==================== 今日のやったよ詳細モーダル ==================== -->
+    <div class="modal-overlay" id="proof-detail-modal" role="dialog" aria-modal="true" aria-labelledby="proof-modal-title">
+      <div class="proof-modal-sheet">
+        <div class="modal-head" style="margin-bottom:6px;">
+          <div>
+            <span class="modal-stage-tag" id="proof-modal-sub">今日の学習きろく</span>
+            <div class="modal-title" id="proof-modal-title">🏅 今日のやったよ詳細</div>
+          </div>
+          <button type="button" class="modal-close" id="proof-modal-close-x" aria-label="閉じる">✕</button>
+        </div>
+        <div id="proof-modal-body"></div>
+        <button type="button" class="proof-modal-close-btn" id="proof-modal-close-btn">閉じる</button>
       </div>
     </div>
   </div>
@@ -1873,6 +2027,7 @@
           lastClearDate: "",
           streakDays: 0,
           lastPlayedStageId: "",
+          history: [],
           stages: {}
         };
         try {
@@ -1888,6 +2043,7 @@
           parsed.lastClearDate = parsed.lastClearDate || "";
           parsed.streakDays = Number(parsed.streakDays) || 0;
           parsed.lastPlayedStageId = parsed.lastPlayedStageId || "";
+          parsed.history = Array.isArray(parsed.history) ? parsed.history : [];
           parsed.stages = parsed.stages || {};
           return parsed;
         } catch (e) {
@@ -1895,7 +2051,7 @@
         }
       }
 
-      function recordLocalClear(storeObj, playedStageId) {
+      function recordLocalClear(storeObj, playedStageId, historyItem) {
         const today = getTodayKey();
         if (storeObj.dailyDate !== today) {
           storeObj.dailyDate = today;
@@ -1913,6 +2069,88 @@
         if (playedStageId && playedStageId !== WEAKBOX_STAGE_ID) {
           storeObj.lastPlayedStageId = playedStageId;
         }
+        if (historyItem) {
+          if (!Array.isArray(storeObj.history)) storeObj.history = [];
+          storeObj.history.unshift(historyItem);
+          if (storeObj.history.length > 50) storeObj.history = storeObj.history.slice(0, 50);
+        }
+      }
+
+      function escapeHtmlStr(str) {
+        return String(str ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function getMergedCalcHistory(storeObj) {
+        const localLogs = Array.isArray(storeObj.history) ? storeObj.history : [];
+        const bridgeLogs =
+          window.PhoenixQuestBridge && typeof window.PhoenixQuestBridge.getAppStudyLogs === "function"
+            ? window.PhoenixQuestBridge.getAppStudyLogs("calc")
+            : [];
+        const merged = [];
+        const seen = new Set();
+        for (const item of localLogs.concat(bridgeLogs)) {
+          if (!item) continue;
+          const sig = `${item.date}|${item.timestamp}|${item.stage}|${item.correct}|${item.total}`;
+          if (seen.has(sig)) continue;
+          seen.add(sig);
+          merged.push(item);
+        }
+        return merged;
+      }
+
+      function openProofDetailModal() {
+        store = loadStore();
+        const today = getTodayKey();
+        const allLogs = getMergedCalcHistory(store);
+        const todayLogs = allLogs.filter((l) => l.date === today);
+        const pastLogs = allLogs.filter((l) => l.date !== today).slice(0, 10);
+
+        document.getElementById("proof-modal-sub").textContent =
+          `${getTodayDisplay()}｜計算道場（今日 ${Math.max(store.dailyClears || 0, todayLogs.length)}セット）`;
+
+        const renderLogCard = (log, isPast) => {
+          const acc = Number(log.accuracy) || 0;
+          const pctCls = acc >= 80 ? "high" : acc >= 50 ? "mid" : "low";
+          const hasAvg = typeof log.avgSec === "number" && Number.isFinite(log.avgSec);
+          return `
+            <div class="proof-log-item ${isPast ? "past" : ""}">
+              <div style="min-width:0; flex:1;">
+                <div class="proof-log-meta">
+                  <span class="proof-log-time">🕒 ${escapeHtmlStr(log.timestamp || log.date)}</span>
+                  ${hasAvg ? `<span class="proof-log-avg">⏱ 平均 ${log.avgSec.toFixed(1)}秒/問</span>` : ""}
+                </div>
+                <div class="proof-log-stage">${escapeHtmlStr(log.stage)}</div>
+              </div>
+              <div class="proof-log-right">
+                <div class="proof-log-score">${Number(log.correct) || 0} / ${Number(log.total) || 0}</div>
+                <span class="proof-log-pct ${pctCls}">${acc}%</span>
+              </div>
+            </div>
+          `;
+        };
+
+        let html = `<div class="proof-modal-section-title"><span>🔥 今日のきろく</span><span>${todayLogs.length}件</span></div>`;
+        if (todayLogs.length === 0) {
+          html += `<div class="proof-empty-box">今日はまだ記録がありません。<br>まずは1セット挑戦しよう！</div>`;
+        } else {
+          html += `<div class="proof-log-list">${todayLogs.map((l) => renderLogCard(l, false)).join("")}</div>`;
+        }
+
+        if (pastLogs.length > 0) {
+          html += `<div class="proof-modal-section-title past"><span>📅 きのう以前のきろく</span><span>直近${pastLogs.length}件</span></div>`;
+          html += `<div class="proof-log-list">${pastLogs.map((l) => renderLogCard(l, true)).join("")}</div>`;
+        }
+
+        document.getElementById("proof-modal-body").innerHTML = html;
+        document.getElementById("proof-detail-modal").classList.add("open");
+      }
+
+      function closeProofDetailModal() {
+        document.getElementById("proof-detail-modal").classList.remove("open");
       }
 
       function saveStore(data) {
@@ -2161,6 +2399,7 @@
                 ${lastTime ? `<span class="proof-chip">🕒 最終 ${lastTime}</span>` : ""}
                 ${streak > 0 ? `<span class="proof-chip">🔥 ${streak}日連続</span>` : ""}
               </div>
+              <div class="proof-tap-cue">📋 タップして詳細を見る ›</div>
             </div>
             <div class="hanko-stamp" aria-label="よくできましたスタンプ">
               <span class="hanko-icon">💮</span>
@@ -2177,6 +2416,7 @@
                 <span>📅 ${todayStr}</span>
                 ${streak > 0 ? `<span>🔥 現在 ${streak}日連続中</span>` : `<span>1セット完走でハンコが押されるよ！</span>`}
               </div>
+              <div class="proof-tap-cue">📋 タップして詳細・履歴を見る ›</div>
             </div>
             <div class="hanko-stamp pending-stamp" aria-label="未達成">
               <span class="hanko-icon">⏳</span>
@@ -2764,8 +3004,29 @@
         const passedScore = rate >= 0.8;
         const passedTime = timeSec <= stage.targetTime;
 
+        const logModeLabel =
+          mode === "ta"
+            ? "タイムアタック"
+            : mode === "weakbox"
+            ? "弱点ボックス"
+            : mode === "revenge"
+            ? "ミス問リベンジ"
+            : "じっくり練習";
+        const logStageLabel = isWeakBox
+          ? `全ステージ弱点まとめ復習（${logModeLabel}）`
+          : `${stage.num}. ${stage.title}（${logModeLabel}）`;
+
         store = loadStore();
-        recordLocalClear(store, isWeakBox ? "" : stage.id);
+        recordLocalClear(store, isWeakBox ? "" : stage.id, {
+          id: "h_" + Date.now(),
+          date: getTodayKey(),
+          timestamp: getNowShortDateTime(),
+          stage: logStageLabel,
+          correct: score,
+          total: total,
+          accuracy: accuracyPct,
+          avgSec: avgSec
+        });
 
         if (mode !== "weakbox" && mode !== "revenge" && stage.id !== WEAKBOX_STAGE_ID) {
           const rec = getStageRecord(store, stage.id);
@@ -2800,17 +3061,6 @@
         const remainingWeakCount = collectAllSavedMistakes(store).items.length;
 
         // 親アプリ共通DBへ「今日の1分クエスト達成」＆行動ポイント +10pt（1日1回）＋学習履歴ログ（毎回）を自動記録
-        const logModeLabel =
-          mode === "ta"
-            ? "タイムアタック"
-            : mode === "weakbox"
-            ? "弱点ボックス"
-            : mode === "revenge"
-            ? "ミス問リベンジ"
-            : "じっくり練習";
-        const logStageLabel = isWeakBox
-          ? `全ステージ弱点まとめ復習（${logModeLabel}）`
-          : `${stage.num}. ${stage.title}（${logModeLabel}）`;
         const questResult = window.PhoenixQuestBridge
           ? window.PhoenixQuestBridge.recordDailyQuestClear("計算道場", {
               app: "calc",
@@ -3008,9 +3258,21 @@
         showScreen("result");
       }
 
-      // 親アプリへ戻るボタン
+      // 親アプリへ戻るボタン & やったよ詳細モーダルイベント
       document.getElementById("home-parent-btn").addEventListener("click", returnToParentApp);
       document.getElementById("res-parent-btn").addEventListener("click", returnToParentApp);
+      document.getElementById("proof-card").addEventListener("click", openProofDetailModal);
+      document.getElementById("proof-card").addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          openProofDetailModal();
+        }
+      });
+      document.getElementById("proof-modal-close-x").addEventListener("click", closeProofDetailModal);
+      document.getElementById("proof-modal-close-btn").addEventListener("click", closeProofDetailModal);
+      document.getElementById("proof-detail-modal").addEventListener("click", (e) => {
+        if (e.target.id === "proof-detail-modal") closeProofDetailModal();
+      });
 
       // 初期描画（URLのstudentIdをセッションへ保持）
       if (window.PhoenixQuestBridge) window.PhoenixQuestBridge.getStudentId();

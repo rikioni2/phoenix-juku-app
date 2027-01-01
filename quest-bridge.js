@@ -350,6 +350,46 @@
     }
   }
 
+  function getAppStudyLogs(appKey) {
+    const studentId = getStudentId();
+    if (!studentId || !appKey) return [];
+    try {
+      const raw = global.localStorage.getItem(SHARED_DB_KEY);
+      if (!raw) return [];
+      const db = JSON.parse(raw);
+      const student = db && db.students ? db.students[studentId] : null;
+      if (!student || !Array.isArray(student.studyLogs)) return [];
+      return student.studyLogs
+        .filter(function (l) {
+          return l && l.app === appKey;
+        })
+        .map(function (l) {
+          let shortTs = "";
+          if (l.timestamp) {
+            const m = String(l.timestamp).match(/\d{4}-(\d{2})-(\d{2})\s+(\d{2}:\d{2})/);
+            shortTs = m ? m[1] + "/" + m[2] + " " + m[3] : String(l.timestamp);
+          } else if (l.date) {
+            shortTs = String(l.date).slice(5).replace("-", "/");
+          }
+          const item = {
+            id: l.id || "",
+            date: l.date || "",
+            timestamp: shortTs,
+            stage: l.stage || l.appName || "",
+            correct: Number(l.correct) || 0,
+            total: Number(l.total) || 0,
+            accuracy: Number(l.accuracy) || 0
+          };
+          if (typeof l.avgSec === "number" && Number.isFinite(l.avgSec)) {
+            item.avgSec = l.avgSec;
+          }
+          return item;
+        });
+    } catch (e) {
+      return [];
+    }
+  }
+
   function formatQuestMessage(result) {
     if (!result) return "";
     if (result.status === "awarded") {
@@ -415,6 +455,7 @@
     navigateToReturnUrl: navigateToReturnUrl,
     recordDailyQuestClear: recordDailyQuestClear,
     getStudentQuestSummary: getStudentQuestSummary,
+    getAppStudyLogs: getAppStudyLogs,
     formatQuestMessage: formatQuestMessage
   };
 })(window);

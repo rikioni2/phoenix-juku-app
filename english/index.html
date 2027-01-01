@@ -190,7 +190,12 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 12px;
+      cursor: pointer;
+      transition: transform 0.1s ease;
+    }
+    .proof-card:active {
+      transform: scale(0.985);
     }
     .proof-card.achieved {
       background: linear-gradient(135deg, #FFFFFF 0%, #F0FDF4 100%);
@@ -245,11 +250,23 @@
       border-radius: 999px;
       padding: 2px 8px;
     }
+    .proof-tap-cue {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      margin-top: 7px;
+      font-size: 11.5px;
+      font-weight: 900;
+      color: var(--primary-dark);
+    }
+    .proof-card.pending .proof-tap-cue {
+      color: #475569;
+    }
     .hanko-stamp {
-      width: 68px;
-      height: 68px;
+      width: 78px;
+      height: 78px;
       border-radius: 50%;
-      border: 3px double #DC2626;
+      border: 3.5px double #DC2626;
       color: #DC2626;
       background: rgba(254, 242, 242, 0.94);
       display: flex;
@@ -257,17 +274,28 @@
       align-items: center;
       justify-content: center;
       text-align: center;
-      font-size: 11px;
+      font-size: 12.5px;
       font-weight: 900;
       line-height: 1.15;
       transform: rotate(-10deg);
       flex-shrink: 0;
       box-shadow: inset 0 0 0 2px rgba(220, 38, 38, 0.16);
+      letter-spacing: -0.02em;
     }
     .hanko-stamp .hanko-icon {
-      font-size: 15px;
+      font-size: 19px;
       line-height: 1;
-      margin-bottom: 1px;
+      margin-bottom: 2px;
+    }
+    .hanko-stamp.cert-hanko {
+      width: 92px;
+      height: 92px;
+      border-width: 4px;
+      font-size: 14px;
+    }
+    .hanko-stamp.cert-hanko .hanko-icon {
+      font-size: 24px;
+      margin-bottom: 2px;
     }
     .hanko-stamp.pending-stamp {
       border-color: #CBD5E1;
@@ -275,6 +303,152 @@
       background: #F1F5F9;
       transform: none;
       box-shadow: none;
+    }
+
+    /* 今日のやったよ詳細モーダル */
+    .proof-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.52);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 80;
+      padding: 12px;
+    }
+    .proof-modal-backdrop.open {
+      display: flex;
+    }
+    .proof-modal-sheet {
+      width: 100%;
+      max-width: 456px;
+      max-height: 82dvh;
+      overflow-y: auto;
+      background: #FFFFFF;
+      border-radius: 22px;
+      padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
+      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.24);
+    }
+    .proof-modal-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .proof-modal-sub {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--primary-dark);
+      background: var(--primary-soft);
+      padding: 2px 9px;
+      border-radius: 999px;
+      margin-bottom: 4px;
+    }
+    .proof-modal-title {
+      font-size: 17px;
+      font-weight: 900;
+      color: var(--text);
+    }
+    .proof-modal-close-x {
+      border: 1px solid var(--border);
+      background: #F8FAFC;
+      color: var(--text-sub);
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .proof-modal-section-title {
+      font-size: 12px;
+      font-weight: 900;
+      color: var(--primary-dark);
+      margin: 12px 0 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .proof-modal-section-title.past {
+      color: #475569;
+      margin-top: 16px;
+    }
+    .proof-empty-box {
+      background: #F8FAFC;
+      border: 1.5px dashed #CBD5E1;
+      border-radius: 14px;
+      padding: 18px 14px;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 800;
+      color: #475569;
+      line-height: 1.55;
+    }
+    .proof-log-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .proof-log-item {
+      background: #F7FEF9;
+      border: 1.5px solid #86EFAC;
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .proof-log-item.past {
+      background: #F8FAFC;
+      border-color: #E2E8F0;
+    }
+    .proof-log-time {
+      font-size: 11px;
+      font-weight: 700;
+      color: #64748B;
+      margin-bottom: 2px;
+    }
+    .proof-log-stage {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.35;
+    }
+    .proof-log-right {
+      flex-shrink: 0;
+      text-align: right;
+    }
+    .proof-log-score {
+      font-size: 13px;
+      font-weight: 900;
+      color: var(--text);
+    }
+    .proof-log-pct {
+      display: inline-block;
+      margin-top: 2px;
+      font-size: 11px;
+      font-weight: 900;
+      padding: 1px 8px;
+      border-radius: 999px;
+    }
+    .proof-log-pct.high { background: #DCFCE7; color: #166534; }
+    .proof-log-pct.mid { background: #FEF3C7; color: #92400E; }
+    .proof-log-pct.low { background: #FEE2E2; color: #991B1B; }
+    .proof-modal-close-btn {
+      width: 100%;
+      margin-top: 14px;
+      border: none;
+      border-radius: 12px;
+      padding: 12px;
+      background: #1F2937;
+      color: #FFFFFF;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
     }
     .recommended-cta {
       width: 100%;
@@ -1157,9 +1331,10 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 12px;
       text-align: left;
       margin-top: 4px;
+      padding: 4px 2px;
     }
     .cert-total-pill {
       display: inline-block;
@@ -1439,8 +1614,8 @@
         </div>
       </header>
 
-      <!-- 今日のやったよ証明カード（保護者に見せる用） -->
-      <section id="proof-card" class="proof-card pending" aria-label="今日のやったよ証明"></section>
+      <!-- 今日のやったよ証明カード（保護者に見せる用・タップで詳細モーダル） -->
+      <section id="proof-card" class="proof-card pending" role="button" tabindex="0" aria-label="今日のやったよ証明の詳細を見る"></section>
 
       <!-- 🌟 次はこれをやろう！おすすめスタートボタン -->
       <button id="recommended-start-btn" class="recommended-cta" type="button"></button>
@@ -1522,7 +1697,7 @@
               <div id="res-pct" class="stamp-pct">正答率 100%</div>
               <span id="res-today-total" class="cert-total-pill">今日 1セット目完了</span>
             </div>
-            <div id="res-hanko" class="hanko-stamp">
+            <div id="res-hanko" class="hanko-stamp cert-hanko">
               <span class="hanko-icon">💮</span>
               <span>よくでき<br>ました！</span>
             </div>
@@ -1575,6 +1750,21 @@
         <button id="btn-parent-app" class="parent-return-btn" type="button">🏠 フェニックス（親アプリ）に戻る</button>
       </div>
     </section>
+  </div>
+
+  <!-- 今日のやったよ詳細モーダル -->
+  <div id="proof-detail-modal" class="proof-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="proof-modal-title">
+    <div class="proof-modal-sheet">
+      <div class="proof-modal-top">
+        <div>
+          <span id="proof-modal-sub" class="proof-modal-sub">今日の学習きろく</span>
+          <div id="proof-modal-title" class="proof-modal-title">🏅 今日のやったよ詳細</div>
+        </div>
+        <button id="proof-modal-close-x" class="proof-modal-close-x" type="button" aria-label="閉じる">✕</button>
+      </div>
+      <div id="proof-modal-body"></div>
+      <button id="proof-modal-close-btn" class="proof-modal-close-btn" type="button">閉じる</button>
+    </div>
   </div>
 
   <!-- Firebase SDK・共通同期モジュール・クエスト連携ブリッジ ＆ 外部単語データ（同階層の words.js を読み込み：const WORD_DATA = [...]） -->
@@ -1742,6 +1932,7 @@
         streakDays: 0,
         lastClearDate: "",
         lastPlayedUnitKey: "",
+        history: [],
         bestScores: {},
         weakBox: {},
         settings: { autoAudio: true, timerEnabled: true }
@@ -1758,6 +1949,7 @@
           streakDays: Number(parsed.streakDays) || 0,
           lastClearDate: parsed.lastClearDate || "",
           lastPlayedUnitKey: parsed.lastPlayedUnitKey || "",
+          history: Array.isArray(parsed.history) ? parsed.history : [],
           bestScores: parsed.bestScores || {},
           weakBox: parsed.weakBox || {},
           settings: {
@@ -1768,6 +1960,71 @@
       } catch (e) {
         return fallback;
       }
+    }
+
+    function getMergedEnglishHistory() {
+      const localLogs = Array.isArray(appState.history) ? appState.history : [];
+      const bridgeLogs =
+        window.PhoenixQuestBridge && typeof window.PhoenixQuestBridge.getAppStudyLogs === "function"
+          ? window.PhoenixQuestBridge.getAppStudyLogs("english")
+          : [];
+      const merged = [];
+      const seen = new Set();
+      for (const item of localLogs.concat(bridgeLogs)) {
+        if (!item) continue;
+        const sig = `${item.date}|${item.timestamp}|${item.stage}|${item.correct}|${item.total}`;
+        if (seen.has(sig)) continue;
+        seen.add(sig);
+        merged.push(item);
+      }
+      return merged;
+    }
+
+    function openProofDetailModal() {
+      syncDailyDate();
+      const todayIso = getTodayIso();
+      const allLogs = getMergedEnglishHistory();
+      const todayLogs = allLogs.filter(l => l.date === todayIso);
+      const pastLogs = allLogs.filter(l => l.date !== todayIso).slice(0, 10);
+
+      document.getElementById("proof-modal-sub").textContent =
+        `${getTodayStr()}｜英単語道場（今日 ${Math.max(appState.daily.clears || 0, todayLogs.length)}セット）`;
+
+      const renderItem = (log, isPast) => {
+        const acc = Number(log.accuracy) || 0;
+        const pctCls = acc >= 80 ? "high" : acc >= 50 ? "mid" : "low";
+        return `
+          <div class="proof-log-item ${isPast ? "past" : ""}">
+            <div style="min-width:0; flex:1;">
+              <div class="proof-log-time">🕒 ${escapeHtml(log.timestamp || log.date)}</div>
+              <div class="proof-log-stage">${escapeHtml(log.stage)}</div>
+            </div>
+            <div class="proof-log-right">
+              <div class="proof-log-score">${Number(log.correct) || 0} / ${Number(log.total) || 0}</div>
+              <span class="proof-log-pct ${pctCls}">${acc}%</span>
+            </div>
+          </div>
+        `;
+      };
+
+      let html = `<div class="proof-modal-section-title"><span>🔥 今日のきろく</span><span>${todayLogs.length}件</span></div>`;
+      if (todayLogs.length === 0) {
+        html += `<div class="proof-empty-box">今日はまだ記録がありません。<br>まずは1セット挑戦しよう！</div>`;
+      } else {
+        html += `<div class="proof-log-list">${todayLogs.map(l => renderItem(l, false)).join("")}</div>`;
+      }
+
+      if (pastLogs.length > 0) {
+        html += `<div class="proof-modal-section-title past"><span>📅 きのう以前のきろく</span><span>直近${pastLogs.length}件</span></div>`;
+        html += `<div class="proof-log-list">${pastLogs.map(l => renderItem(l, true)).join("")}</div>`;
+      }
+
+      document.getElementById("proof-modal-body").innerHTML = html;
+      document.getElementById("proof-detail-modal").classList.add("open");
+    }
+
+    function closeProofDetailModal() {
+      document.getElementById("proof-detail-modal").classList.remove("open");
     }
 
     function saveState() {
@@ -2026,6 +2283,7 @@
               ${lastTime ? `<span class="proof-chip">🕒 最終 ${escapeHtml(lastTime)}</span>` : ""}
               ${streak > 0 ? `<span class="proof-chip">🔥 ${streak}日連続</span>` : ""}
             </div>
+            <div class="proof-tap-cue">📋 タップして詳細を見る ›</div>
           </div>
           <div class="hanko-stamp" aria-label="よくできましたスタンプ">
             <span class="hanko-icon">💮</span>
@@ -2042,6 +2300,7 @@
               <span>📅 ${todayStr}</span>
               ${streak > 0 ? `<span>🔥 現在 ${streak}日連続中</span>` : `<span>1セット完走でハンコが押されるよ！</span>`}
             </div>
+            <div class="proof-tap-cue">📋 タップして詳細・履歴を見る ›</div>
           </div>
           <div class="hanko-stamp pending-stamp" aria-label="未達成">
             <span class="hanko-icon">⏳</span>
@@ -2979,12 +3238,23 @@
           appState.bestScores[key] = { score: session.score, total, rate };
         }
       }
-      saveState();
-
-      // 親アプリ共通DBへ「今日の1分クエスト達成」＆行動ポイント +10pt（1日1回）＋学習履歴ログ（毎回）を自動記録
       const engLogModeLabel = session.isRevenge
         ? "リベンジ"
         : getModeDisplayName(session.mode);
+      if (!Array.isArray(appState.history)) appState.history = [];
+      appState.history.unshift({
+        id: "eh_" + Date.now(),
+        date: todayIso,
+        timestamp: appState.daily.lastClearTime,
+        stage: `${session.title}（${engLogModeLabel}）`,
+        correct: session.score,
+        total: total,
+        accuracy: pct
+      });
+      if (appState.history.length > 50) appState.history = appState.history.slice(0, 50);
+      saveState();
+
+      // 親アプリ共通DBへ「今日の1分クエスト達成」＆行動ポイント +10pt（1日1回）＋学習履歴ログ（毎回）を自動記録
       const questResult = window.PhoenixQuestBridge
         ? window.PhoenixQuestBridge.recordDailyQuestClear("英単語", {
             app: "english",
@@ -3097,6 +3367,19 @@
 
       document.addEventListener("touchstart", unlockSpeechEngine, { once: true, passive: true });
       document.addEventListener("click", unlockSpeechEngine, { once: true });
+
+      document.getElementById("proof-card").addEventListener("click", openProofDetailModal);
+      document.getElementById("proof-card").addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          openProofDetailModal();
+        }
+      });
+      document.getElementById("proof-modal-close-x").addEventListener("click", closeProofDetailModal);
+      document.getElementById("proof-modal-close-btn").addEventListener("click", closeProofDetailModal);
+      document.getElementById("proof-detail-modal").addEventListener("click", (e) => {
+        if (e.target.id === "proof-detail-modal") closeProofDetailModal();
+      });
 
       document.getElementById("toggle-audio").addEventListener("click", () => {
         appState.settings.autoAudio = !appState.settings.autoAudio;
