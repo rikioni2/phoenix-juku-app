@@ -179,6 +179,162 @@
       color: var(--primary-dark);
     }
 
+    /* ===== 今日のやったよ証明カード & おすすめスタートCTA ===== */
+    .proof-card {
+      background: var(--surface);
+      border: 2px solid #86EFAC;
+      border-radius: var(--radius);
+      padding: 13px 14px;
+      box-shadow: var(--shadow);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .proof-card.achieved {
+      background: linear-gradient(135deg, #FFFFFF 0%, #F0FDF4 100%);
+      border-color: var(--primary);
+    }
+    .proof-card.pending {
+      background: #F8FAFC;
+      border: 2px dashed #CBD5E1;
+    }
+    .proof-left {
+      flex: 1;
+      min-width: 0;
+    }
+    .proof-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 900;
+      color: var(--primary-dark);
+      background: var(--primary-soft);
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-bottom: 5px;
+    }
+    .proof-card.pending .proof-eyebrow {
+      color: #475569;
+      background: #E2E8F0;
+    }
+    .proof-main-text {
+      font-size: 16px;
+      font-weight: 900;
+      color: var(--text);
+      line-height: 1.3;
+    }
+    .proof-card.pending .proof-main-text {
+      font-size: 13.5px;
+      color: #475569;
+    }
+    .proof-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px 7px;
+      margin-top: 6px;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--primary-dark);
+    }
+    .proof-chip {
+      background: #FFFFFF;
+      border: 1px solid #86EFAC;
+      border-radius: 999px;
+      padding: 2px 8px;
+    }
+    .hanko-stamp {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      border: 3px double #DC2626;
+      color: #DC2626;
+      background: rgba(254, 242, 242, 0.94);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 900;
+      line-height: 1.15;
+      transform: rotate(-10deg);
+      flex-shrink: 0;
+      box-shadow: inset 0 0 0 2px rgba(220, 38, 38, 0.16);
+    }
+    .hanko-stamp .hanko-icon {
+      font-size: 15px;
+      line-height: 1;
+      margin-bottom: 1px;
+    }
+    .hanko-stamp.pending-stamp {
+      border-color: #CBD5E1;
+      color: #94A3B8;
+      background: #F1F5F9;
+      transform: none;
+      box-shadow: none;
+    }
+    .recommended-cta {
+      width: 100%;
+      border: none;
+      border-radius: var(--radius);
+      padding: 14px 15px;
+      margin-bottom: 12px;
+      background: linear-gradient(135deg, #22C55E 0%, #16A34A 100%);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(22, 163, 74, 0.3);
+      transition: transform 0.1s ease;
+    }
+    .recommended-cta.weak-mode {
+      background: linear-gradient(135deg, #EF4444 0%, #DC2626 100%);
+      box-shadow: 0 6px 16px rgba(220, 38, 38, 0.28);
+    }
+    .recommended-cta:active {
+      transform: scale(0.985);
+    }
+    .rec-cta-kicker {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 900;
+      background: rgba(255, 255, 255, 0.22);
+      padding: 2px 9px;
+      border-radius: 999px;
+      margin-bottom: 4px;
+    }
+    .rec-cta-title {
+      font-size: 15.5px;
+      font-weight: 900;
+      line-height: 1.3;
+    }
+    .rec-cta-sub {
+      font-size: 11.5px;
+      font-weight: 700;
+      opacity: 0.94;
+      margin-top: 2px;
+    }
+    .rec-cta-go {
+      flex-shrink: 0;
+      background: #FFFFFF;
+      color: var(--primary-dark);
+      font-size: 13px;
+      font-weight: 900;
+      padding: 8px 12px;
+      border-radius: 999px;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+    }
+    .recommended-cta.weak-mode .rec-cta-go {
+      color: #DC2626;
+    }
+
     /* ===== Daily Bar ===== */
     .daily-bar {
       background: var(--surface);
@@ -643,11 +799,11 @@
 
     .question-card {
       background: var(--surface);
-      border-radius: 20px;
-      padding: 20px 18px;
+      border-radius: 18px;
+      padding: 14px 16px;
       box-shadow: var(--shadow);
       text-align: center;
-      margin-bottom: 14px;
+      margin-bottom: 10px;
       position: relative;
       border: 2px solid transparent;
       transition: border-color 0.2s ease, background 0.2s ease;
@@ -772,18 +928,18 @@
     .choices-grid {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 8px;
     }
 
     .choice-btn {
       width: 100%;
-      min-height: 54px;
+      min-height: 48px;
       border: 2px solid var(--border);
       background: var(--surface);
       color: var(--text);
       border-radius: 14px;
-      padding: 12px 16px;
-      font-size: 17px;
+      padding: 10px 14px;
+      font-size: 16.5px;
       font-weight: 800;
       cursor: pointer;
       text-align: center;
@@ -911,12 +1067,13 @@
       color: #B45309;
     }
 
-    /* Feedback Banner */
+    /* Feedback Banner（4択直下に配置＆枠全体タップで次へ） */
     .feedback-overlay {
-      margin-top: 14px;
+      margin-top: 10px;
       border-radius: 16px;
-      padding: 14px 16px;
+      padding: 11px 14px;
       display: none;
+      cursor: pointer;
       animation: fadeUp 0.18s ease;
     }
     .feedback-overlay.show {
@@ -936,45 +1093,90 @@
     }
 
     .fb-title {
-      font-size: 18px;
+      font-size: 16px;
       font-weight: 900;
-      margin-bottom: 4px;
+      margin-bottom: 6px;
     }
     .fb-answer {
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 800;
       color: var(--text);
-      margin-bottom: 6px;
+      margin-top: 6px;
+      margin-bottom: 4px;
     }
     .fb-example {
       background: rgba(255, 255, 255, 0.92);
       border-radius: 10px;
-      padding: 8px 10px;
-      font-size: 13px;
+      padding: 7px 10px;
+      font-size: 12.5px;
       color: var(--text);
-      margin-bottom: 10px;
+      margin-top: 4px;
     }
     .fb-example-en {
       font-weight: 800;
     }
     .fb-example-ja {
       color: var(--text-sub);
-      font-size: 12px;
+      font-size: 11.5px;
+    }
+    .fb-tap-hint {
+      text-align: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-sub);
+      margin-top: 6px;
     }
 
     .fb-next-btn {
       width: 100%;
       border: none;
-      background: var(--text);
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
       color: #FFFFFF;
       border-radius: 12px;
-      padding: 12px;
+      padding: 11px;
       font-size: 15px;
-      font-weight: 800;
+      font-weight: 900;
       cursor: pointer;
+      box-shadow: 0 3px 10px rgba(22, 163, 74, 0.25);
     }
 
     /* ===== Result Screen ===== */
+    .cert-ribbon {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: linear-gradient(135deg, #22C55E, #16A34A);
+      color: #FFFFFF;
+      font-size: 11px;
+      font-weight: 900;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+    .cert-body-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+      margin-top: 4px;
+    }
+    .cert-total-pill {
+      display: inline-block;
+      margin-top: 6px;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--primary-dark);
+      background: var(--primary-soft);
+      border: 1px solid #86EFAC;
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+    .stamp-pct {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-sub);
+    }
     .result-content {
       padding-bottom: 76px;
     }
@@ -1237,21 +1439,11 @@
         </div>
       </header>
 
-      <div class="daily-bar">
-        <div class="daily-top-row">
-          <div class="daily-stat">
-            <span class="daily-label">今日のクリア</span>
-            <div class="daily-count"><span id="today-clears">0</span><small>回</small></div>
-          </div>
-          <button id="btn-daily-cta" class="daily-cta-btn next-mode" type="button">
-            ▶ つぎの単元をはじめる
-          </button>
-        </div>
-        <div id="daily-sub-row" class="daily-sub-row" style="display:none;">
-          <span id="daily-sub-text" class="daily-sub-text"></span>
-          <button id="btn-daily-sub" class="daily-sub-link" type="button"></button>
-        </div>
-      </div>
+      <!-- 今日のやったよ証明カード（保護者に見せる用） -->
+      <section id="proof-card" class="proof-card pending" aria-label="今日のやったよ証明"></section>
+
+      <!-- 🌟 次はこれをやろう！おすすめスタートボタン -->
+      <button id="recommended-start-btn" class="recommended-cta" type="button"></button>
 
       <nav id="category-tabs" class="tabs" aria-label="カテゴリー選択"></nav>
 
@@ -1305,25 +1497,36 @@
 
       <div id="answer-area"></div>
 
-      <div id="feedback-overlay" class="feedback-overlay">
+      <div id="feedback-overlay" class="feedback-overlay" role="button" tabindex="0">
         <div id="fb-title" class="fb-title"></div>
+        <button id="btn-fb-next" class="fb-next-btn" type="button">次へ進む ▶</button>
         <div id="fb-answer" class="fb-answer"></div>
         <div id="fb-example" class="fb-example" style="display:none;">
           <div id="fb-example-en" class="fb-example-en"></div>
           <div id="fb-example-ja" class="fb-example-ja"></div>
         </div>
-        <button id="btn-fb-next" class="fb-next-btn" type="button">次へ →</button>
+        <div class="fb-tap-hint">※ この枠のどこをタップしても次へ進めます</div>
       </div>
     </section>
 
     <!-- ==================== ③ リザルト画面 ==================== -->
     <section id="screen-result" class="screen">
       <div class="result-content">
-        <div class="stamp-card">
-          <div class="stamp-badge">本日のクリアスタンプ</div>
-          <div id="res-date" class="stamp-date">2026/01/01</div>
-          <div id="res-unit" class="stamp-unit">01 代名詞（主格・所有格）（英→日 4択）</div>
-          <div id="res-score" class="stamp-score">10<span> / 10</span></div>
+        <div class="stamp-card" id="res-cert-card">
+          <div class="cert-ribbon">🏠 おうちの人に見せよう！やったよ証明書</div>
+          <div id="res-date" class="stamp-date">2026/01/01 00:00</div>
+          <div class="cert-body-row">
+            <div style="min-width:0; flex:1;">
+              <div id="res-unit" class="stamp-unit" style="margin:2px 0 6px;">01 代名詞（主格・所有格）（英→日 4択）</div>
+              <div id="res-score" class="stamp-score" style="font-size:34px;">10<span> / 10</span></div>
+              <div id="res-pct" class="stamp-pct">正答率 100%</div>
+              <span id="res-today-total" class="cert-total-pill">今日 1セット目完了</span>
+            </div>
+            <div id="res-hanko" class="hanko-stamp">
+              <span class="hanko-icon">💮</span>
+              <span>よくでき<br>ました！</span>
+            </div>
+          </div>
           <div class="stamp-pills">
             <div id="res-mastery" class="mastery-pill" style="display:none;"></div>
             <div id="res-graduated" class="graduated-pill" style="display:none;"></div>
@@ -1514,10 +1717,31 @@
       return `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, "0")}/${String(d.getDate()).padStart(2, "0")}`;
     }
 
+    function getTodayIso() {
+      return getTodayStr().replace(/\//g, "-");
+    }
+
+    function getNowShortDateTime() {
+      const d = new Date();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      const hh = String(d.getHours()).padStart(2, "0");
+      const mm = String(d.getMinutes()).padStart(2, "0");
+      return `${m}/${day} ${hh}:${mm}`;
+    }
+
+    function getDaysBetween(d1, d2) {
+      if (!d1 || !d2) return 999;
+      return Math.round((new Date(d2 + "T00:00:00") - new Date(d1 + "T00:00:00")) / 86400000);
+    }
+
     function loadState() {
       const today = getTodayStr();
       const fallback = {
-        daily: { date: today, clears: 0 },
+        daily: { date: today, clears: 0, lastClearTime: "" },
+        streakDays: 0,
+        lastClearDate: "",
+        lastPlayedUnitKey: "",
         bestScores: {},
         weakBox: {},
         settings: { autoAudio: true, timerEnabled: true }
@@ -1526,8 +1750,14 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return fallback;
         const parsed = JSON.parse(raw);
+        const daily = parsed.daily && parsed.daily.date === today
+          ? { date: today, clears: Number(parsed.daily.clears) || 0, lastClearTime: parsed.daily.lastClearTime || "" }
+          : { date: today, clears: 0, lastClearTime: "" };
         return {
-          daily: parsed.daily && parsed.daily.date === today ? parsed.daily : { date: today, clears: 0 },
+          daily,
+          streakDays: Number(parsed.streakDays) || 0,
+          lastClearDate: parsed.lastClearDate || "",
+          lastPlayedUnitKey: parsed.lastPlayedUnitKey || "",
           bestScores: parsed.bestScores || {},
           weakBox: parsed.weakBox || {},
           settings: {
@@ -1549,7 +1779,7 @@
     function syncDailyDate() {
       const today = getTodayStr();
       if (appState.daily.date !== today) {
-        appState.daily = { date: today, clears: 0 };
+        appState.daily = { date: today, clears: 0, lastClearTime: "" };
         saveState();
       }
     }
@@ -1683,6 +1913,144 @@
         .replace(/"/g, "&quot;");
     }
 
+    function getUnitUniqueKey(u) {
+      return `${normalizeCategoryKey(u.category)}__${u.order}__${u.unit}`;
+    }
+
+    function getAllOrderedUnits() {
+      const list = [];
+      CATEGORY_TABS.forEach(tab => {
+        const units = getUnitsForCategory(tab.key);
+        units.forEach(u => list.push(u));
+      });
+      return list;
+    }
+
+    function getUnitBestRate(u) {
+      const isSpecial = normalizeCategoryKey(u.category) === "特訓";
+      if (isSpecial) {
+        const rec = getBestRecord(u.category, u.order, u.unit, "rhythm");
+        return rec ? rec.rate : 0;
+      }
+      const r1 = getBestRecord(u.category, u.order, u.unit, "choice");
+      const r2 = getBestRecord(u.category, u.order, u.unit, "listening");
+      const r3 = getBestRecord(u.category, u.order, u.unit, "tile");
+      return Math.max(r1 ? r1.rate : 0, r2 ? r2.rate : 0, r3 ? r3.rate : 0);
+    }
+
+    function pickRecommendedAction() {
+      const weakIds = Object.keys(appState.weakBox).filter(id => wordById.has(id));
+      if (weakIds.length > 0) {
+        return {
+          isWeak: true,
+          kicker: "🌟 次はこれをやろう！（最優先）",
+          title: `苦手ボックス復習（${weakIds.length}語）`,
+          sub: "2回連続正解で卒業！ワンタップですぐ復習スタート",
+          goLabel: "復習する ▶",
+          run: () => startWeakBoxSession()
+        };
+      }
+
+      const allUnits = getAllOrderedUnits();
+      let target = null;
+
+      // 2. 前回プレイした単元の「次の未クリア単元」
+      if (appState.lastPlayedUnitKey) {
+        const lastIdx = allUnits.findIndex(u => getUnitUniqueKey(u) === appState.lastPlayedUnitKey);
+        if (lastIdx >= 0) {
+          for (let i = lastIdx + 1; i < allUnits.length; i++) {
+            if (getUnitMastery(allUnits[i].category, allUnits[i].order, allUnits[i].unit) === "none") {
+              target = allUnits[i];
+              break;
+            }
+          }
+        }
+      }
+
+      // 3. なければ全体で未クリアの先頭単元
+      if (!target) {
+        target = allUnits.find(u => getUnitMastery(u.category, u.order, u.unit) === "none") || null;
+      }
+
+      // 4. すべてクリア済みなら正答率が最も低い単元
+      let isLowest = false;
+      if (!target && allUnits.length > 0) {
+        isLowest = true;
+        let worstRate = Infinity;
+        for (const u of allUnits) {
+          const r = getUnitBestRate(u);
+          if (r < worstRate) {
+            worstRate = r;
+            target = u;
+          }
+        }
+      }
+
+      if (!target) return null;
+      const modeHint = target.category === "特訓" ? "リズム道場" : "英→日 4択";
+      return {
+        isWeak: false,
+        kicker: isLowest ? "🌟 次はこれをやろう！（正答率アップ）" : "🌟 次はこれをやろう！",
+        title: `${target.category} ${padOrder(target.order)} ${target.unit}`,
+        sub: `${modeHint}をワンタップですぐスタート！（${target.words.length}語）`,
+        goLabel: "スタート ▶",
+        run: () => {
+          currentCategory = target.category;
+          startRecommendedUnit(target);
+        }
+      };
+    }
+
+    function renderProofCard() {
+      const card = document.getElementById("proof-card");
+      if (!card) return;
+      const bridgeSummary = window.PhoenixQuestBridge && typeof window.PhoenixQuestBridge.getStudentQuestSummary === "function"
+        ? window.PhoenixQuestBridge.getStudentQuestSummary()
+        : null;
+      const clears = appState.daily.clears || 0;
+      const streak = Math.max(
+        appState.streakDays || 0,
+        bridgeSummary && bridgeSummary.streakCount ? bridgeSummary.streakCount : 0
+      );
+      const lastTime = appState.daily.lastClearTime || (bridgeSummary && bridgeSummary.lastClearTime) || "";
+      const todayStr = getTodayStr();
+
+      if (clears > 0) {
+        card.className = "proof-card achieved";
+        card.innerHTML = `
+          <div class="proof-left">
+            <div class="proof-eyebrow">🏅 今日のやったよ証明（おうちの人へ）</div>
+            <div class="proof-main-text">今日 ${clears}セット完了！${streak > 0 ? `（${streak}日連続）` : ""}</div>
+            <div class="proof-meta-row">
+              <span class="proof-chip">📅 ${todayStr}</span>
+              ${lastTime ? `<span class="proof-chip">🕒 最終 ${escapeHtml(lastTime)}</span>` : ""}
+              ${streak > 0 ? `<span class="proof-chip">🔥 ${streak}日連続</span>` : ""}
+            </div>
+          </div>
+          <div class="hanko-stamp" aria-label="よくできましたスタンプ">
+            <span class="hanko-icon">💮</span>
+            <span>よくでき<br>ました！</span>
+          </div>
+        `;
+      } else {
+        card.className = "proof-card pending";
+        card.innerHTML = `
+          <div class="proof-left">
+            <div class="proof-eyebrow">📋 今日のやったよ証明</div>
+            <div class="proof-main-text">今日の1分クエスト：まだ未達成（あと1セットで達成！）</div>
+            <div class="proof-meta-row" style="color:#64748B;">
+              <span>📅 ${todayStr}</span>
+              ${streak > 0 ? `<span>🔥 現在 ${streak}日連続中</span>` : `<span>1セット完走でハンコが押されるよ！</span>`}
+            </div>
+          </div>
+          <div class="hanko-stamp pending-stamp" aria-label="未達成">
+            <span class="hanko-icon">⏳</span>
+            <span>あと1回</span>
+          </div>
+        `;
+      }
+    }
+
     // =========================================================================
     // ① ホーム画面レンダリング
     // =========================================================================
@@ -1697,6 +2065,9 @@
       audioBtn.textContent = appState.settings.autoAudio ? "🔊 音声ON" : "🔇 音声OFF";
       timerBtn.classList.toggle("on", appState.settings.timerEnabled);
       timerBtn.textContent = appState.settings.timerEnabled ? "⏱ 5秒ON" : "⏱ 時間無制限";
+
+      // ① 今日のやったよ証明カード
+      renderProofCard();
 
       // カテゴリータブ
       const tabsEl = document.getElementById("category-tabs");
@@ -1715,15 +2086,14 @@
 
       const listEl = document.getElementById("unit-list");
       const summaryEl = document.getElementById("cat-summary");
+      const recBtn = document.getElementById("recommended-start-btn");
 
       // words.js 未配置時の安全表示
       if (wordBank.length === 0) {
-        document.getElementById("today-clears").textContent = appState.daily.clears;
-        const ctaBtn = document.getElementById("btn-daily-cta");
-        ctaBtn.disabled = true;
-        ctaBtn.className = "daily-cta-btn done-mode";
-        ctaBtn.textContent = "words.js が読み込まれていません";
-        document.getElementById("daily-sub-row").style.display = "none";
+        if (recBtn) {
+          recBtn.disabled = true;
+          recBtn.innerHTML = `<div><div class="rec-cta-title">words.js が読み込まれていません</div></div>`;
+        }
         summaryEl.style.display = "none";
         listEl.innerHTML = `
           <div class="data-error-box">
@@ -1734,48 +2104,24 @@
         return;
       }
 
-      // デイリーバー：①苦手ボックス（1語以上）→ ②現在のNEXT単元
-      document.getElementById("today-clears").textContent = appState.daily.clears;
-      const weakIds = Object.keys(appState.weakBox).filter(id => wordById.has(id));
+      // ② 🌟 次はこれをやろう！おすすめスタートボタン
+      const recAction = pickRecommendedAction();
+      if (recBtn && recAction) {
+        recBtn.disabled = false;
+        recBtn.className = "recommended-cta" + (recAction.isWeak ? " weak-mode" : "");
+        recBtn.innerHTML = `
+          <div style="min-width:0; flex:1;">
+            <span class="rec-cta-kicker">${escapeHtml(recAction.kicker)}</span>
+            <div class="rec-cta-title">${escapeHtml(recAction.title)}</div>
+            <div class="rec-cta-sub">${escapeHtml(recAction.sub)}</div>
+          </div>
+          <span class="rec-cta-go">${escapeHtml(recAction.goLabel)}</span>
+        `;
+        recBtn.onclick = recAction.run;
+      }
+
       const nextUnit = getNextUnitInCategory(currentCategory);
       const isSpecial = currentCategory === "特訓";
-
-      const ctaBtn = document.getElementById("btn-daily-cta");
-      const subRow = document.getElementById("daily-sub-row");
-      const subText = document.getElementById("daily-sub-text");
-      const subBtn = document.getElementById("btn-daily-sub");
-
-      if (weakIds.length > 0) {
-        ctaBtn.disabled = false;
-        ctaBtn.className = "daily-cta-btn weak-mode";
-        ctaBtn.textContent = `📦 苦手ボックス（残り${weakIds.length}語）`;
-        ctaBtn.onclick = () => startWeakBoxSession();
-
-        if (nextUnit) {
-          subRow.style.display = "flex";
-          subText.textContent = `つぎの単元：${padOrder(nextUnit.order)} ${nextUnit.unit}`;
-          subBtn.style.display = "inline-block";
-          subBtn.textContent = "すぐ開始 →";
-          subBtn.onclick = () => startRecommendedUnit(nextUnit);
-        } else {
-          subRow.style.display = "none";
-        }
-      } else if (nextUnit) {
-        ctaBtn.disabled = false;
-        ctaBtn.className = "daily-cta-btn next-mode";
-        ctaBtn.textContent = `▶ つぎはコレ！ ${padOrder(nextUnit.order)} ${nextUnit.unit}`;
-        ctaBtn.onclick = () => startRecommendedUnit(nextUnit);
-
-        subRow.style.display = "flex";
-        subText.textContent = "✨ 苦手ボックスは0語（達成中！）";
-        subBtn.style.display = "none";
-      } else {
-        ctaBtn.disabled = true;
-        ctaBtn.className = "daily-cta-btn done-mode";
-        ctaBtn.textContent = `🏆 「${currentCategory}」全単元クリア達成！`;
-        ctaBtn.onclick = null;
-        subRow.style.display = "none";
-      }
 
       // 単元一覧 & カテゴリー進捗サマリー
       const units = getUnitsForCategory(currentCategory);
@@ -2544,15 +2890,21 @@
           saveState();
         }
 
+        const isLast = session.index + 1 >= session.questions.length;
         fb.className = "feedback-overlay show ok";
         fbTitle.textContent = "◯ 正解！" + graduatedMsg;
         fbAnswer.textContent = isIrregularWord(word)
           ? `${word.en} - ${word.past} - ${word.pp}（${word.ja}）`
           : `${word.en} ＝ ${word.ja}`;
         fbExample.style.display = "none";
-        fbNextBtn.style.display = "none";
+        fbNextBtn.style.display = "block";
+        fbNextBtn.textContent = isLast ? "結果を見る ▶" : "次へ進む ▶";
 
         fb.onclick = () => goNextQuestion();
+        fbNextBtn.onclick = (e) => {
+          e.stopPropagation();
+          goNextQuestion();
+        };
         autoNextTimeout = setTimeout(() => goNextQuestion(), 750);
       } else {
         card.classList.add("wrong");
@@ -2561,9 +2913,10 @@
         appState.weakBox[word.id] = { streak: 0 };
         saveState();
 
+        const isLast = session.index + 1 >= session.questions.length;
         fb.className = "feedback-overlay show ng";
-        fb.onclick = null;
-        fbTitle.textContent = isTimeout ? "⏱ 時間切れ！" : "✕ おしい！じっくり確認しよう";
+        fb.onclick = () => goNextQuestion();
+        fbTitle.textContent = isTimeout ? "⏱ 時間切れ！" : "✕ おしい！確認して次へ進もう";
         fbAnswer.textContent = isIrregularWord(word)
           ? `正解：${word.en} - ${word.past} - ${word.pp}（${word.ja}）`
           : `正解：${word.en} ＝ ${word.ja}`;
@@ -2577,7 +2930,11 @@
         }
 
         fbNextBtn.style.display = "block";
-        fbNextBtn.onclick = () => goNextQuestion();
+        fbNextBtn.textContent = isLast ? "結果を見る ▶" : "次へ進む ▶";
+        fbNextBtn.onclick = (e) => {
+          e.stopPropagation();
+          goNextQuestion();
+        };
       }
     }
 
@@ -2600,11 +2957,22 @@
       syncDailyDate();
 
       appState.daily.clears += 1;
+      appState.daily.lastClearTime = getNowShortDateTime();
+      const todayIso = getTodayIso();
+      if (appState.lastClearDate !== todayIso) {
+        const diff = getDaysBetween(appState.lastClearDate, todayIso);
+        appState.streakDays = diff === 1 ? (appState.streakDays || 0) + 1 : 1;
+        appState.lastClearDate = todayIso;
+      } else if (!appState.streakDays) {
+        appState.streakDays = 1;
+      }
 
       const total = session.questions.length;
       const rate = total > 0 ? session.score / total : 0;
+      const pct = Math.round(rate * 100);
 
       if (!session.isWeakBox && !session.isRevenge) {
+        appState.lastPlayedUnitKey = `${normalizeCategoryKey(session.category)}__${session.unitOrder}__${session.unit}`;
         const key = getBestKey(session.category, session.unitOrder, session.unit, session.mode);
         const prev = getBestRecord(session.category, session.unitOrder, session.unit, session.mode);
         if (!prev || rate > prev.rate || (rate === prev.rate && session.score > prev.score)) {
@@ -2643,10 +3011,19 @@
         }
       }
 
-      document.getElementById("res-date").textContent = getTodayStr();
+      const clearTimeOnly = (appState.daily.lastClearTime || getNowShortDateTime()).split(" ")[1] || "";
+      document.getElementById("res-date").textContent = `${getTodayStr()} ${clearTimeOnly}`;
       const modeLabel = session.isRevenge ? "リベンジ" : getModeDisplayName(session.mode);
       document.getElementById("res-unit").textContent = `${session.title}（${modeLabel}）`;
       document.getElementById("res-score").innerHTML = `${session.score}<span> / ${total}</span>`;
+      document.getElementById("res-pct").textContent = `正答率 ${pct}%`;
+      document.getElementById("res-today-total").textContent = `今日 ${appState.daily.clears}セット目完了`;
+      const resHanko = document.getElementById("res-hanko");
+      if (resHanko) {
+        resHanko.innerHTML = rate >= CLEAR_RATE_THRESHOLD
+          ? `<span class="hanko-icon">💮</span><span>よくでき<br>ました！</span>`
+          : `<span class="hanko-icon">🔥</span><span>がんばっ<br>たね！</span>`;
+      }
 
       const masteryEl = document.getElementById("res-mastery");
       if (!session.isWeakBox && !session.isRevenge && rate >= CLEAR_RATE_THRESHOLD) {

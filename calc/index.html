@@ -237,10 +237,168 @@
     }
 
     .home-body {
-      padding: 14px 14px 28px;
+      padding: 12px 14px 28px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
+    }
+
+    /* 今日のやったよ証明カード（保護者に見せる用） */
+    .proof-card {
+      background: #FFF;
+      border: 2px solid #FDBA74;
+      border-radius: 18px;
+      padding: 13px 14px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      position: relative;
+      overflow: hidden;
+    }
+    .proof-card.achieved {
+      background: linear-gradient(135deg, #FFFDF9 0%, #FFF7ED 100%);
+      border-color: #F97316;
+    }
+    .proof-card.pending {
+      background: #F8FAFC;
+      border: 2px dashed #CBD5E1;
+    }
+    .proof-left {
+      flex: 1;
+      min-width: 0;
+    }
+    .proof-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 900;
+      color: var(--primary-dark);
+      background: #FFEDD5;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-bottom: 5px;
+    }
+    .proof-card.pending .proof-eyebrow {
+      color: #475569;
+      background: #E2E8F0;
+    }
+    .proof-main-text {
+      font-size: 16px;
+      font-weight: 900;
+      color: var(--text);
+      line-height: 1.3;
+    }
+    .proof-card.pending .proof-main-text {
+      font-size: 13.5px;
+      color: #475569;
+    }
+    .proof-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px 8px;
+      margin-top: 6px;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #9A3412;
+    }
+    .proof-chip {
+      background: #FFF;
+      border: 1px solid #FDBA74;
+      border-radius: 999px;
+      padding: 2px 8px;
+    }
+    .hanko-stamp {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      border: 3px double #DC2626;
+      color: #DC2626;
+      background: rgba(254, 242, 242, 0.92);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 900;
+      line-height: 1.15;
+      transform: rotate(-10deg);
+      flex-shrink: 0;
+      box-shadow: inset 0 0 0 2px rgba(220, 38, 38, 0.16);
+      letter-spacing: -0.02em;
+    }
+    .hanko-stamp .hanko-icon {
+      font-size: 15px;
+      line-height: 1;
+      margin-bottom: 1px;
+    }
+    .hanko-stamp.pending-stamp {
+      border-color: #CBD5E1;
+      color: #94A3B8;
+      background: #F1F5F9;
+      transform: none;
+      box-shadow: none;
+    }
+
+    /* 🌟 次はこれをやろう！おすすめスタートボタン */
+    .recommended-cta {
+      width: 100%;
+      border: none;
+      border-radius: 18px;
+      padding: 15px 16px;
+      background: linear-gradient(135deg, #F97316 0%, #EA580C 100%);
+      color: #FFF;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      text-align: left;
+      box-shadow: 0 6px 16px rgba(234, 88, 12, 0.32);
+      transition: transform 0.1s;
+    }
+    .recommended-cta.weak-mode {
+      background: linear-gradient(135deg, #EF4444 0%, #DC2626 100%);
+      box-shadow: 0 6px 16px rgba(220, 38, 38, 0.3);
+    }
+    .recommended-cta:active {
+      transform: scale(0.985);
+    }
+    .rec-cta-kicker {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 900;
+      background: rgba(255, 255, 255, 0.22);
+      padding: 2px 9px;
+      border-radius: 999px;
+      margin-bottom: 5px;
+    }
+    .rec-cta-title {
+      font-size: 16px;
+      font-weight: 900;
+      line-height: 1.3;
+    }
+    .rec-cta-sub {
+      font-size: 11.5px;
+      font-weight: 700;
+      opacity: 0.94;
+      margin-top: 3px;
+    }
+    .rec-cta-go {
+      flex-shrink: 0;
+      background: #FFF;
+      color: #EA580C;
+      font-size: 13px;
+      font-weight: 900;
+      padding: 8px 13px;
+      border-radius: 999px;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+    }
+    .recommended-cta.weak-mode .rec-cta-go {
+      color: #DC2626;
     }
 
     /* 優先導線カード */
@@ -866,14 +1024,15 @@
       to { transform: scale(1); opacity: 1; }
     }
 
-    /* 不正解・解説パネル */
+    /* 不正解・解説パネル（4択直下に配置＆枠全体タップで次へ） */
     .feedback-panel {
       display: none;
       background: #FFF;
       border: 2px solid #FCA5A5;
       border-radius: 16px;
-      padding: 13px 14px;
+      padding: 11px 13px;
       box-shadow: var(--shadow);
+      cursor: pointer;
     }
     .feedback-panel.show {
       display: block;
@@ -883,77 +1042,87 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 6px;
+      margin-bottom: 8px;
+      gap: 8px;
     }
     .fb-label {
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 900;
       color: var(--danger);
     }
     .fb-correct-ans {
-      font-size: 18px;
+      font-size: 17px;
       font-weight: 900;
       color: var(--text);
       background: #FEF2F2;
-      padding: 3px 10px;
+      padding: 2px 10px;
       border-radius: 8px;
     }
     .fb-tip {
-      font-size: 13px;
-      line-height: 1.5;
+      font-size: 12.5px;
+      line-height: 1.45;
       color: #374151;
       background: #FFF7ED;
       border-left: 4px solid var(--primary);
-      padding: 8px 10px;
+      padding: 7px 10px;
       border-radius: 8px;
-      margin-bottom: 10px;
+      margin-top: 8px;
+      margin-bottom: 4px;
+    }
+    .fb-tap-hint {
+      text-align: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-top: 4px;
     }
     .fb-point-box {
       display: block;
       background: #FEF3C7;
       border: 1.5px solid #F59E0B;
       color: #92400E;
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 900;
-      line-height: 1.45;
-      padding: 7px 10px;
-      border-radius: 10px;
-      margin-bottom: 7px;
+      line-height: 1.4;
+      padding: 6px 9px;
+      border-radius: 9px;
+      margin-bottom: 5px;
     }
     .fb-exp-line {
       display: block;
-      font-size: 12.5px;
+      font-size: 12px;
       color: #4B5563;
       font-weight: 700;
     }
     .fb-next-btn {
       width: 100%;
-      padding: 13px;
+      padding: 12px;
       border-radius: 12px;
       background: var(--gradient);
       color: #FFF;
-      font-size: 16px;
+      font-size: 15.5px;
       font-weight: 900;
+      box-shadow: 0 3px 10px rgba(249, 115, 22, 0.25);
     }
 
     /* 回答エリア（4択 / 独自テンキー） */
     .input-area {
-      margin-top: auto;
+      margin-top: 4px;
     }
 
     .choice-grid {
       display: flex;
       flex-direction: column;
-      gap: 9px;
+      gap: 7px;
     }
     .choice-btn {
       width: 100%;
-      min-height: 52px;
-      padding: 10px 14px;
+      min-height: 48px;
+      padding: 8px 14px;
       background: #FFF;
       border: 2px solid #E2E8F0;
       border-radius: 14px;
-      font-size: 20px;
+      font-size: 19px;
       font-weight: 800;
       color: var(--text);
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
@@ -1050,12 +1219,42 @@
 
     .stamp-card {
       background: #FFF;
-      border: 2px solid #FDBA74;
+      border: 2.5px solid #F97316;
       border-radius: 20px;
-      padding: 16px;
+      padding: 15px 15px 16px;
       box-shadow: var(--shadow);
       position: relative;
       overflow: hidden;
+    }
+    .cert-ribbon {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: linear-gradient(135deg, #F97316 0%, #EA580C 100%);
+      color: #FFF;
+      font-size: 11px;
+      font-weight: 900;
+      padding: 4px 11px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+    .stamp-header-flex {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .stamp-total-pill {
+      display: inline-block;
+      margin-top: 4px;
+      font-size: 11.5px;
+      font-weight: 900;
+      color: #C2410C;
+      background: #FFF7ED;
+      border: 1px solid #FDBA74;
+      padding: 2px 9px;
+      border-radius: 999px;
     }
     .stamp-top {
       display: flex;
@@ -1301,7 +1500,11 @@
       </header>
 
       <main class="home-body">
-        <div class="quick-actions" id="quick-actions"></div>
+        <!-- 今日のやったよ証明カード（保護者に見せる用） -->
+        <section class="proof-card pending" id="proof-card" aria-label="今日のやったよ証明"></section>
+
+        <!-- 🌟 次はこれをやろう！おすすめスタートボタン -->
+        <button type="button" class="recommended-cta" id="recommended-start-btn"></button>
 
         <nav class="cat-tabs" id="cat-tabs" aria-label="カテゴリー"></nav>
 
@@ -1360,29 +1563,40 @@
           <div class="guide-body" id="guide-body"></div>
         </div>
 
-        <!-- 不正解・解説パネル -->
-        <div class="feedback-panel" id="feedback-panel">
+        <div class="input-area" id="input-area"></div>
+
+        <!-- 不正解・解説パネル（4択直下＆枠全体タップで進行） -->
+        <div class="feedback-panel" id="feedback-panel" role="button" tabindex="0">
           <div class="fb-head">
             <span class="fb-label" id="fb-label">おしい！正解は</span>
             <span class="fb-correct-ans" id="fb-correct-ans"></span>
           </div>
-          <div class="fb-tip" id="fb-tip"></div>
           <button type="button" class="fb-next-btn" id="fb-next-btn">つぎの問題へ ▶</button>
+          <div class="fb-tip" id="fb-tip"></div>
+          <div class="fb-tap-hint">※ この枠のどこをタップしても次へ進めます</div>
         </div>
-
-        <div class="input-area" id="input-area"></div>
       </div>
     </section>
 
     <!-- ==================== ③ リザルト画面 ==================== -->
     <section id="screen-result" class="screen">
       <div class="result-body">
-        <div class="stamp-card">
+        <div class="stamp-card" id="res-cert-card">
+          <div class="cert-ribbon">🏠 おうちの人に見せよう！やったよ証明書</div>
           <div class="stamp-top">
-            <span id="res-date">2026/01/01</span>
+            <span id="res-date">2026/01/01 00:00</span>
             <span class="stamp-mode" id="res-mode">じっくり練習</span>
           </div>
-          <div class="stamp-stage" id="res-stage-name">ステージ名</div>
+          <div class="stamp-header-flex">
+            <div style="min-width:0; flex:1;">
+              <div class="stamp-stage" id="res-stage-name" style="margin-bottom:4px;">ステージ名</div>
+              <span class="stamp-total-pill" id="res-today-total">今日 1セット目完了</span>
+            </div>
+            <div class="hanko-stamp" id="res-hanko">
+              <span class="hanko-icon">💮</span>
+              <span>よくでき<br>ました！</span>
+            </div>
+          </div>
           <div class="stamp-stats">
             <div class="stat-box">
               <div class="stat-label">スコア</div>
@@ -1636,9 +1850,31 @@
         return getTodayKey().replace(/-/g, "/");
       }
 
+      function getNowShortDateTime() {
+        const d = new Date();
+        const m = String(d.getMonth() + 1).padStart(2, "0");
+        const day = String(d.getDate()).padStart(2, "0");
+        const hh = String(d.getHours()).padStart(2, "0");
+        const mm = String(d.getMinutes()).padStart(2, "0");
+        return `${m}/${day} ${hh}:${mm}`;
+      }
+
+      function getDaysBetween(d1, d2) {
+        if (!d1 || !d2) return 999;
+        return Math.round((new Date(d2 + "T00:00:00") - new Date(d1 + "T00:00:00")) / 86400000);
+      }
+
       function loadStore() {
         const today = getTodayKey();
-        const initial = { dailyDate: today, dailyClears: 0, stages: {} };
+        const initial = {
+          dailyDate: today,
+          dailyClears: 0,
+          lastClearTime: "",
+          lastClearDate: "",
+          streakDays: 0,
+          lastPlayedStageId: "",
+          stages: {}
+        };
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
           if (!raw) return initial;
@@ -1646,11 +1882,36 @@
           if (parsed.dailyDate !== today) {
             parsed.dailyDate = today;
             parsed.dailyClears = 0;
+            parsed.lastClearTime = "";
           }
+          parsed.lastClearTime = parsed.lastClearTime || "";
+          parsed.lastClearDate = parsed.lastClearDate || "";
+          parsed.streakDays = Number(parsed.streakDays) || 0;
+          parsed.lastPlayedStageId = parsed.lastPlayedStageId || "";
           parsed.stages = parsed.stages || {};
           return parsed;
         } catch (e) {
           return initial;
+        }
+      }
+
+      function recordLocalClear(storeObj, playedStageId) {
+        const today = getTodayKey();
+        if (storeObj.dailyDate !== today) {
+          storeObj.dailyDate = today;
+          storeObj.dailyClears = 0;
+        }
+        storeObj.dailyClears += 1;
+        storeObj.lastClearTime = getNowShortDateTime();
+        if (storeObj.lastClearDate !== today) {
+          const diff = getDaysBetween(storeObj.lastClearDate, today);
+          storeObj.streakDays = diff === 1 ? (storeObj.streakDays || 0) + 1 : 1;
+          storeObj.lastClearDate = today;
+        } else if (!storeObj.streakDays) {
+          storeObj.streakDays = 1;
+        }
+        if (playedStageId && playedStageId !== WEAKBOX_STAGE_ID) {
+          storeObj.lastPlayedStageId = playedStageId;
         }
       }
 
@@ -1805,6 +2066,126 @@
         return stages.find((st) => !getStageRecord(store, st.id).silver) || null;
       }
 
+      function pickRecommendedAction(storeObj, weakBoxData) {
+        // 1. 苦手ボックスに1問以上ある場合は最優先で復習提案
+        if (weakBoxData.items.length > 0) {
+          return {
+            isWeak: true,
+            kicker: "🌟 次はこれをやろう！（最優先）",
+            title: `苦手ボックス復習（${weakBoxData.items.length}問）`,
+            sub: `${weakBoxData.stageCount}ステージの記憶ミス問を撃破して卒業しよう！`,
+            goLabel: "復習する ▶",
+            run: () => startWeakBoxSession()
+          };
+        }
+
+        const allStages = MathEngine.STAGES;
+        const isCleared = (st) => getStageRecord(storeObj, st.id).silver;
+
+        // 2. 前回プレイしたステージの「次の未クリアステージ」
+        let target = null;
+        if (storeObj.lastPlayedStageId) {
+          const lastIdx = allStages.findIndex((st) => st.id === storeObj.lastPlayedStageId);
+          if (lastIdx >= 0) {
+            for (let i = lastIdx + 1; i < allStages.length; i++) {
+              if (!isCleared(allStages[i])) {
+                target = allStages[i];
+                break;
+              }
+            }
+          }
+        }
+
+        // 3. なければ全体で未クリアの先頭ステージ
+        if (!target) {
+          target = allStages.find((st) => !isCleared(st)) || null;
+        }
+
+        // 4. すべてクリア済みなら正答率が最も低いステージ
+        let isLowestFallback = false;
+        if (!target && allStages.length > 0) {
+          isLowestFallback = true;
+          let worstAcc = Infinity;
+          for (const st of allStages) {
+            const rec = getStageRecord(storeObj, st.id);
+            const acc = rec.totalAnswered > 0 ? rec.totalCorrect / rec.totalAnswered : 0;
+            if (acc < worstAcc) {
+              worstAcc = acc;
+              target = st;
+            }
+          }
+        }
+
+        if (!target) target = allStages[0];
+        const catObj = MathEngine.CATEGORIES.find((c) => c.id === target.category);
+        const rec = getStageRecord(storeObj, target.id);
+        const startMode = rec.silver && !rec.gold ? "ta" : "practice";
+        const modeLabel = startMode === "ta" ? "タイムアタック" : "じっくり練習";
+        return {
+          isWeak: false,
+          kicker: isLowestFallback ? "🌟 次はこれをやろう！（弱点強化）" : "🌟 次はこれをやろう！",
+          title: `${catObj ? catObj.label + " " : ""}${target.num}. ${target.title}`,
+          sub: isLowestFallback
+            ? `全ステージ制覇中！正答率アップに「${modeLabel}」で挑戦`
+            : `${target.desc}（${modeLabel}ですぐ開始）`,
+          goLabel: "スタート ▶",
+          run: () => {
+            currentCategory = target.category;
+            startSession(target.id, startMode);
+          }
+        };
+      }
+
+      function renderProofCard(storeObj) {
+        const card = document.getElementById("proof-card");
+        if (!card) return;
+        const bridgeSummary = window.PhoenixQuestBridge && typeof window.PhoenixQuestBridge.getStudentQuestSummary === "function"
+          ? window.PhoenixQuestBridge.getStudentQuestSummary()
+          : null;
+        const clears = storeObj.dailyClears || 0;
+        const streak = Math.max(
+          storeObj.streakDays || 0,
+          bridgeSummary && bridgeSummary.streakCount ? bridgeSummary.streakCount : 0
+        );
+        const lastTime = storeObj.lastClearTime || (bridgeSummary && bridgeSummary.lastClearTime) || "";
+        const todayStr = getTodayDisplay();
+
+        if (clears > 0) {
+          card.className = "proof-card achieved";
+          card.innerHTML = `
+            <div class="proof-left">
+              <div class="proof-eyebrow">🏅 今日のやったよ証明（おうちの人へ）</div>
+              <div class="proof-main-text">今日 ${clears}セット完了！${streak > 0 ? `（${streak}日連続）` : ""}</div>
+              <div class="proof-meta-row">
+                <span class="proof-chip">📅 ${todayStr}</span>
+                ${lastTime ? `<span class="proof-chip">🕒 最終 ${lastTime}</span>` : ""}
+                ${streak > 0 ? `<span class="proof-chip">🔥 ${streak}日連続</span>` : ""}
+              </div>
+            </div>
+            <div class="hanko-stamp" aria-label="よくできましたスタンプ">
+              <span class="hanko-icon">💮</span>
+              <span>よくでき<br>ました！</span>
+            </div>
+          `;
+        } else {
+          card.className = "proof-card pending";
+          card.innerHTML = `
+            <div class="proof-left">
+              <div class="proof-eyebrow">📋 今日のやったよ証明</div>
+              <div class="proof-main-text">今日の1分クエスト：まだ未達成（あと1セットで達成！）</div>
+              <div class="proof-meta-row" style="color:#64748B;">
+                <span>📅 ${todayStr}</span>
+                ${streak > 0 ? `<span>🔥 現在 ${streak}日連続中</span>` : `<span>1セット完走でハンコが押されるよ！</span>`}
+              </div>
+            </div>
+            <div class="hanko-stamp pending-stamp" aria-label="未達成">
+              <span class="hanko-icon">⏳</span>
+              <span>あと1回</span>
+            </div>
+          `;
+        }
+      }
+
       function renderHome() {
         store = loadStore();
         updateSoundButtons();
@@ -1827,64 +2208,25 @@
           "🔥"
         );
 
-        const quickWrap = document.getElementById("quick-actions");
-        quickWrap.innerHTML = "";
+        // ① 今日のやったよ証明カード
+        renderProofCard(store);
 
-        // 優先導線⓪：全ステージまとめ「弱点ボックス」
+        // ② 迷わず始められる「🌟 次はこれをやろう！」おすすめスタートボタン
         const weakBoxData = collectAllSavedMistakes(store);
-        if (weakBoxData.items.length > 0) {
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "quick-btn weakbox";
-          const pickNum = Math.min(QUESTIONS_PER_PLAY, weakBoxData.items.length);
-          btn.innerHTML = `
-            <div>
-              <span class="quick-badge">📦 弱点ボックス（全ステージまとめ）</span>
-              <div class="quick-title">記憶ミス問 ${weakBoxData.items.length}問をまとめて復習</div>
-              <div class="quick-sub">${weakBoxData.stageCount}ステージから${pickNum}問を出題・正解すると自動で卒業！</div>
-            </div>
-            <span class="quick-go">復習開始</span>
-          `;
-          btn.addEventListener("click", () => startWeakBoxSession());
-          quickWrap.appendChild(btn);
-        }
+        const recAction = pickRecommendedAction(store, weakBoxData);
+        const recBtn = document.getElementById("recommended-start-btn");
+        recBtn.className = "recommended-cta" + (recAction.isWeak ? " weak-mode" : "");
+        recBtn.innerHTML = `
+          <div style="min-width:0; flex:1;">
+            <span class="rec-cta-kicker">${recAction.kicker}</span>
+            <div class="rec-cta-title">${recAction.title}</div>
+            <div class="rec-cta-sub">${recAction.sub}</div>
+          </div>
+          <span class="rec-cta-go">${recAction.goLabel}</span>
+        `;
+        recBtn.onclick = recAction.run;
 
-        // 優先導線①：今日の弱点ステージ
-        const weak = findWeakestStage();
-        if (weak) {
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "quick-btn weak";
-          const revText = weak.mistakeCount > 0 ? `（復習待ち ${weak.mistakeCount}問）` : "";
-          btn.innerHTML = `
-            <div>
-              <span class="quick-badge">今日の弱点ステージ</span>
-              <div class="quick-title">${weak.stage.num}. ${weak.stage.title}</div>
-              <div class="quick-sub">通算正答率 ${weak.acc}%${revText} — ガイド付きで克服しよう！</div>
-            </div>
-            <span class="quick-go">克服へ</span>
-          `;
-          btn.addEventListener("click", () => startSession(weak.stage.id, "practice"));
-          quickWrap.appendChild(btn);
-        }
-
-        // 優先導線②：つぎはコレ！
         const nextStage = findNextStageInCategory(currentCategory);
-        if (nextStage) {
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "quick-btn next";
-          btn.innerHTML = `
-            <div>
-              <span class="quick-badge">つぎはコレ！</span>
-              <div class="quick-title">${nextStage.num}. ${nextStage.title}</div>
-              <div class="quick-sub">${nextStage.desc}</div>
-            </div>
-            <span class="quick-go">すぐ開始</span>
-          `;
-          btn.addEventListener("click", () => startSession(nextStage.id, "practice"));
-          quickWrap.appendChild(btn);
-        }
 
         const tabsWrap = document.getElementById("cat-tabs");
         tabsWrap.innerHTML = "";
@@ -2158,6 +2500,7 @@
 
         document.getElementById("maru-flash").classList.remove("show");
         document.getElementById("feedback-panel").classList.remove("show");
+        document.getElementById("input-area").style.display = "";
 
         const ansBox = document.getElementById("answer-box");
         ansBox.classList.remove("correct", "wrong");
@@ -2356,7 +2699,10 @@
               });
             }
           }
-          if (q.inputType !== "choice") ansBox.classList.add("wrong");
+          if (q.inputType !== "choice") {
+            ansBox.classList.add("wrong");
+            document.getElementById("input-area").style.display = "none";
+          }
 
           document.getElementById("practice-guide").classList.remove("show");
           document.getElementById("fb-label").textContent = res.message || "おしい！正解は";
@@ -2382,8 +2728,14 @@
         }
       }
 
-      document.getElementById("fb-next-btn").addEventListener("click", () => {
+      document.getElementById("fb-next-btn").addEventListener("click", (e) => {
+        e.stopPropagation();
         if (!session) return;
+        nextQuestion();
+      });
+
+      document.getElementById("feedback-panel").addEventListener("click", () => {
+        if (!session || !session.locked) return;
         nextQuestion();
       });
 
@@ -2413,13 +2765,9 @@
         const passedTime = timeSec <= stage.targetTime;
 
         store = loadStore();
+        recordLocalClear(store, isWeakBox ? "" : stage.id);
 
-        if (mode === "weakbox") {
-          if (passedScore) {
-            store.dailyClears += 1;
-            saveStore(store);
-          }
-        } else if (mode !== "revenge" && stage.id !== WEAKBOX_STAGE_ID) {
+        if (mode !== "weakbox" && mode !== "revenge" && stage.id !== WEAKBOX_STAGE_ID) {
           const rec = getStageRecord(store, stage.id);
           rec.totalAnswered += total;
           rec.totalCorrect += score;
@@ -2430,7 +2778,6 @@
             }
             if (passedScore) {
               rec.silver = true;
-              store.dailyClears += 1;
             }
           } else if (mode === "ta") {
             if (rec.taBestScore === null || score > rec.taBestScore) {
@@ -2438,7 +2785,6 @@
             }
             if (passedScore) {
               rec.silver = true;
-              store.dailyClears += 1;
               if (passedTime) {
                 rec.gold = true;
                 if (rec.taBestTime === null || timeSec < rec.taBestTime) {
@@ -2448,8 +2794,8 @@
             }
           }
           store.stages[stage.id] = rec;
-          saveStore(store);
         }
+        saveStore(store);
 
         const remainingWeakCount = collectAllSavedMistakes(store).items.length;
 
@@ -2501,8 +2847,16 @@
         }
         SoundFX.playFanfare(fanfareLevel);
 
-        // クリアスタンプ描画
-        document.getElementById("res-date").textContent = getTodayDisplay();
+        // クリアスタンプ（おうちの人に見せるやったよ証明書）描画
+        const clearTimeStr = store.lastClearTime || getNowShortDateTime();
+        document.getElementById("res-date").textContent = `${getTodayDisplay()}（${clearTimeStr.split(" ")[1] || ""}）`;
+        document.getElementById("res-today-total").textContent = `今日 ${store.dailyClears}セット目完了`;
+        const hankoEl = document.getElementById("res-hanko");
+        if (hankoEl) {
+          hankoEl.innerHTML = rate >= 0.8
+            ? `<span class="hanko-icon">💮</span><span>よくでき<br>ました！</span>`
+            : `<span class="hanko-icon">🔥</span><span>がんばっ<br>たね！</span>`;
+        }
         document.getElementById("res-mode").textContent =
           mode === "ta"
             ? "👑 タイムアタック"

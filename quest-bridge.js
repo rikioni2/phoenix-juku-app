@@ -316,6 +316,40 @@
     }
   }
 
+  function getStudentQuestSummary() {
+    const studentId = getStudentId();
+    const today = getTodayStr(0);
+    if (!studentId) return null;
+    try {
+      const raw = global.localStorage.getItem(SHARED_DB_KEY);
+      if (!raw) return null;
+      const db = JSON.parse(raw);
+      const student = db && db.students ? db.students[studentId] : null;
+      if (!student) return null;
+      const logs = Array.isArray(student.studyLogs) ? student.studyLogs : [];
+      const todayLogs = logs.filter(function (l) {
+        return l && l.date === today;
+      });
+      const lastLog = todayLogs.length > 0 ? todayLogs[0] : null;
+      let lastShortTime = "";
+      if (lastLog && lastLog.timestamp) {
+        // "YYYY-MM-DD HH:MM" -> "MM/DD HH:MM"
+        const m = String(lastLog.timestamp).match(/\d{4}-(\d{2})-(\d{2})\s+(\d{2}:\d{2})/);
+        if (m) lastShortTime = m[1] + "/" + m[2] + " " + m[3];
+      }
+      return {
+        studentId: studentId,
+        studentName: student.name || "",
+        streakCount: Number(student.streakCount) || 0,
+        todayDone: student.lastActiveDate === today || todayLogs.length > 0,
+        todayClearCount: todayLogs.length,
+        lastClearTime: lastShortTime
+      };
+    } catch (e) {
+      return null;
+    }
+  }
+
   function formatQuestMessage(result) {
     if (!result) return "";
     if (result.status === "awarded") {
@@ -380,6 +414,7 @@
     buildReturnUrl: buildReturnUrl,
     navigateToReturnUrl: navigateToReturnUrl,
     recordDailyQuestClear: recordDailyQuestClear,
+    getStudentQuestSummary: getStudentQuestSummary,
     formatQuestMessage: formatQuestMessage
   };
 })(window);
