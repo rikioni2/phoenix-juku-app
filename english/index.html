@@ -2198,11 +2198,19 @@
     function pickRecommendedAction() {
       const weakIds = Object.keys(appState.weakBox).filter(id => wordById.has(id));
       if (weakIds.length > 0) {
+        const weakCount = weakIds.length;
+        const suppCount = weakCount < 5 ? 5 - weakCount : 0;
+        const titleText = suppCount > 0
+          ? `苦手ボックス復習（弱点 ${weakCount}問 ＋ 確認 ${suppCount}問）`
+          : `苦手ボックス復習（${weakCount}語）`;
+        const subText = suppCount > 0
+          ? "計5問セットで復習！元の弱点に正解すると卒業！"
+          : "ワンタップですぐ復習スタート！正解で苦手卒業！";
         return {
           isWeak: true,
           kicker: "🌟 次はこれをやろう！（最優先）",
-          title: `苦手ボックス復習（${weakIds.length}語）`,
-          sub: "2回連続正解で卒業！ワンタップですぐ復習スタート",
+          title: titleText,
+          sub: subText,
           goLabel: "復習する ▶",
           run: () => startWeakBoxSession()
         };
@@ -2560,31 +2568,102 @@
       });
     }
 
+    function buildWeakBoxQuestions(weakWordList) {
+      const MIN_SET = 5;
+      const pickedWeaks = shuffle(weakWordList)
+        .slice(0, QUESTIONS_PER_PLAY)
+        .map(w => ({ ...w, _isWeakOriginal: true, _isSupplement: false }));
+
+      if (pickedWeaks.length >= MIN_SET) {
+        return {
+          questions: pickedWeaks,
+          weakOriginalCount: pickedWeaks.length,
+          supplementCount: 0
+        };
+      }
+
+      const need = MIN_SET - pickedWeaks.length;
+      const usedIds = new Set(pickedWeaks.map(w => w.id));
+      const supplements = [];
+
+      const addFromPool = (pool) => {
+        if (supplements.length >= need || !Array.isArray(pool) || pool.length === 0) return;
+        for (const cand of shuffle(pool)) {
+          if (supplements.length >= need) break;
+          if (!cand || !cand.id || usedIds.has(cand.id)) continue;
+          usedIds.add(cand.id);
+          supplements.push({ ...cand, _isWeakOriginal: false, _isSupplement: true });
+        }
+      };
+
+      // ① 弱点単語が属する単元の他の単語
+      const weakUnitKeys = Array.from(new Set(pickedWeaks.map(w => getUnitKeyForWord(w))));
+      const sameUnitPool = [];
+      weakUnitKeys.forEach(uk => {
+        const list = wordsByUnitKey.get(uk);
+        if (Array.isArray(list)) sameUnitPool.push(...list);
+      });
+      addFromPool(sameUnitPool);
+
+      // ② 前回プレイした単元 → 同じ学年カテゴリーの他単元 → 全単語
+      if (supplements.length < need && appState.lastPlayedUnitKey) {
+        const lastPool = wordsByUnitKey.get(appState.lastPlayedUnitKey);
+        if (Array.isArray(lastPool)) addFromPool(lastPool);
+      }
+      if (supplements.length < need) {
+        const weakCats = Array.from(new Set(pickedWeaks.map(w => normalizeCategoryKey(w.category)).filter(Boolean)));
+        const sameCatPool = [];
+        weakCats.forEach(cat => {
+          const list = wordsByCategory.get(cat);
+          if (Array.isArray(list)) sameCatPool.push(...list);
+        });
+        addFromPool(sameCatPool);
+      }
+      if (supplements.length < need) {
+        addFromPool(wordBank);
+      }
+
+      return {
+        questions: shuffle(pickedWeaks.concat(supplements)),
+        weakOriginalCount: pickedWeaks.length,
+        supplementCount: supplements.length
+      };
+    }
+
     function startWeakBoxSession() {
       const weakWords = Object.keys(appState.weakBox)
         .map(id => wordById.get(id))
         .filter(Boolean);
       if (weakWords.length === 0) return;
+      const built = buildWeakBoxQuestions(weakWords);
+      const titleText = built.supplementCount > 0
+        ? `苦手復習（弱点${built.weakOriginalCount}＋確認${built.supplementCount}）`
+        : "苦手ボックス";
       startSession({
-        title: "苦手ボックス",
+        title: titleText,
         category: "苦手ボックス",
         unitOrder: 0,
         unit: "復習",
         mode: "weak",
-        words: weakWords,
+        words: built.questions,
         isWeakBox: true,
-        isRevenge: false
+        isRevenge: false,
+        weakOriginalCount: built.weakOriginalCount,
+        supplementCount: built.supplementCount,
+        keepOrder: true
       });
     }
 
     // =========================================================================
     // セッション管理
     // =========================================================================
-    function startSession({ title, category, unitOrder, unit, mode, words, isWeakBox, isRevenge }) {
+    function startSession({ title, category, unitOrder, unit, mode, words, isWeakBox, isRevenge, weakOriginalCount, supplementCount, keepOrder }) {
       unlockSpeechEngine();
       clearTimers();
 
-      const selected = shuffle(words).slice(0, QUESTIONS_PER_PLAY);
+      const selected = keepOrder ? words.slice(0, QUESTIONS_PER_PLAY) : shuffle(words).slice(0, QUESTIONS_PER_PLAY);
+      const wOrig = isWeakBox ? (weakOriginalCount ?? selected.filter(w => !w._isSupplement).length) : 0;
+      const wSupp = isWeakBox ? (supplementCount ?? selected.filter(w => w._isSupplement).length) : 0;
       session = {
         title,
         category,
@@ -2593,6 +2672,8 @@
         mode,
         sourceWords: words,
         questions: selected,
+        weakOriginalCount: wOrig,
+        supplementCount: wSupp,
         index: 0,
         score: 0,
         missed: [],
@@ -2602,7 +2683,16 @@
         answered: false
       };
 
-      document.getElementById("weak-coach-bar").classList.toggle("show", session.isWeakBox);
+      const coachBar = document.getElementById("weak-coach-bar");
+      coachBar.classList.toggle("show", session.isWeakBox);
+      if (session.isWeakBox) {
+        const coachText = coachBar.querySelector(".weak-coach-text");
+        if (coachText) {
+          coachText.textContent = wSupp > 0
+            ? `苦手ボックス特訓中！弱点 ${wOrig}問 ＋ 確認 ${wSupp}問（計${selected.length}問）`
+            : `苦手ボックス特訓中！弱点 ${wOrig}問（正解で苦手卒業！）`;
+        }
+      }
       showScreen("screen-play");
       renderQuestion();
     }
@@ -2657,7 +2747,9 @@
       answerArea.innerHTML = "";
 
       if (qMode === "choice") {
-        modeTag.textContent = session.isWeakBox ? "苦手ボックス：英→日 4択" : "英→日 瞬発4択";
+        modeTag.textContent = session.isWeakBox
+          ? (word._isSupplement ? "📝 確認問題：英→日 4択" : "📦 弱点復習：英→日 4択")
+          : "英→日 瞬発4択";
         qMain.className = "q-main";
         qMain.textContent = word.en;
         qSub.innerHTML = `<span class="pos-badge">${escapeHtml(word.pos || "")}</span>`;
@@ -2689,7 +2781,9 @@
 
         renderTileMode(word, answerArea);
       } else if (qMode === "rhythm") {
-        modeTag.textContent = session.isWeakBox ? "苦手ボックス：リズム道場" : "不規則動詞リズム道場";
+        modeTag.textContent = session.isWeakBox
+          ? (word._isSupplement ? "📝 確認問題：リズム道場" : "📦 弱点復習：リズム道場")
+          : "不規則動詞リズム道場";
         qMain.className = "q-main";
         qMain.textContent = word.en;
         qSub.innerHTML = `<span class="pos-badge">${escapeHtml(word.pos || "動")}</span> <span>${escapeHtml(word.ja)}</span>`;
@@ -3139,13 +3233,10 @@
         card.classList.add("correct");
 
         let graduatedMsg = "";
-        if (session.isWeakBox && appState.weakBox[word.id]) {
-          appState.weakBox[word.id].streak = (appState.weakBox[word.id].streak || 0) + 1;
-          if (appState.weakBox[word.id].streak >= 2) {
-            delete appState.weakBox[word.id];
-            session.graduatedCount++;
-            graduatedMsg = " 🎓 苦手ボックス卒業！";
-          }
+        if (session.isWeakBox && word._isWeakOriginal && appState.weakBox[word.id]) {
+          delete appState.weakBox[word.id];
+          session.graduatedCount++;
+          graduatedMsg = " 🎓 苦手ボックス卒業！";
           saveState();
         }
 

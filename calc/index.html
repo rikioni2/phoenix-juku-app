@@ -2307,11 +2307,19 @@
       function pickRecommendedAction(storeObj, weakBoxData) {
         // 1. 苦手ボックスに1問以上ある場合は最優先で復習提案
         if (weakBoxData.items.length > 0) {
+          const weakCount = weakBoxData.items.length;
+          const suppCount = weakCount < QUESTIONS_PER_PLAY ? QUESTIONS_PER_PLAY - weakCount : 0;
+          const titleText = suppCount > 0
+            ? `苦手ボックス復習（弱点 ${weakCount}問 ＋ 確認 ${suppCount}問）`
+            : `苦手ボックス復習（${weakCount}問）`;
+          const subText = suppCount > 0
+            ? `計${QUESTIONS_PER_PLAY}問セットで復習！弱点に正解すると自動で卒業！`
+            : `${weakBoxData.stageCount}ステージの記憶ミス問を撃破して卒業しよう！`;
           return {
             isWeak: true,
             kicker: "🌟 次はこれをやろう！（最優先）",
-            title: `苦手ボックス復習（${weakBoxData.items.length}問）`,
-            sub: `${weakBoxData.stageCount}ステージの記憶ミス問を撃破して卒業しよう！`,
+            title: titleText,
+            sub: subText,
             goLabel: "復習する ▶",
             run: () => startWeakBoxSession()
           };
@@ -2593,6 +2601,95 @@
         }
       }
 
+      function buildWeakBoxQuestions(storeObj, weakItems) {
+        const MIN_SET = QUESTIONS_PER_PLAY; // 最低5問
+        const taggedWeaks = shuffleArray(weakItems)
+          .slice(0, QUESTIONS_PER_PLAY)
+          .map((item) => ({
+            ...JSON.parse(JSON.stringify(item)),
+            isWeakOriginal: true,
+            isSupplement: false
+          }));
+
+        if (taggedWeaks.length >= MIN_SET) {
+          return {
+            questions: taggedWeaks,
+            weakOriginalCount: taggedWeaks.length,
+            supplementCount: 0
+          };
+        }
+
+        const need = MIN_SET - taggedWeaks.length;
+        const usedKeys = new Set(taggedWeaks.map((q) => q.key).filter(Boolean));
+        const supplements = [];
+
+        // 補完優先順：①弱点問題が属するステージ → ②前回プレイステージ → ③弱点と同じ学年カテゴリーの他ステージ → ④全ステージ
+        const weakStageIds = Array.from(new Set(taggedWeaks.map((q) => q.stageId).filter(Boolean)));
+        const weakCatIds = Array.from(
+          new Set(
+            weakStageIds
+              .map((sid) => MathEngine.getStageById(sid))
+              .filter(Boolean)
+              .map((st) => st.category)
+          )
+        );
+        const sameCatStageIds = MathEngine.STAGES
+          .filter((st) => weakCatIds.includes(st.category) && !weakStageIds.includes(st.id))
+          .map((st) => st.id);
+        const otherStageIds = MathEngine.STAGES
+          .filter((st) => !weakStageIds.includes(st.id) && !sameCatStageIds.includes(st.id))
+          .map((st) => st.id);
+
+        const stagePriorityGroups = [
+          weakStageIds,
+          storeObj.lastPlayedStageId && !weakStageIds.includes(storeObj.lastPlayedStageId)
+            ? [storeObj.lastPlayedStageId]
+            : [],
+          sameCatStageIds,
+          otherStageIds
+        ];
+
+        for (const group of stagePriorityGroups) {
+          if (supplements.length >= need) break;
+          if (!group || group.length === 0) continue;
+          let round = 0;
+          while (supplements.length < need && round < 20) {
+            let addedInRound = false;
+            for (const sid of group) {
+              if (supplements.length >= need) break;
+              const stObj = MathEngine.getStageById(sid);
+              if (!stObj) continue;
+              const modeIdx = round % (stObj.modes || 1);
+              let cand = null;
+              for (let retry = 0; retry < 12; retry++) {
+                const q = MathEngine.generateQuestion(sid, null, modeIdx);
+                if (q && q.key && !usedKeys.has(q.key)) {
+                  cand = q;
+                  break;
+                }
+              }
+              if (cand) {
+                usedKeys.add(cand.key);
+                cand.stageId = sid;
+                cand.isReview = false;
+                cand.isWeakOriginal = false;
+                cand.isSupplement = true;
+                supplements.push(cand);
+                addedInRound = true;
+              }
+            }
+            if (!addedInRound) break;
+            round++;
+          }
+        }
+
+        return {
+          questions: shuffleArray(taggedWeaks.concat(supplements)),
+          weakOriginalCount: taggedWeaks.length,
+          supplementCount: supplements.length
+        };
+      }
+
       function startWeakBoxSession() {
         store = loadStore();
         const { items } = collectAllSavedMistakes(store);
@@ -2600,11 +2697,14 @@
           renderHome();
           return;
         }
-        const picked = shuffleArray(items).slice(0, QUESTIONS_PER_PLAY);
-        startSession(WEAKBOX_STAGE_ID, "weakbox", picked);
+        const built = buildWeakBoxQuestions(store, items);
+        startSession(WEAKBOX_STAGE_ID, "weakbox", built.questions, {
+          weakOriginalCount: built.weakOriginalCount,
+          supplementCount: built.supplementCount
+        });
       }
 
-      function startSession(stageId, mode, customQuestions = null) {
+      function startSession(stageId, mode, customQuestions = null, meta = {}) {
         SoundFX.unlock();
         clearTimers();
 
@@ -2629,6 +2729,13 @@
           questions = MathEngine.generatePlaySet(stageId, QUESTIONS_PER_PLAY, rec.savedMistakes);
         }
 
+        const weakOriginalCount = isWeakBox
+          ? (meta.weakOriginalCount !== undefined ? meta.weakOriginalCount : questions.filter((q) => !q.isSupplement).length)
+          : 0;
+        const supplementCount = isWeakBox
+          ? (meta.supplementCount !== undefined ? meta.supplementCount : questions.filter((q) => q.isSupplement).length)
+          : 0;
+
         guideVisible = true;
         session = {
           stage,
@@ -2636,6 +2743,9 @@
           questions,
           index: 0,
           correctCount: 0,
+          graduatedCount: 0,
+          weakOriginalCount,
+          supplementCount,
           mistakes: [],
           currentInput: "",
           locked: false,
@@ -2651,7 +2761,9 @@
           mode === "ta"
             ? `👑 タイムアタック（目標 ${stage.targetTime}秒）`
             : mode === "weakbox"
-            ? "📦 全ステージ弱点まとめ（ガイド付き）"
+            ? (supplementCount > 0
+                ? `📦 弱点 ${weakOriginalCount}問 ＋ 確認 ${supplementCount}問（計${questions.length}問）`
+                : `📦 全ステージ弱点まとめ（弱点 ${weakOriginalCount}問）`)
             : mode === "revenge"
             ? "🔥 ミス問リベンジ（ガイド付き）"
             : "★ じっくり練習（時間制限なし）";
@@ -2712,16 +2824,20 @@
         document.getElementById("play-counter").textContent = `${session.index + 1} / ${session.questions.length}`;
         document.getElementById("question-prompt").innerHTML = q.promptHtml;
 
-        // 復習バッジ（弱点ボックス時は元のステージ名を表示）
+        // 復習バッジ（弱点ボックス時は弱点／確認の区別と元ステージ名を表示）
         const reviewTag = document.getElementById("review-tag");
         reviewTag.classList.remove("weakbox-tag");
         if (session.mode === "weakbox" || session.stage.id === WEAKBOX_STAGE_ID) {
           const origStage = q.stageId ? MathEngine.getStageById(q.stageId) : null;
           const origCat = origStage ? MathEngine.CATEGORIES.find((c) => c.id === origStage.category) : null;
-          reviewTag.textContent = origStage
-            ? `📦 ${origCat ? origCat.label + " " : ""}${origStage.title}`
-            : "📦 弱点ボックス復習";
-          reviewTag.classList.add("show", "weakbox-tag");
+          const stageNameStr = origStage ? `${origCat ? origCat.label + " " : ""}${origStage.title}` : "復習";
+          if (q.isSupplement) {
+            reviewTag.textContent = `📝 確認問題：${stageNameStr}`;
+            reviewTag.classList.add("show");
+          } else {
+            reviewTag.textContent = `📦 弱点復習：${stageNameStr}`;
+            reviewTag.classList.add("show", "weakbox-tag");
+          }
         } else {
           reviewTag.textContent = "🔁 まえの間違い復習！";
           reviewTag.classList.toggle("show", Boolean(q.isReview));
@@ -2910,12 +3026,27 @@
         if (res.isCorrect) {
           SoundFX.playCorrect();
           session.correctCount++;
-          graduateMistake(targetStageId, q.key);
+          let graduatedNow = false;
+          if (!q.isSupplement) {
+            const beforeCount = getStageRecord(loadStore(), targetStageId).savedMistakes.length;
+            graduateMistake(targetStageId, q.key);
+            const afterCount = getStageRecord(loadStore(), targetStageId).savedMistakes.length;
+            if (afterCount < beforeCount) {
+              graduatedNow = true;
+              session.graduatedCount = (session.graduatedCount || 0) + 1;
+            }
+          }
 
           if (clickedChoiceBtn) clickedChoiceBtn.classList.add("is-correct");
           if (q.inputType !== "choice") ansBox.classList.add("correct");
 
-          document.getElementById("maru-flash").classList.add("show");
+          const maruFlash = document.getElementById("maru-flash");
+          const maruText = maruFlash.querySelector(".maru-text");
+          if (maruText) {
+            maruText.textContent =
+              session.mode === "weakbox" && graduatedNow ? "🎓 苦手卒業！" : "ナイス！";
+          }
+          maruFlash.classList.add("show");
 
           autoAdvanceTimer = setTimeout(() => {
             nextQuestion();
@@ -3125,16 +3256,17 @@
 
         const awardEl = document.getElementById("res-award");
         awardEl.className = "stamp-award";
+        const gradCount = session.graduatedCount || 0;
         if (mode === "weakbox") {
           if (remainingWeakCount === 0) {
             awardEl.classList.add("gold");
             awardEl.textContent = "🎉 弱点ボックス完全制覇！苦手ゼロ達成！";
-          } else if (score === total) {
-            awardEl.classList.add("gold");
-            awardEl.textContent = `🔥 ${score}問すべて卒業！（残り弱点：${remainingWeakCount}問）`;
+          } else if (gradCount > 0) {
+            awardEl.classList.add("silver");
+            awardEl.textContent = `復習完了（弱点 ${gradCount}問卒業・残り弱点：${remainingWeakCount}問）`;
           } else {
             awardEl.classList.add("silver");
-            awardEl.textContent = `復習完了（${score}問卒業・残り弱点：${remainingWeakCount}問）`;
+            awardEl.textContent = `復習完了（残り弱点：${remainingWeakCount}問）`;
           }
         } else if (mode === "revenge") {
           if (score === total) {

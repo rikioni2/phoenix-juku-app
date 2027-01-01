@@ -2357,11 +2357,19 @@
     function pickRecommendedAction() {
       const weakIds = Object.keys(state.weakBox).filter(id => state.itemMap[id]);
       if (weakIds.length > 0) {
+        const weakCount = weakIds.length;
+        const suppCount = weakCount < 5 ? 5 - weakCount : 0;
+        const titleText = suppCount > 0
+          ? `苦手ボックス復習（弱点 ${weakCount}問 ＋ 確認 ${suppCount}問）`
+          : `苦手ボックス復習（${weakCount}語）`;
+        const subText = suppCount > 0
+          ? "計5問の「文脈穴埋め4択」で即復習！弱点に正解で卒業！"
+          : "おすすめの「文脈穴埋め4択」で即復習！正解で苦手卒業！";
         return {
           isWeak: true,
           kicker: "🌟 次はこれをやろう！（最優先）",
-          title: `苦手ボックス復習（${weakIds.length}語）`,
-          sub: "おすすめの「文脈穴埋め4択」で即復習！2回連続正解で卒業！",
+          title: titleText,
+          sub: subText,
           goLabel: "復習する ▶",
           run: () => startWeakBoxSession("cloze")
         };
@@ -2629,16 +2637,81 @@
       renderCurrentQuestion();
     }
 
+    function buildWeakBoxQuestions(weakIds) {
+      const MIN_SET = 5;
+      const MAX_SET = 10;
+      const pickedWeakItems = shuffleArray(weakIds)
+        .slice(0, MAX_SET)
+        .map(id => ({ ...state.itemMap[id], _isWeakOriginal: true, _isSupplement: false }));
+
+      if (pickedWeakItems.length >= MIN_SET) {
+        return {
+          questions: pickedWeakItems,
+          weakOriginalCount: pickedWeakItems.length,
+          supplementCount: 0
+        };
+      }
+
+      const need = MIN_SET - pickedWeakItems.length;
+      const usedIds = new Set(pickedWeakItems.map(it => it.id));
+      const supplements = [];
+
+      const addFromPool = (pool) => {
+        if (supplements.length >= need || !Array.isArray(pool) || pool.length === 0) return;
+        for (const cand of shuffleArray(pool)) {
+          if (supplements.length >= need) break;
+          if (!cand || !cand.id || usedIds.has(cand.id)) continue;
+          usedIds.add(cand.id);
+          supplements.push({ ...cand, _isWeakOriginal: false, _isSupplement: true });
+        }
+      };
+
+      // ① 弱点問題が属する単元の他の問題
+      const weakUnitKeys = Array.from(
+        new Set(pickedWeakItems.map(it => getUnitKey(it.category, it.unitOrder, it.unit)))
+      );
+      const sameUnitPool = [];
+      weakUnitKeys.forEach(uKey => {
+        const u = state.unitMap[uKey];
+        if (u && Array.isArray(u.items)) sameUnitPool.push(...u.items);
+      });
+      addFromPool(sameUnitPool);
+
+      // ② 前回プレイした単元 → 同じ学年カテゴリーの他単元 → 全データ
+      if (supplements.length < need && state.lastPlayedUnitKey && state.unitMap[state.lastPlayedUnitKey]) {
+        addFromPool(state.unitMap[state.lastPlayedUnitKey].items);
+      }
+      if (supplements.length < need) {
+        const weakCats = new Set(pickedWeakItems.map(it => it.category).filter(Boolean));
+        const sameCatPool = KANJI_DATA.filter(it => weakCats.has(it.category));
+        addFromPool(sameCatPool);
+      }
+      if (supplements.length < need) {
+        addFromPool(KANJI_DATA);
+      }
+
+      return {
+        questions: shuffleArray(pickedWeakItems.concat(supplements)),
+        weakOriginalCount: pickedWeakItems.length,
+        supplementCount: supplements.length
+      };
+    }
+
     function startWeakBoxSession(mode) {
       const weakIds = Object.keys(state.weakBox).filter(id => state.itemMap[id]);
       if (weakIds.length === 0) return;
-      const selected = shuffleArray(weakIds).slice(0, 10).map(id => state.itemMap[id]);
+      const built = buildWeakBoxQuestions(weakIds);
+      const sessionTitle = built.supplementCount > 0
+        ? `苦手復習（弱点${built.weakOriginalCount}＋確認${built.supplementCount}・計${built.questions.length}問）`
+        : `苦手ボックス復習（${built.weakOriginalCount}問）`;
       state.session = {
         type: "weak",
         mode,
         unitObj: null,
-        title: "苦手ボックス復習",
-        questions: selected,
+        title: sessionTitle,
+        questions: built.questions,
+        weakOriginalCount: built.weakOriginalCount,
+        supplementCount: built.supplementCount,
         index: 0,
         correctCount: 0,
         missedItems: [],
@@ -2678,14 +2751,9 @@
 
     function handleCorrectInWeakBox(itemId) {
       if (!state.weakBox[itemId]) return false;
-      state.weakBox[itemId].streak = (state.weakBox[itemId].streak || 0) + 1;
-      if (state.weakBox[itemId].streak >= 2) {
-        delete state.weakBox[itemId];
-        saveData();
-        return true; // 卒業！
-      }
+      delete state.weakBox[itemId];
       saveData();
-      return false;
+      return true; // 正解で苦手卒業！
     }
 
     function renderCurrentQuestion() {
@@ -2754,7 +2822,7 @@
       if (isKnown) {
         SoundFX.correct();
         s.correctCount++;
-        if (s.type === "weak") {
+        if (s.type === "weak" && q._isWeakOriginal) {
           if (handleCorrectInWeakBox(q.id)) {
             s.graduatedCount++;
           }
@@ -2876,22 +2944,25 @@
       const kanjiEl = document.getElementById("quizKanji");
       const textBodyEl = document.getElementById("quizTextBody");
 
+      const weakTagPrefix = s.type === "weak"
+        ? (q._isSupplement ? "📝 確認｜" : "📦 弱点｜")
+        : "";
       if (mode === "cloze") {
-        modeBadgeEl.textContent = "📝 文脈穴埋め4択";
+        modeBadgeEl.textContent = `${weakTagPrefix}📝 文脈穴埋め4択`;
         promptEl.textContent = "文脈に合う熟語を4択から選ぼう";
         kanjiEl.classList.add("hidden");
         kanjiEl.innerHTML = "";
         textBodyEl.classList.remove("hidden");
         textBodyEl.innerHTML = buildClozeQuestionHtml(q);
       } else if (mode === "meaning") {
-        modeBadgeEl.textContent = "💡 意味→熟語4択";
+        modeBadgeEl.textContent = `${weakTagPrefix}💡 意味→熟語4択`;
         promptEl.textContent = "この意味に当てはまる熟語を選ぼう";
         kanjiEl.classList.add("hidden");
         kanjiEl.innerHTML = "";
         textBodyEl.classList.remove("hidden");
         textBodyEl.innerHTML = `<div class="quiz-meaning-box">${escapeHtml(q.meaning || "")}</div>`;
       } else {
-        modeBadgeEl.textContent = "🎯 読み4択";
+        modeBadgeEl.textContent = `${weakTagPrefix}🎯 読み4択`;
         promptEl.textContent = "正しい読みをタップしよう";
         kanjiEl.classList.remove("hidden");
         kanjiEl.innerHTML = formatHighlightedText(q.kanji, "kanji-highlight");
@@ -2942,7 +3013,7 @@
         SoundFX.correct();
         s.correctCount++;
         let gradLabel = "";
-        if (s.type === "weak" && handleCorrectInWeakBox(q.id)) {
+        if (s.type === "weak" && q._isWeakOriginal && handleCorrectInWeakBox(q.id)) {
           s.graduatedCount++;
           gradLabel = " 🎉 苦手卒業！";
         }
@@ -3182,8 +3253,10 @@
     function openWeakModal() {
       const count = Object.keys(state.weakBox).length;
       if (count === 0) return;
-      document.getElementById("weakModalDesc").textContent =
-        `現在 ${count} 語登録されています（最大10問出題）。2回連続正解で卒業！`;
+      const suppCount = count < 5 ? 5 - count : 0;
+      document.getElementById("weakModalDesc").textContent = suppCount > 0
+        ? `弱点 ${count}問 ＋ 確認 ${suppCount}問（計5問）で復習します。弱点に正解すると卒業！`
+        : `現在 ${count} 語登録されています（最大10問出題）。正解すると苦手卒業！`;
       document.getElementById("weakModal").classList.add("open");
     }
 
